@@ -22,7 +22,21 @@ export const Marks = () => (
       <div className="ring" />
     </div>
     <div className="notice" data-id="notice" data-testid="notice" />
+    <LockBox />
   </>
+);
+
+/** Corners round a target while a lock builds, a whole frame and the word once it holds. */
+export const LockBox = () => (
+  <div className="lockbox" data-id="lockbox" data-testid="lockbox">
+    <div className="lockbox-frame">
+      <i />
+      <i />
+      <i />
+      <i />
+    </div>
+    <b data-id="lockbox-text" />
+  </div>
 );
 
 const CELLS: readonly (readonly [PartId, string, string])[] = [
@@ -70,11 +84,17 @@ export const Weapons = ({ children }: { children: (index: number) => ReactNode }
   </>
 );
 
-/** Radar marks for the other mechs. The parent is the scope: its middle is you, up is your view. */
-export const Blips = ({ count = 5 }: { count?: number }) => (
+const marks = (count: number, kind: string, className: string) =>
+  Array.from({ length: count }, (_, i) => (
+    <span key={`${kind}${i}`} className={className} {...{ [`data-${kind}`]: i }} style={{ display: 'none' }} />
+  ));
+
+/** Radar marks. The parent is the scope: its middle is you, up is your view. */
+export const Blips = () => (
   <>
-    {Array.from({ length: count }, (_, i) => (
-      <span key={i} className="blip" data-blip={i} style={{ display: 'none' }} />
-    ))}
+    {marks(3, 'pool', 'radar-pool')}
+    <span className="radar-station" data-station="" style={{ display: 'none' }} />
+    {marks(8, 'blip', 'blip')}
+    {marks(16, 'drone', 'drone-blip')}
   </>
 );

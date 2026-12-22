@@ -1,7 +1,7 @@
 import { HEAT } from '../../data/rules';
 import { WEAPONS } from '../../data/weapons';
 import type { Game } from '../../game';
-import type { PartId } from '../../types';
+import { DRONE_ID, type PartId } from '../../types';
 import { createHudWriter } from '../hudWriter';
 
 const PARTS: readonly PartId[] = ['hull', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg'];
@@ -39,6 +39,9 @@ export const createLive = (root: HTMLElement, game: Game): (() => void) => {
   };
   const weapons = [...root.querySelectorAll<HTMLElement>('[data-weapon]')];
   const blips = [...root.querySelectorAll<HTMLElement>('[data-blip]')];
+  const droneBlips = [...root.querySelectorAll<HTMLElement>('[data-drone]')];
+  const pools = [...root.querySelectorAll<HTMLElement>('[data-pool]')];
+  const station = root.querySelector<HTMLElement>('[data-station]');
   const range = Number(root.querySelector<HTMLElement>('[data-radar]')?.dataset['radar'] ?? 300);
 
   const write = (): void => {
@@ -52,7 +55,7 @@ export const createLive = (root: HTMLElement, game: Game): (() => void) => {
     mark(root, 'coolant', String(mech.flushCharges));
     mark(root, 'heat', mech.shutdown ? 'shut' : mech.heat > HEAT.warningAt ? 'warn' : 'ok');
     const target = state.mechs[mech.target];
-    mark(root, 'target', target ? 'yes' : 'no');
+    mark(root, 'target', target || mech.target >= DRONE_ID ? 'yes' : 'no');
     for (const side of SIDES) {
       const of = side === 'self' ? mech : target;
       if (!of) continue;
@@ -79,16 +82,11 @@ export const createLive = (root: HTMLElement, game: Game): (() => void) => {
     const yaw = mech.pose.legYaw + mech.pose.torsoYaw;
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);
-    for (let i = 0; i < blips.length; i++) {
-      const el = blips[i];
-      const other = state.mechs[i + 1];
-      if (!el) continue;
-      if (!other?.alive) {
-        el.style.display = 'none';
-        continue;
-      }
-      const dx = other.pose.position.x - mech.pose.position.x;
-      const dz = other.pose.position.z - mech.pose.position.z;
+    const own = mech.pose.position;
+    /** Puts a mark where a point is, at the rim if it is out of range. `hide` drops it there instead. */
+    const place = (el: HTMLElement, x: number, z: number, hide = false): void => {
+      const dx = x - own.x;
+      const dz = z - own.z;
       let ahead = (-dx * sin - dz * cos) / range;
       let right = (dx * cos - dz * sin) / range;
       const far = Math.hypot(ahead, right);
@@ -96,12 +94,50 @@ export const createLive = (root: HTMLElement, game: Game): (() => void) => {
         ahead /= far;
         right /= far;
       }
-      el.style.display = '';
+      el.style.display = hide && far > 1 ? 'none' : '';
       el.style.left = `${(50 + right * 50).toFixed(1)}%`;
       el.style.top = `${(50 - ahead * 50).toFixed(1)}%`;
       mark(el, 'far', far > 1 ? 'yes' : 'no');
-      mark(el, 'picked', mech.target === i + 1 ? 'yes' : 'no');
+    };
+
+    // Only the living take a mark, so wrecks from earlier waves don't use them up.
+    let n = 0;
+    for (let i = 1; i < state.mechs.length && n < blips.length; i++) {
+      const other = state.mechs[i];
+      const el = blips[n];
+      if (!el || !other?.alive) continue;
+      place(el, other.pose.position.x, other.pose.position.z);
+      mark(el, 'picked', mech.target === i ? 'yes' : 'no');
+      n++;
     }
+    for (; n < blips.length; n++) hideMark(blips[n]);
+    n = 0;
+    for (let i = 0; i < state.drones.length && n < droneBlips.length; i++) {
+      const drone = state.drones[i];
+      const el = droneBlips[n];
+      if (!el || !drone?.alive) continue;
+      place(el, drone.position.x, drone.position.z);
+      mark(el, 'picked', mech.target === drone.id ? 'yes' : 'no');
+      n++;
+    }
+    for (; n < droneBlips.length; n++) hideMark(droneBlips[n]);
+    const objective = game.mission?.objective.box;
+    if (station && objective) {
+      place(station, objective.center.x, objective.center.z);
+      mark(station, 'down', state.mission.objectiveMaxHealth > 0 && state.mission.objectiveHealth <= 0 ? 'yes' : 'no');
+    }
+    for (let i = 0; i < pools.length; i++) {
+      const el = pools[i];
+      const pool = game.pools[i];
+      if (!el || !pool) continue;
+      const size = `${((pool.radius / range) * 100).toFixed(1)}%`;
+      if (el.style.width !== size) el.style.width = el.style.height = size;
+      place(el, pool.x, pool.z, true);
+    }
+  };
+
+  const hideMark = (el: HTMLElement | undefined): void => {
+    if (el && el.style.display !== 'none') el.style.display = 'none';
   };
 
   let written = -Infinity;

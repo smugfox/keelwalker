@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { HEAT } from '../data/rules';
 import type { Game } from '../game';
 import { PART_ROWS, WEAPON_ROWS, createHudWriter } from './hudWriter';
+import { LockBox } from './sketches/common';
 import './hud.css';
 
 const Parts = ({ side }: { side: 'self' | 'target' }) => (
@@ -52,6 +53,19 @@ export const Hud = ({ game }: { game: Game }) => {
         <div className="ring" />
       </div>
       <div className="notice" data-id="notice" data-testid="notice" />
+      <LockBox />
+
+      <section className="panel mission">
+        <div data-id="objective" data-testid="objective" />
+        <div data-id="structure">
+          Pumphouse <b data-id="objective-health" data-testid="objective-health" />
+        </div>
+        <div data-id="wave" data-testid="wave" />
+        <div data-id="wave-status" data-testid="wave-status" />
+        <div data-id="repairing" data-testid="repairing" />
+        <div data-id="brine" data-testid="brine" />
+        <strong data-id="alarm" data-testid="alarm" />
+      </section>
 
       <div className="corner left">
         <section className="panel drive">
@@ -108,7 +122,12 @@ export const Hud = ({ game }: { game: Game }) => {
         <h2>
           TARGET <b data-id="range" data-testid="range" />
         </h2>
+        <div data-id="target-name" data-testid="target-name" />
+        <div data-id="lock" data-testid="lock" />
         <Parts side="target" />
+        <div data-id="target-drone">
+          Health <b data-id="target-health" data-testid="target-health" />
+        </div>
       </section>
     </div>
   );

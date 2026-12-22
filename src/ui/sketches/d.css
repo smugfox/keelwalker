@@ -98,10 +98,67 @@
   filter: drop-shadow(0 0 1px #000);
 }
 
+/* Kept clear of the twist tape, which is 340 wide in the middle. */
 .skd-brief {
   position: absolute;
   top: 16px;
   left: 18px;
+  max-width: min(330px, calc(50% - 215px));
+}
+.skd-flag {
+  display: block;
+}
+.skd .skd-flag {
+  min-height: 0;
+  color: var(--warn);
+}
+.skd-structure {
+  width: 200px;
+  max-width: 100%;
+  height: 7px;
+  margin: 2px 0 4px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+}
+.skd-structure span {
+  display: block;
+  height: 100%;
+  background: var(--line);
+}
+.skd-alarm:not(:empty) {
+  position: absolute;
+  top: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  padding: 4px 12px;
+  border: 2px dashed var(--warn);
+  background: var(--glass);
+  color: var(--warn);
+  font-weight: 700;
+}
+.skd-name {
+  color: var(--line);
+}
+.skd-lock {
+  min-height: 20px;
+  font-size: 13px;
+  color: var(--dim);
+}
+.skd-lock[data-lock='locking'] {
+  color: var(--warn);
+}
+.skd-lock[data-lock='locked'] {
+  color: var(--warn);
+  font-weight: 700;
+  font-size: 16px;
+}
+.skd-drone {
+  width: 180px;
+  margin: 6px 0 0 auto;
+}
+.skd-drone .skd-structure {
+  width: 180px;
 }
 
 .skd-left,
@@ -183,6 +240,35 @@
   outline-offset: 3px;
 }
 
+.skd .drone-blip {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  background: var(--bad);
+  box-shadow: 0 0 0 1px #000;
+  transform: translate(-50%, -50%);
+}
+.skd .drone-blip[data-picked='yes'] {
+  outline: 1px solid var(--line);
+  outline-offset: 3px;
+}
+.skd .radar-station {
+  position: absolute;
+  width: 11px;
+  height: 9px;
+  border: 2px solid var(--line);
+  transform: translate(-50%, -50%);
+}
+.skd .radar-station[data-down='yes'] {
+  border-style: dotted;
+  border-color: var(--bad);
+}
+.skd .radar-pool {
+  position: absolute;
+  border: 1px dashed rgb(150 200 235 / 85%);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
 .skd-bar {
   position: relative;
   width: 14px;
@@ -272,7 +358,7 @@
 .skd-row,
 .skd .weapon {
   display: grid;
-  grid-template-columns: 58px 1fr 70px 64px 58px;
+  grid-template-columns: 70px 1fr 58px 62px 58px;
   align-items: center;
   gap: 8px;
   padding: 2px 0;

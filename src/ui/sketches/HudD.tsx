@@ -89,12 +89,27 @@ export const HudD = ({ game }: { game: Game }) => {
       </div>
 
       <div className="skd-brief">
-        <div>OBJ / HOLD THE PUMPHOUSE</div>
-        <div>STRUCTURE 400 / 400 · WAVE 1 OF 3</div>
+        <div>
+          OBJ / <span data-id="objective" data-testid="objective" />
+        </div>
+        <div data-id="structure">
+          PUMPHOUSE <b data-id="objective-health" data-testid="objective-health" />
+          <div className="skd-structure" aria-hidden="true">
+            <span data-id="objective-fill" />
+          </div>
+        </div>
+        <div>
+          <b data-id="wave" data-testid="wave" />
+        </div>
+        <div data-id="wave-status" data-testid="wave-status" />
+        <strong className="skd-flag" data-id="repairing" data-testid="repairing" />
+        <strong className="skd-flag" data-id="brine" data-testid="brine" />
         <div className="skd-dim">
           <span data-id="view" data-testid="view" /> <span data-id="mute" />
         </div>
       </div>
+
+      <div className="skd-alarm" data-id="alarm" data-testid="alarm" role="alert" />
 
       <div className="skd-left">
         <div className="skd-panel">
@@ -178,8 +193,15 @@ export const HudD = ({ game }: { game: Game }) => {
         <h2>
           TGT <b data-id="range" data-testid="range" />
         </h2>
-        <div className="skd-dim">NO LOCK</div>
+        <div className="skd-name" data-id="target-name" data-testid="target-name" />
+        <div className="skd-lock" data-id="lock" data-testid="lock" />
         <Figure side="target" />
+        <div className="skd-drone" data-id="target-drone">
+          HEALTH <b data-id="target-health" data-testid="target-health" />
+          <div className="skd-structure" aria-hidden="true">
+            <span data-id="target-health-fill" />
+          </div>
+        </div>
       </div>
     </div>
   );

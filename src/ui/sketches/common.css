@@ -18,3 +18,59 @@
   left: 0;
   height: 3px;
 }
+
+/* Lock marker: four corners that close in, then a whole frame and the word. */
+.lockbox {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  --size: 60px;
+  color: #ffc55e;
+  font: 700 14px/1 Consolas, 'Lucida Console', 'DejaVu Sans Mono', monospace;
+  text-shadow: 0 0 2px #000, 0 0 4px #000;
+}
+.lockbox-frame {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  transform: translate(-50%, -50%);
+}
+.lockbox-frame i {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border: 0 solid currentColor;
+  filter: drop-shadow(0 0 1px #000);
+}
+.lockbox-frame i:nth-child(1) {
+  top: 0;
+  left: 0;
+  border-width: 2px 0 0 2px;
+}
+.lockbox-frame i:nth-child(2) {
+  top: 0;
+  right: 0;
+  border-width: 2px 2px 0 0;
+}
+.lockbox-frame i:nth-child(3) {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 2px 2px;
+}
+.lockbox-frame i:nth-child(4) {
+  bottom: 0;
+  right: 0;
+  border-width: 0 2px 2px 0;
+}
+.lockbox[data-lock='locked'] .lockbox-frame {
+  outline: 2px solid currentColor;
+  outline-offset: -1px;
+}
+.lockbox b {
+  position: absolute;
+  top: calc(var(--size) / 2 + 6px);
+  left: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}

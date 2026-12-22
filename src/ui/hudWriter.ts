@@ -2,7 +2,8 @@ import { HEAT } from '../data/rules';
 import { WEAPONS } from '../data/weapons';
 import type { Game } from '../game';
 import type { ScreenPoint } from '../render/view';
-import type { PartId, ReadonlyDeep, MechState, WeaponState } from '../types';
+import type { MechState, PartId, ReadonlyDeep, SimView, WeaponState } from '../types';
+import { Alarm, brief, lockProgress, lockText, notice, targetInfo } from './mission';
 
 export const PART_ROWS: readonly (readonly [PartId, string])[] = [
   ['hull', 'Hull'],
@@ -13,7 +14,7 @@ export const PART_ROWS: readonly (readonly [PartId, string])[] = [
 ];
 
 export const WEAPON_ROWS = 3;
-const TRIGGERS = ['LMB 1', 'RMB 2', 'no key'] as const;
+const TRIGGERS = ['LMB 1', 'RMB 2', 'MMB 3 Q'] as const;
 /** Milliseconds between text updates. The crosshair moves every frame. */
 const TEXT_EVERY = 100;
 
@@ -36,6 +37,63 @@ export const createHudWriter = (root: HTMLElement, game: Game): (() => void) => 
     if (!el) return;
     el.style.visibility = at.visible ? 'visible' : 'hidden';
     if (at.visible) el.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`;
+  };
+
+  const alarm = new Alarm();
+  const waves = game.mission?.waves.length ?? 0;
+
+  const shown = (id: string, on: boolean): void => {
+    const el = found.get(id);
+    if (el) el.style.display = on ? '' : 'none';
+  };
+
+  const mission = (state: SimView, mech: ReadonlyDeep<MechState>): void => {
+    const b = brief(state, waves);
+    set('objective', b.objective);
+    shown('structure', waves > 0);
+    set('objective-health', b.health);
+    attr('objective-fill', 'style', `width: ${(b.share * 100).toFixed(1)}%`);
+    set('wave', b.wave);
+    set('wave-status', b.status);
+    set('repairing', mech.repairing && mech.alive ? 'REPAIRING' : '');
+    set('brine', mech.inBrine && mech.alive ? 'IN BRINE: COOLING DOUBLED' : '');
+    set('alarm', alarm.update(state) ? '!! PUMPHOUSE UNDER ATTACK !!' : '');
+  };
+
+  const target = (state: SimView, mech: ReadonlyDeep<MechState>): void => {
+    const info = targetInfo(state);
+    set('range', info ? `${Math.round(info.distance)} m` : 'none');
+    set('target-name', info?.name ?? '');
+    const other = info && !info.health ? state.mechs[mech.target] : undefined;
+    shown('target-table', other !== undefined);
+    if (other) parts('target', other);
+    shown('target-drone', !!info?.health);
+    if (info?.health) {
+      set('target-health', `${info.health.now} / ${info.health.max}`);
+      attr('target-health-fill', 'style', `width: ${(info.health.now / info.health.max) * 100}%`);
+    }
+    const lock = mech.alive ? lockProgress(mech) : -1;
+    set('lock', lockText(lock));
+    attr('lock', 'data-lock', lock >= 1 ? 'locked' : lock > 0 ? 'locking' : 'none');
+  };
+
+  /** The marker around the target while a lock builds and holds. Moved every frame. */
+  const lockMark = (): void => {
+    const el = found.get('lockbox');
+    const mech = game.state.mechs[0];
+    if (!el || !mech) return;
+    const lock = mech.alive ? lockProgress(mech) : -1;
+    const at = game.hud.marks.target;
+    const on = at.visible && lock > 0;
+    el.style.visibility = on ? 'visible' : 'hidden';
+    if (!on) return;
+    const state = lock >= 1 ? 'locked' : 'locking';
+    if (el.dataset['lock'] !== state) el.dataset['lock'] = state;
+    // The corners close in on the target as the lock builds.
+    const size = Math.round(Math.max(34, at.size * 1.1) * (1 + 0.8 * (1 - Math.min(1, lock))));
+    el.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`;
+    el.style.setProperty('--size', `${size}px`);
+    set('lockbox-text', lock >= 1 ? 'LOCKED' : `LOCK ${Math.floor(lock * 100)}%`);
   };
 
   const parts = (side: string, mech: ReadonlyDeep<MechState>): void => {
@@ -99,26 +157,9 @@ export const createHudWriter = (root: HTMLElement, game: Game): (() => void) => 
     for (let i = 0; i < WEAPON_ROWS; i++) weapon(i, mech, mech.weapons[i]);
     parts('self', mech);
 
-    const target = state.mechs[mech.target];
-    const table = found.get('target-table');
-    if (table) table.style.display = target ? '' : 'none';
-    if (target) {
-      const a = mech.pose.position;
-      const b = target.pose.position;
-      set('range', `${Math.round(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z))} m`);
-      parts('target', target);
-    } else set('range', 'none');
-
-    let foes = 0;
-    for (const m of state.mechs) if (m.team !== mech.team && m.alive) foes++;
-    const notice = !mech.alive
-      ? 'Destroyed. Press R to restart.'
-      : foes === 0
-        ? 'All enemies destroyed. Press R to restart.'
-        : !hud.locked && !game.paused
-          ? 'Click to aim with the mouse. Esc frees it.'
-          : '';
-    set('notice', notice);
+    target(state, mech);
+    mission(state, mech);
+    set('notice', notice(state, waves, !hud.locked && !game.paused ? 'Click to aim with the mouse. Esc frees it.' : ''));
     set('mute', hud.muted ? 'Sound off (M)' : '');
     set('view', hud.camera === 'chase' ? 'Chase view' : 'Cockpit view');
   };
@@ -128,6 +169,7 @@ export const createHudWriter = (root: HTMLElement, game: Game): (() => void) => 
     const { marks } = game.hud;
     mark('dot', marks.dot);
     mark('ring', marks.ring);
+    lockMark();
     const now = performance.now();
     if (now - written < TEXT_EVERY) return;
     written = now;

@@ -152,3 +152,10 @@
 .weapons th[scope='row'] {
   text-align: left;
 }
+/* Plain HUD: the mission, top left. */
+.mission {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  max-width: 240px;
+}
