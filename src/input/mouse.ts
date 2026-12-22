@@ -10,8 +10,8 @@ export interface MouseHooks {
   sensitivity(): number;
 }
 
-/** Mouse button to fire group: left is group 0, right is group 1. */
-const groupOf = (button: number): 0 | 1 | null => (button === 0 ? 0 : button === 2 ? 1 : null);
+/** Mouse button to fire group: left is group 0, right is group 1, middle is group 2. */
+const groupOf = (button: number): 0 | 1 | 2 | null => (button === 0 ? 0 : button === 2 ? 1 : button === 1 ? 2 : null);
 
 /**
  * Pointer-locked aiming. Movement piles up until a sim step takes it, so a frame with no step loses
@@ -20,8 +20,8 @@ const groupOf = (button: number): 0 | 1 | null => (button === 0 ? 0 : button ===
 export class MouseInput {
   private dx = 0;
   private dy = 0;
-  private readonly held: [boolean, boolean] = [false, false];
-  private readonly tapped: [boolean, boolean] = [false, false];
+  private readonly held: [boolean, boolean, boolean] = [false, false, false];
+  private readonly tapped: [boolean, boolean, boolean] = [false, false, false];
   private wasLocked = false;
   /** The game itself is letting go, so nothing was lost. The event comes later. */
   private lettingGo = false;
@@ -48,6 +48,7 @@ export class MouseInput {
       this.dy += e.movementY;
     });
     on(canvas, 'contextmenu', (e) => e.preventDefault());
+    on(canvas, 'auxclick', (e) => e.preventDefault());
     on(doc, 'pointerlockchange', () => {
       const locked = this.locked;
       const lost = this.wasLocked && !locked && !this.lettingGo;
@@ -81,8 +82,8 @@ export class MouseInput {
 
   release(): void {
     this.dx = this.dy = 0;
-    this.held[0] = this.held[1] = false;
-    this.tapped[0] = this.tapped[1] = false;
+    this.held.fill(false);
+    this.tapped.fill(false);
   }
 
   /** Call once per sim step, after the keyboard. */
@@ -94,7 +95,8 @@ export class MouseInput {
     this.dx = this.dy = 0;
     out.fire[0] ||= this.held[0] || this.tapped[0];
     out.fire[1] ||= this.held[1] || this.tapped[1];
-    this.tapped[0] = this.tapped[1] = false;
+    out.fire[2] ||= this.held[2] || this.tapped[2];
+    this.tapped.fill(false);
   }
 
   dispose(): void {
@@ -102,6 +104,8 @@ export class MouseInput {
   }
 
   private press(e: MouseEvent): void {
+    // The middle button would start the browser's drag-to-scroll.
+    if (e.button === 1) e.preventDefault();
     const group = groupOf(e.button);
     if (group === null) return;
     // The click that takes the controls doesn't also fire.

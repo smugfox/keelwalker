@@ -3,6 +3,7 @@ import type { MechCommands } from '../types';
 /** Keys that drive the mech. */
 export const SIM_KEYS: ReadonlySet<string> = new Set([
   'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyX', 'KeyC', 'KeyF', 'KeyO', 'Digit1', 'Digit2',
+  'Digit3', 'KeyQ',
 ]);
 
 /** Held to magnify the view. The sim never hears of it. */
@@ -51,7 +52,7 @@ export class KeyboardInput {
     out.override = this.down('KeyO') === 1;
     out.fire[0] = this.down('Digit1') === 1;
     out.fire[1] = this.down('Digit2') === 1;
-    out.fire[2] = false;
+    out.fire[2] = this.down('Digit3') === 1 || this.down('KeyQ') === 1;
     this.tapped.clear();
   }
 
