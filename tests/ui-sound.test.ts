@@ -103,6 +103,21 @@ describe('GameAudio with events', () => {
     expect(started.length).toBeGreaterThan(before);
   });
 
+  it('warns of an enemy lock on the player, and leaves other locks to the tone', () => {
+    const { audio, state, started } = setup();
+    const events = new EventQueue();
+    events.push('lock', 1, 0).other = DRONE_ID;
+    events.push('lock', 0, 1).other = 1;
+    // The running loops have already started.
+    const before = started.length;
+    audio.handle(events, state);
+    expect(started).toHaveLength(before);
+    events.clear();
+    events.push('lock', 2, 1).other = 0;
+    audio.handle(events, state);
+    expect(started).toHaveLength(before + SOUNDS.threat.layers.length);
+  });
+
   it('has a shot for every gun, and a hit', () => {
     for (const weapon of Object.keys(GUNS) as (keyof typeof GUNS)[]) {
       const { audio, state, started } = setup();

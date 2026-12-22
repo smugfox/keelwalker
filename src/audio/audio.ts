@@ -362,7 +362,8 @@ export class GameAudio {
         this.once('wave', SOUNDS.waveStart);
         break;
       case 'waveCleared':
-        this.once('cleared', SOUNDS.waveCleared);
+        // The last wave also ends the mission, which has its own sound.
+        if (state.mission.phase !== 'won') this.once('cleared', SOUNDS.waveCleared);
         break;
       case 'missionEnd':
         if (state.mission.objectiveMaxHealth > 0 && state.mission.objectiveHealth <= 0) this.once('down', SOUNDS.stationDown, { loud: 1, clear: 1, delay: 0 });
@@ -393,7 +394,11 @@ export class GameAudio {
           this.play({ wave: 'noise', filter: 'lowpass', cutoff: 380, gain: loud * 0.6, seconds: 0.2 }, 2, HERE);
         }
         break;
-      // Lock and repairs are followed from the state, in `update`.
+      case 'lock':
+        // The player's own lock is followed from the state, in `update`. An enemy's is a warning.
+        if (!mine && e.other === 0 && state.mission.phase !== 'won' && state.mission.phase !== 'lost') this.once('threat', SOUNDS.threat);
+        break;
+      // Repairs are followed from the state, in `update`.
       default:
         break;
     }

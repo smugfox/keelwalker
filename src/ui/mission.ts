@@ -106,6 +106,19 @@ export const lockText = (lock: number): string =>
 
 const title = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
+/** Whether the mission is over, when nothing is left to warn about. */
+const over = (state: SimView): boolean => state.mission.phase === 'won' || state.mission.phase === 'lost';
+
+/** Whether an enemy holds a lock on the player. */
+export const locked = (state: SimView): boolean => {
+  if (over(state) || !state.mechs[0]?.alive) return false;
+  for (const mech of state.mechs) {
+    if (!mech.alive || mech.team === 'player' || mech.target !== 0) continue;
+    for (const w of mech.weapons) if (WEAPONS[w.id].kind === 'homing' && w.lock >= 1 && w.ammo !== 0) return true;
+  }
+  return false;
+};
+
 export interface TargetInfo {
   name: string;
   /** Null when there is none. Height included in the distance, as before. */

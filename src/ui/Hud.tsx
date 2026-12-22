@@ -65,6 +65,7 @@ export const Hud = ({ game }: { game: Game }) => {
         <div data-id="repairing" data-testid="repairing" />
         <div data-id="brine" data-testid="brine" />
         <strong data-id="alarm" data-testid="alarm" />
+        <strong data-id="threat" data-testid="threat" />
       </section>
 
       <div className="corner left">

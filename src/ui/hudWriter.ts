@@ -3,7 +3,7 @@ import { WEAPONS } from '../data/weapons';
 import type { Game } from '../game';
 import type { ScreenPoint } from '../render/view';
 import type { MechState, PartId, ReadonlyDeep, SimView, WeaponState } from '../types';
-import { Alarm, brief, lockProgress, lockText, notice, targetInfo } from './mission';
+import { Alarm, brief, locked, lockProgress, lockText, notice, targetInfo } from './mission';
 
 export const PART_ROWS: readonly (readonly [PartId, string])[] = [
   ['hull', 'Hull'],
@@ -57,7 +57,9 @@ export const createHudWriter = (root: HTMLElement, game: Game): (() => void) => 
     set('wave-status', b.status);
     set('repairing', mech.repairing && mech.alive ? 'REPAIRING' : '');
     set('brine', mech.inBrine && mech.alive ? 'IN BRINE: COOLING DOUBLED' : '');
-    set('alarm', alarm.update(state) ? '!! PUMPHOUSE UNDER ATTACK !!' : '');
+    set('threat', locked(state) ? '!! ENEMY LOCK !!' : '');
+    const decided = state.mission.phase === 'won' || state.mission.phase === 'lost';
+    set('alarm', alarm.update(state) && !decided ? '!! PUMPHOUSE UNDER ATTACK !!' : '');
   };
 
   const target = (state: SimView, mech: ReadonlyDeep<MechState>): void => {

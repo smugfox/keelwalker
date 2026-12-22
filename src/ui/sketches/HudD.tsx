@@ -104,6 +104,7 @@ export const HudD = ({ game }: { game: Game }) => {
         <div data-id="wave-status" data-testid="wave-status" />
         <strong className="skd-flag" data-id="repairing" data-testid="repairing" />
         <strong className="skd-flag" data-id="brine" data-testid="brine" />
+        <strong className="skd-flag" data-id="threat" data-testid="threat" />
         <div className="skd-dim">
           <span data-id="view" data-testid="view" /> <span data-id="mute" />
         </div>
