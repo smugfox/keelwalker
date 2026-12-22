@@ -1,163 +1,151 @@
-import { BLOCKED_RATIO, GRAVITY, STEP_SECONDS } from '../data/sim';
-import type {
-  ChassisSpec,
-  MechCommands,
-  MechState,
-  MoveResult,
-  PartSpec,
-  PartState,
-  PhysicsPort,
-  Pose,
-  SimConfig,
-  SimState,
-  Vec3,
-} from '../types';
+import { LAYOUTS } from '../data/layout';
+import { STEP_SECONDS } from '../data/sim';
+import type { MechCommands, MechState, PhysicsPort, SimConfig, SimState } from '../types';
+import { turnTorso, updateAimPoint } from './aim';
+import { createCommands } from './commands';
+import { resolveHits } from './damage';
 import { EventQueue } from './events';
+import { partCenter, partYaw } from './frames';
+import { heatControls, updateHeat } from './heat';
+import { HitQueue } from './hits';
+import { vec } from './math';
+import { type MechMemory, PARTS, copyPose, createMech, createMemory } from './mech';
+import { moveMech } from './movement';
+import { type Pilot, createPilot, flySlowGunner } from './pilots';
+import { createProjectiles, updateProjectiles } from './projectiles';
 import { Rng } from './rng';
+import { updateBeamEnds, updateWeapons } from './weapons';
+import type { World } from './world';
 
-const DEG = Math.PI / 180;
-const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
-const approach = (v: number, target: number, step: number): number =>
-  v < target ? Math.min(v + step, target) : Math.max(v - step, target);
+const NO_COMMANDS = createCommands();
+const center = vec();
 
-const createPose = (p: Readonly<Vec3>): Pose => ({
-  position: { x: p.x, y: p.y, z: p.z },
-  legYaw: 0,
-  torsoYaw: 0,
-  aimPitch: 0,
-  steps: 0,
-});
-
-const copyPose = (from: Pose, to: Pose): void => {
-  to.position.x = from.position.x;
-  to.position.y = from.position.y;
-  to.position.z = from.position.z;
-  to.legYaw = from.legYaw;
-  to.torsoYaw = from.torsoYaw;
-  to.aimPitch = from.aimPitch;
-  to.steps = from.steps;
-};
-
-const createPart = (s: PartSpec): PartState => ({
-  plating: s.plating,
-  frame: s.frame,
-  maxPlating: s.plating,
-  maxFrame: s.frame,
-});
-
-const createMech = (id: number, spec: ChassisSpec, spawn: Readonly<Vec3>): MechState => ({
-  id,
-  team: 'player',
-  chassis: spec.id,
-  pose: createPose(spawn),
-  prevPose: createPose(spawn),
-  aimTargetYaw: 0,
-  aimTargetPitch: 0,
-  throttle: 0,
-  speed: 0,
-  legTurnRate: 0,
-  recentering: false,
-  aimPoint: { x: 0, y: 0, z: 0 },
-  verticalSpeed: 0,
-  grounded: false,
-  heat: 0,
-  shutdown: false,
-  overrideTime: 0,
-  flushCharges: 0,
-  flushTime: 0,
-  parts: {
-    hull: createPart(spec.hull),
-    leftArm: createPart(spec.arm),
-    rightArm: createPart(spec.arm),
-    leftLeg: createPart(spec.leg),
-    rightLeg: createPart(spec.leg),
-  },
-  weapons: [],
-  target: -1,
-  alive: true,
-});
-
-/**
- * Phase 0: one mech that drives with throttle and turn commands. Torso, heat, damage and weapons
- * arrive in phase 1.
- */
+/** Builds the world from its config and steps it. The rules are in the modules around it. */
 export class Sim {
   readonly state: SimState;
   /** Fills up over any number of steps. Whoever reads the events clears them. */
   readonly events = new EventQueue();
   readonly rng: Rng;
-  private readonly moved: MoveResult = { x: 0, y: 0, z: 0, grounded: false, normal: { x: 0, y: 1, z: 0 } };
-  private readonly chassis: ChassisSpec;
+  private readonly world: World;
+  private readonly pilots: Pilot[];
+  /** This step's commands, by mech. */
+  private readonly orders: MechCommands[];
 
   constructor(
     private readonly physics: PhysicsPort,
-    { seed, scene, units, chassis }: SimConfig,
+    private readonly config: SimConfig,
   ) {
-    const player = units[0];
-    if (!player) throw new Error('The sim needs at least one unit');
-    this.chassis = chassis[player.loadout.chassis];
+    const { seed, scene, units, chassis } = config;
+    if (units.length === 0) throw new Error('The sim needs at least one unit');
     this.rng = new Rng(seed);
     const t = scene.terrain;
     physics.addHeightfield(t.cells, t.cells, t.heights, t.size, t.size);
     for (const box of scene.boxes) physics.addBox(box);
-    physics.addMover(0, this.chassis.radius, this.chassis.height, player.spawn);
-    physics.step(STEP_SECONDS);
+
+    const mechs = units.map((unit, id) => createMech(id, unit, chassis[unit.loadout.chassis]));
     this.state = {
       tick: 0,
       seed,
-      mechs: [createMech(0, this.chassis, player.spawn)],
-      projectiles: [],
+      mechs,
+      projectiles: createProjectiles(),
       mission: { phase: 'free', wave: 0, timer: 0, objectiveHealth: 0, objectiveMaxHealth: 0 },
     };
+    const memory: MechMemory[] = mechs.map((m) => createMemory(m.weapons.length));
+    this.world = { state: this.state, events: this.events, physics, config, memory, hits: new HitQueue() };
+    this.pilots = mechs.map(() => createPilot(this.rng.fork()));
+    this.orders = mechs.map(() => NO_COMMANDS);
+
+    for (const m of mechs) {
+      const spec = chassis[m.chassis];
+      physics.addMover(m.id, spec.radius, spec.height, m.pose.position);
+    }
+    this.finish();
   }
 
-  /** Advances one fixed step. `commands[i]` drives mech i. */
+  /**
+   * Advances one fixed step. `commands[i]` drives mech i if its unit's pilot is 'commands'.
+   *
+   * Shots come first and use the poses from the end of the last step, because those are what the physics
+   * world shows and what the player saw when pulling the trigger. Then everything moves.
+   */
   step(commands: readonly MechCommands[]): void {
+    const w = this.world;
+    const { mechs } = this.state;
     this.state.tick++;
-    for (let i = 0; i < this.state.mechs.length; i++) {
-      const mech = this.state.mechs[i];
-      const command = commands[i];
-      if (mech && command) this.drive(mech, command);
+
+    // Everyone decides before anyone acts.
+    for (let i = 0; i < mechs.length; i++) {
+      const m = mechs[i];
+      if (!m) continue;
+      copyPose(m.pose, m.prevPose);
+      if (m.alive) this.orders[i] = this.decide(m, commands);
+    }
+    for (let i = 0; i < mechs.length; i++) {
+      const m = mechs[i];
+      if (!m?.alive) continue;
+      const c = this.orders[i] ?? NO_COMMANDS;
+      heatControls(w, m, c);
+      updateWeapons(w, m, c);
+    }
+    updateProjectiles(w);
+    resolveHits(w);
+    for (let i = 0; i < mechs.length; i++) {
+      const m = mechs[i];
+      if (m?.alive) updateHeat(w, m);
+    }
+    for (let i = 0; i < mechs.length; i++) {
+      const m = mechs[i];
+      if (!m?.alive) continue;
+      const c = this.orders[i] ?? NO_COMMANDS;
+      // The torso first, so that recentering knows where it is going.
+      turnTorso(w, m, c);
+      moveMech(w, m, c);
+    }
+    this.finish();
+  }
+
+  private decide(m: MechState, commands: readonly MechCommands[]): MechCommands {
+    const pilot = this.config.units[m.id]?.pilot;
+    if (pilot === 'commands') return commands[m.id] ?? NO_COMMANDS;
+    const own = this.pilots[m.id];
+    return pilot === 'slowGunner' && own ? flySlowGunner(this.world, m, own) : NO_COMMANDS;
+  }
+
+  /** Brings the physics world up to date, then everything that is read off it. */
+  private finish(): void {
+    const { mechs } = this.state;
+    for (let i = 0; i < mechs.length; i++) {
+      const m = mechs[i];
+      if (m) this.placeHitboxes(m);
     }
     this.physics.step(STEP_SECONDS);
+    for (let i = 0; i < mechs.length; i++) {
+      const m = mechs[i];
+      if (!m?.alive) continue;
+      updateAimPoint(this.world, m);
+      updateBeamEnds(this.world, m);
+    }
   }
 
-  private drive(m: MechState, c: MechCommands): void {
-    const dt = STEP_SECONDS;
-    const spec = this.chassis;
-    const pose = m.pose;
-    copyPose(pose, m.prevPose);
-
-    m.throttle = c.stop
-      ? 0
-      : clamp(m.throttle + clamp(c.throttle, -1, 1) * spec.throttleRate * dt, -spec.reverseFraction, 1);
-    const wanted = m.throttle * spec.topSpeed;
-    const slowing = Math.abs(wanted) < Math.abs(m.speed) || wanted * m.speed < 0;
-    m.speed = approach(m.speed, wanted, (slowing ? spec.braking : spec.acceleration) * dt);
-    pose.legYaw -= clamp(c.turn, -1, 1) * spec.legTurnDeg * DEG * dt;
-
-    m.verticalSpeed = m.grounded ? 0 : m.verticalSpeed - GRAVITY * dt;
-    const forwardX = -Math.sin(pose.legYaw);
-    const forwardZ = -Math.cos(pose.legYaw);
-    const distance = m.speed * dt;
-    const moved = this.moved;
-    this.physics.moveMover(m.id, forwardX * distance, m.verticalSpeed * dt, forwardZ * distance, moved);
-    pose.position.x += moved.x;
-    pose.position.y += moved.y;
-    pose.position.z += moved.z;
-    m.grounded = moved.grounded;
-
-    const made = moved.x * forwardX + moved.z * forwardZ;
-    if (Math.abs(distance) > 1e-6 && made / distance < BLOCKED_RATIO) {
-      const before = m.speed;
-      m.speed = made / dt;
-      if (Math.abs(before) - Math.abs(m.speed) > 1) {
-        const e = this.events.push('collision', this.state.tick, m.id);
-        e.position.x = pose.position.x;
-        e.position.y = pose.position.y;
-        e.position.z = pose.position.z;
-        e.value = Math.abs(before) - Math.abs(m.speed);
+  /** A broken leg keeps its box, since the stump still stands there. A lost arm is gone. */
+  private placeHitboxes(m: MechState): void {
+    const memory = this.world.memory[m.id];
+    if (!memory?.solid) return;
+    if (!m.alive) {
+      this.physics.removeMover(m.id);
+      memory.solid = false;
+      return;
+    }
+    const { boxes } = LAYOUTS[m.chassis];
+    for (let i = 0; i < PARTS.length; i++) {
+      const part = PARTS[i];
+      if (!part) continue;
+      if ((part === 'leftArm' || part === 'rightArm') && m.parts[part].frame <= 0) {
+        this.physics.removeHitbox(m.id, part);
+        continue;
       }
+      partCenter(m, part, center);
+      this.physics.setHitbox(m.id, part, boxes[part].half, center, partYaw(m, part));
     }
   }
 }

@@ -1,31 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { TEST_CHASSIS, TEST_SCENE } from '../src/data/testScene';
+import { CHASSIS } from '../src/data/chassis';
+import { TEST_SCENE } from '../src/data/testScene';
 import { terrainHeight } from '../src/data/terrain';
 import { createPhysics } from '../src/physics/rapier';
-import { createCommands } from '../src/sim/commands';
-import { Sim } from '../src/sim/sim';
-import type { MechCommands, MechState, PhysicsPort, MoveResult, RayHit, SceneSpec, SimConfig } from '../src/types';
+import type { MoveResult, PhysicsPort, RayHit } from '../src/types';
+import { DEG, start, unit, withBoxes } from './helpers';
 
-const flat = { size: 800, cells: 2, heights: new Float32Array(9) };
-const open: SceneSpec = { terrain: flat, boxes: [] };
-const walled: SceneSpec = {
-  terrain: flat,
-  boxes: [{ center: { x: 0, y: 6, z: -70 }, half: { x: 14, y: 6, z: 4 }, yaw: 0 }],
-};
-const config = (scene: SceneSpec): SimConfig => ({
-  seed: 1,
-  scene,
-  units: [
-    {
-      team: 'player',
-      loadout: { chassis: 'trawler', mounts: { leftArm: null, rightArm: null, shoulder: null }, paint: 'grey' },
-      spawn: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-      pilot: 'commands',
-    },
-  ],
-  chassis: { skiff: TEST_CHASSIS, trawler: TEST_CHASSIS, icebreaker: TEST_CHASSIS },
-});
+const walled = withBoxes({ center: { x: 0, y: 6, z: -70 }, half: { x: 14, y: 6, z: 4 }, yaw: 0 });
+const spec = CHASSIS.trawler;
 const moveResult = (): MoveResult => ({ x: 0, y: 0, z: 0, grounded: false, normal: { x: 0, y: 1, z: 0 } });
 let physics: PhysicsPort | undefined;
 afterEach(() => {
@@ -33,25 +15,9 @@ afterEach(() => {
   physics = undefined;
 });
 
-const start = async (scene: SceneSpec) => {
-  physics = await createPhysics();
-  const sim = new Sim(physics, config(scene));
-  const run = (seconds: number, commands: Partial<MechCommands>): MechState => {
-    const c = [{ ...createCommands(), ...commands }];
-    for (let i = 0; i < Math.round(seconds * 60); i++) sim.step(c);
-    return player(sim);
-  };
-  return { sim, run };
-};
-const player = (sim: Sim): MechState => {
-  const m = sim.state.mechs[0];
-  if (!m) throw new Error('no player');
-  return m;
-};
-
 describe('driving', () => {
   it('stands still on the ground without commands', async () => {
-    const { run } = await start(open);
+    const { run } = await start();
     const m = run(5, {});
     expect(m.grounded).toBe(true);
     expect(Math.abs(m.pose.position.y)).toBeLessThan(0.1);
@@ -59,28 +25,28 @@ describe('driving', () => {
   });
 
   it('reaches top speed along -Z and keeps its throttle', async () => {
-    const { run } = await start(open);
+    const { run } = await start();
     run(2, { throttle: 1 });
     const m = run(3, {});
     expect(m.throttle).toBe(1);
-    expect(m.speed).toBeCloseTo(TEST_CHASSIS.topSpeed, 1);
+    expect(m.speed).toBeCloseTo(spec.topSpeed, 1);
     expect(m.pose.position.z).toBeLessThan(-40);
     expect(Math.abs(m.pose.position.x)).toBeLessThan(0.01);
   });
 
   it('never loses or skips a step on open ground', async () => {
-    const { run } = await start(open);
+    const { run } = await start();
     run(6, { throttle: 1 });
     for (let i = 0; i < 300; i++) {
       const m = run(1 / 60, {});
-      expect(m.prevPose.position.z - m.pose.position.z).toBeCloseTo(TEST_CHASSIS.topSpeed / 60, 4);
+      expect(m.prevPose.position.z - m.pose.position.z).toBeCloseTo(spec.topSpeed / 60, 4);
       expect(m.pose.position.y).toBeCloseTo(0, 4);
       expect(m.grounded).toBe(true);
     }
   });
 
   it('stops on X', async () => {
-    const { run } = await start(open);
+    const { run } = await start();
     run(4, { throttle: 1 });
     const m = run(3, { stop: true });
     expect(m.throttle).toBe(0);
@@ -88,40 +54,44 @@ describe('driving', () => {
   });
 
   it('limits reverse', async () => {
-    const { run } = await start(open);
+    const { run } = await start();
     const m = run(5, { throttle: -1 });
-    expect(m.speed).toBeCloseTo(-TEST_CHASSIS.topSpeed * TEST_CHASSIS.reverseFraction, 1);
+    expect(m.speed).toBeCloseTo(-spec.topSpeed * spec.reverseFraction, 1);
     expect(m.pose.position.z).toBeGreaterThan(5);
   });
 
-  it('turns right at the leg turn rate', async () => {
-    const { run } = await start(open);
-    const m = run(1, { turn: 1 });
-    expect((m.pose.legYaw * 180) / Math.PI).toBeCloseTo(-TEST_CHASSIS.legTurnDeg, 3);
+  it('turns right, building up to the leg turn rate and dying away again', async () => {
+    const { run, steps } = await start();
+    const m = steps(1, { turn: 1 });
+    expect(m.legTurnRate / DEG).toBeCloseTo(-spec.legTurnAccelDeg / 60, 6);
+    run(1, { turn: 1 });
+    const before = m.pose.legYaw;
+    run(1, { turn: 1 });
+    expect((m.pose.legYaw - before) / DEG).toBeCloseTo(-spec.legTurnDeg, 3);
+    steps(1, {});
+    expect(m.legTurnRate / DEG).toBeCloseTo(-spec.legTurnDeg + spec.legTurnAccelDeg / 60, 6);
+    run(1, {});
+    expect(m.legTurnRate).toBe(0);
     run(2, { throttle: 1 });
     expect(m.pose.position.x).toBeGreaterThan(1);
   });
 
   it('is stopped by a wall, with an event', async () => {
-    const { sim, run } = await start(walled);
+    const { events, run } = await start([unit()], walled);
     const m = run(10, { throttle: 1 });
     // The wall's near face is at z = -66.
-    expect(m.pose.position.z).toBeGreaterThan(-66 + TEST_CHASSIS.radius - 0.2);
+    expect(m.pose.position.z).toBeGreaterThan(-66 + spec.radius - 0.2);
     expect(m.pose.position.z).toBeLessThan(-60);
     expect(Math.abs(m.speed)).toBeLessThan(0.5);
-    const kinds = Array.from({ length: sim.events.length }, (_, i) => sim.events.at(i).kind);
-    expect(kinds).toContain('collision');
+    expect(events('collision').length).toBeGreaterThan(0);
   });
 
   it('repeats exactly for the same commands', async () => {
     const drive = async () => {
-      const { sim, run } = await start(TEST_SCENE);
+      const { sim, run } = await start([unit()], TEST_SCENE);
       run(3, { throttle: 1, turn: 0.3 });
       run(6, { turn: -0.5 });
-      const result = structuredClone(sim.state);
-      physics?.dispose();
-      physics = undefined;
-      return result;
+      return structuredClone(sim.state);
     };
     expect(await drive()).toEqual(await drive());
   });
@@ -167,6 +137,26 @@ describe('physics port', () => {
     p.step(1 / 60);
     p.castRay(from, dir, 100, -1, out);
     expect(out.owner).toBe(-1);
+  });
+
+  it('never falls through the seams of the terrain', async () => {
+    const p = (physics = await createPhysics());
+    const t = TEST_SCENE.terrain;
+    p.addHeightfield(t.cells, t.cells, t.heights, t.size, t.size);
+    p.addMover(0, 2.5, 11, { x: 0, y: 0, z: 0 });
+    p.step(1 / 60);
+    const cell = t.size / t.cells;
+    const out = moveResult();
+    // Grid corners, and lines that are off zero only by rounding.
+    for (let i = 0; i < 3000; i++) {
+      const at = { x: ((i * 7) % 150) - 75, z: ((i * 11) % 150) - 75 };
+      const x = i % 3 === 0 ? -1e-16 : at.x * cell;
+      const z = at.z * cell;
+      p.teleportMover(0, { x, y: terrainHeight(t, x, z), z });
+      p.moveMover(0, 0, -0.01, 0, out);
+      expect(out.grounded).toBe(true);
+      expect(Math.abs(out.y)).toBeLessThan(0.05);
+    }
   });
 
   /** Flat until z = 0, then rising toward -Z. */
