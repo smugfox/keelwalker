@@ -1,4 +1,5 @@
 /** The parts of the sound that need no browser. */
+import { FOOTFALL, MIX } from '../data/sound';
 
 /** Which of a fixed set of voices plays the next sound. */
 export class VoicePool {
@@ -62,10 +63,9 @@ export class Throttle {
   }
 }
 
-/** Loudness left after `distance` meters. */
-export const distanceGain = (distance: number): number => 1 / (1 + (distance / 45) ** 2);
+/** Loudness left after `distance` meters: half at `reach`. */
+export const distanceGain = (distance: number, reach: number = MIX.reach): number => 1 / (1 + (distance / reach) ** 2);
 
-/** A footfall of force 0 to 1: heavier is lower, louder and longer. */
-export const footfallPitch = (force: number): number => 82 - 40 * force;
-export const footfallGain = (force: number): number => 0.25 + 0.6 * force;
-export const footfallSeconds = (force: number): number => 0.18 + 0.22 * force;
+export const footfallPitch = (force: number): number => FOOTFALL.pitch - FOOTFALL.pitchByForce * force;
+export const footfallGain = (force: number): number => FOOTFALL.gain + FOOTFALL.gainByForce * force;
+export const footfallSeconds = (force: number): number => FOOTFALL.seconds + FOOTFALL.secondsByForce * force;

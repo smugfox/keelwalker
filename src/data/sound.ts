@@ -1,0 +1,148 @@
+/**
+ * Every sound's numbers: levels, pitches and times. All are made in code from oscillators and noise.
+ * The player asked for nothing high or piercing, so pitches and tone cutoffs stay low: no oscillator
+ * goes above MAX_PITCH, and the sounds that repeat are soft.
+ */
+import type { GunId } from '../types';
+
+export const MAX_PITCH = 600;
+
+export const MIX = {
+  master: 0.55,
+  voices: 22,
+  /** A compressor before the speakers, so a pile of blasts doesn't clip. */
+  limiter: { threshold: -8, ratio: 20, attack: 0.002, release: 0.2 },
+  attack: 0.005,
+  /** Meters at which an ordinary sound is half as loud, and an explosion. */
+  reach: 45,
+  blastReach: 160,
+  /** Meters a second, for how late a distant blast is heard. */
+  soundSpeed: 343,
+  /** Cutoff left, as a share, for a sound from very far off. */
+  farMuffle: 0.3,
+  /** A wall can report two collisions in neighboring steps. */
+  thudGap: 0.25,
+} as const;
+
+/** One voice of a sound. */
+export interface Layer {
+  /** 'noise' for the noise buffer, otherwise an oscillator. */
+  wave: OscillatorType | 'noise';
+  filter: BiquadFilterType;
+  /** Filter cutoff or center, Hz. */
+  cutoff: number;
+  /** Oscillator pitch at the start and end. Ignored for noise. */
+  from?: number;
+  to?: number;
+  gain: number;
+  seconds: number;
+  delay?: number;
+}
+
+export interface SoundSpec {
+  /** Higher keeps its voice when there are too many sounds. */
+  priority: number;
+  /** Seconds before the same source may sound it again. */
+  gap: number;
+  layers: readonly Layer[];
+}
+
+const noise = (filter: BiquadFilterType, cutoff: number, gain: number, seconds: number, delay = 0): Layer => ({
+  wave: 'noise', filter, cutoff, gain, seconds, delay,
+});
+const osc = (wave: OscillatorType, from: number, to: number, gain: number, seconds: number, delay = 0, cutoff = 1200): Layer => ({
+  wave, filter: 'lowpass', cutoff, from, to, gain, seconds, delay,
+});
+
+export const GUN_SOUNDS: Record<GunId, SoundSpec> = {
+  arcCutter: { priority: 2, gap: 0.1, layers: [osc('triangle', 210, 80, 0.34, 0.2), noise('bandpass', 450, 0.25, 0.16)] },
+  // A short hard thump and rattle.
+  needleArray: { priority: 2, gap: 0.1, layers: [noise('bandpass', 700, 0.45, 0.09), osc('square', 180, 70, 0.14, 0.09, 0, 700), noise('lowpass', 420, 0.2, 0.08, 0.045)] },
+  // Fires eight times a second, so each round is small and dull.
+  rivetGun: { priority: 1, gap: 0.09, layers: [noise('lowpass', 650, 0.24, 0.06), osc('triangle', 120, 55, 0.2, 0.07)] },
+  deckGun: { priority: 3, gap: 0.1, layers: [noise('lowpass', 1100, 0.8, 0.55), osc('sine', 110, 32, 0.9, 0.6), noise('lowpass', 240, 0.5, 0.9, 0.05)] },
+  // A salvo leaves in one breath.
+  flareRack: { priority: 3, gap: 0.5, layers: [noise('bandpass', 520, 0.5, 0.7), noise('lowpass', 300, 0.45, 0.45), osc('sawtooth', 90, 190, 0.12, 0.5, 0, 500)] },
+  depthMortar: { priority: 3, gap: 0.3, layers: [osc('sine', 85, 30, 1, 0.5), noise('lowpass', 420, 0.7, 0.4), osc('triangle', 170, 60, 0.2, 0.18)] },
+  lightRivetGun: { priority: 0, gap: 0.2, layers: [noise('lowpass', 500, 0.14, 0.05), osc('triangle', 150, 80, 0.1, 0.05)] },
+  lightDeckGun: { priority: 2, gap: 0.2, layers: [noise('lowpass', 900, 0.45, 0.28), osc('sine', 140, 48, 0.45, 0.3)] },
+};
+
+export const SOUNDS = {
+  /** A hit on armor: a dull clang. */
+  hitArmor: { priority: 2, gap: 0.05, layers: [noise('bandpass', 520, 0.8, 0.2), osc('triangle', 170, 70, 0.45, 0.22), osc('square', 232, 225, 0.08, 0.14, 0, 700)] },
+  hitGround: { priority: 1, gap: 0.08, layers: [noise('lowpass', 420, 0.7, 0.3), osc('sine', 80, 34, 0.4, 0.25)] },
+  hitBrine: { priority: 1, gap: 0.08, layers: [noise('bandpass', 750, 0.5, 0.4), noise('lowpass', 300, 0.4, 0.3, 0.06)] },
+  hitStation: { priority: 2, gap: 0.12, layers: [noise('lowpass', 700, 0.7, 0.35), osc('triangle', 120, 45, 0.45, 0.35)] },
+  /** A rivet striking. Very soft, there are so many. */
+  hitRivet: { priority: 0, gap: 0.1, layers: [noise('bandpass', 560, 0.18, 0.05)] },
+  hitNeedle: { priority: 1, gap: 0.1, layers: [noise('bandpass', 600, 0.4, 0.1), osc('triangle', 200, 110, 0.18, 0.08)] },
+  hitFlare: { priority: 2, gap: 0.09, layers: [noise('lowpass', 800, 0.6, 0.28), osc('sine', 100, 40, 0.4, 0.3)] },
+  /** A mortar shell going off. */
+  blast: { priority: 4, gap: 0.1, layers: [noise('lowpass', 520, 1, 1.4), osc('sine', 70, 24, 1, 1.1), noise('bandpass', 240, 0.6, 1.8, 0.12)] },
+  partDestroyed: { priority: 4, gap: 0.2, layers: [noise('lowpass', 500, 0.9, 1.1), osc('sawtooth', 130, 28, 0.45, 0.9, 0, 600)] },
+  mechDestroyed: { priority: 4, gap: 0.2, layers: [noise('lowpass', 480, 1, 1.9), osc('sine', 75, 22, 1, 1.6), osc('sawtooth', 130, 30, 0.4, 1.1, 0.12, 500), noise('lowpass', 200, 0.7, 2.4, 0.3)] },
+  platingBroken: { priority: 3, gap: 0.2, layers: [osc('square', 310, 140, 0.24, 0.28, 0, 800), osc('square', 455, 200, 0.16, 0.2, 0, 800), noise('bandpass', 1000, 0.28, 0.2)] },
+  droneDamaged: { priority: 1, gap: 0.15, layers: [osc('square', 260, 180, 0.14, 0.09, 0, 700), noise('bandpass', 650, 0.3, 0.1)] },
+  droneDestroyed: { priority: 3, gap: 0.08, layers: [noise('lowpass', 750, 0.8, 0.8), osc('sine', 120, 35, 0.6, 0.6), osc('sawtooth', 300, 55, 0.18, 0.5, 0, 600)] },
+  stationDown: { priority: 6, gap: 1, layers: [noise('lowpass', 420, 1, 3), osc('sine', 60, 20, 1, 2.6), noise('bandpass', 200, 0.8, 3.2, 0.35), osc('sawtooth', 90, 26, 0.35, 2.2, 0.6, 400)] },
+  dryFire: { priority: 4, gap: 0.3, layers: [osc('square', 240, 150, 0.14, 0.05, 0, 800), noise('lowpass', 900, 0.12, 0.04, 0.05)] },
+  heatWarning: { priority: 5, gap: 1, layers: [osc('triangle', 440, 440, 0.3, 0.16), osc('triangle', 440, 440, 0.3, 0.16, 0.24)] },
+  shutdown: { priority: 5, gap: 0.5, layers: [osc('sawtooth', 320, 40, 0.3, 1.1, 0, 900)] },
+  restart: { priority: 5, gap: 0.5, layers: [osc('sawtooth', 60, 330, 0.22, 0.8, 0, 900)] },
+  overrideStart: { priority: 5, gap: 0.3, layers: [osc('square', 330, 495, 0.12, 0.35, 0, 800)] },
+  flush: { priority: 4, gap: 0.5, layers: [noise('bandpass', 900, 0.3, 1.4)] },
+  /** The pumphouse's klaxon, when it is being shot. */
+  alarm: { priority: 5, gap: 5, layers: [osc('square', 330, 330, 0.14, 0.28, 0, 700), osc('square', 247, 247, 0.14, 0.34, 0.32, 700), osc('square', 330, 330, 0.14, 0.28, 0.72, 700), osc('square', 247, 247, 0.14, 0.34, 1.04, 700)] },
+  waveStart: { priority: 6, gap: 2, layers: [osc('sawtooth', 98, 98, 0.28, 0.5, 0, 500), osc('sawtooth', 147, 147, 0.28, 0.9, 0.42, 600), osc('sine', 49, 49, 0.5, 1.3)] },
+  waveCleared: { priority: 6, gap: 2, layers: [osc('triangle', 196, 196, 0.3, 0.3), osc('triangle', 247, 247, 0.3, 0.3, 0.22), osc('triangle', 294, 294, 0.32, 0.7, 0.44)] },
+  won: { priority: 7, gap: 3, layers: [osc('triangle', 196, 196, 0.32, 0.45), osc('triangle', 294, 294, 0.32, 0.45, 0.3), osc('triangle', 392, 392, 0.34, 1.4, 0.6), osc('sine', 98, 98, 0.45, 2), osc('triangle', 247, 247, 0.2, 1.4, 0.6)] },
+  lost: { priority: 7, gap: 3, layers: [osc('sawtooth', 147, 139, 0.26, 0.8, 0, 500), osc('sawtooth', 110, 104, 0.26, 0.9, 0.55, 450), osc('sawtooth', 73, 49, 0.3, 2, 1.15, 350)] },
+  /** A step of the lock building: a soft knock, coming faster as it nears. */
+  lockTick: { priority: 4, gap: 0, layers: [osc('triangle', 300, 300, 0.14, 0.05)] },
+  locked: { priority: 5, gap: 0, layers: [osc('triangle', 392, 392, 0.22, 0.09), osc('triangle', 523, 523, 0.22, 0.16, 0.1)] },
+  /** While the lock is held. */
+  lockHeld: { priority: 3, gap: 0, layers: [osc('sine', 392, 392, 0.09, 0.08)] },
+  /** A ratchet, while the pad is repairing. */
+  repair: { priority: 1, gap: 0, layers: [noise('bandpass', 420, 0.2, 0.09), osc('triangle', 130, 90, 0.2, 0.12), noise('bandpass', 520, 0.14, 0.06, 0.14)] },
+} as const satisfies Record<string, SoundSpec>;
+
+export type SoundId = keyof typeof SOUNDS;
+
+export const RHYTHM = {
+  /** Seconds between lock ticks at the start of a lock and at its end. */
+  lockSlow: 0.34,
+  lockFast: 0.09,
+  lockHeldEvery: 1.1,
+  repairEvery: 0.6,
+} as const;
+
+/** A footfall of force 0 to 1: heavier is lower, louder and longer. */
+export const FOOTFALL = {
+  pitch: 82, pitchByForce: 40, gain: 0.25, gainByForce: 0.6, seconds: 0.18, secondsByForce: 0.22,
+  /** The knock starts and ends at these multiples of its pitch. */
+  start: 1.6, end: 0.6,
+  dust: { cutoff: 260, gain: 0.5, seconds: 0.6 },
+} as const;
+
+export interface LoopSpec {
+  waves: readonly (readonly [OscillatorType, number])[];
+  cutoff: number;
+}
+
+/** Sounds that run on: the beam, the engine and the nearest hover sled. */
+export const LOOPS = {
+  // Low, with a slow beat between two close notes. Nothing sharp, since it runs as long as a beam does.
+  hum: { waves: [['sawtooth', 58], ['sawtooth', 61], ['triangle', 116]], cutoff: 280 },
+  engine: { waves: [['sawtooth', 36], ['triangle', 72]], cutoff: 190 },
+  sled: { waves: [['sawtooth', 67], ['triangle', 101]], cutoff: 240 },
+} as const satisfies Record<string, LoopSpec>;
+
+export const LOOP_LEVELS = {
+  hum: 0.22,
+  engineIdle: 0.05,
+  engineByPace: 0.08,
+  enginePitch: 36,
+  enginePitchByPace: 34,
+  sled: 0.16,
+} as const;

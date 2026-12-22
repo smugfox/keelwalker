@@ -1,10 +1,7 @@
-import type { EventReader, SimEvent, SimView } from '../types';
+import { FOOTFALL, GUN_SOUNDS, LOOPS, LOOP_LEVELS, type Layer, type LoopSpec, MIX, RHYTHM, SOUNDS, type SoundSpec } from '../data/sound';
+import { WEAPONS } from '../data/weapons';
+import { type BrinePool, type EventReader, type MechState, OBJECTIVE_ID, type ReadonlyDeep, type SimEvent, type SimView, type Vec3 } from '../types';
 import { Throttle, VoicePool, distanceGain, footfallGain, footfallPitch, footfallSeconds } from './mix';
-
-const VOICES = 16;
-const MASTER = 0.55;
-/** A wall can report two collisions in neighboring steps. */
-const THUD_GAP = 0.25;
 
 /** One pooled channel: a filter and a gain that stay wired, fed by a new source each time. */
 interface Voice {
@@ -25,21 +22,28 @@ interface Graph {
   noise: AudioBuffer;
   hum: Loop;
   engine: Loop;
+  sled: Loop;
 }
 
-interface Sound {
-  /** 'noise' for the noise buffer, otherwise an oscillator. */
-  wave: OscillatorType | 'noise';
-  filter: BiquadFilterType;
-  /** Filter cutoff or center, Hz. */
-  cutoff: number;
-  /** Oscillator pitch at the start and end. Ignored for noise. */
-  from: number;
-  to: number;
-  gain: number;
-  seconds: number;
-  priority: number;
+/** How a sound reaches the player: its share of full level and of its cutoff, and how late. */
+interface Heard {
+  loud: number;
+  clear: number;
+  delay: number;
 }
+
+const HERE: Heard = { loud: 1, clear: 1, delay: 0 };
+
+/** Lock progress of the best working homing weapon against the current target, 0 when there is none. */
+const lockOf = (mech: ReadonlyDeep<MechState>): number => {
+  if (!mech.alive || mech.target < 0) return 0;
+  let best = 0;
+  for (let i = 0; i < mech.weapons.length; i++) {
+    const w = mech.weapons[i];
+    if (w && WEAPONS[w.id].kind === 'homing' && w.ammo !== 0) best = Math.max(best, w.lock);
+  }
+  return best;
+};
 
 /**
  * Every sound is made here from oscillators and noise. Nothing exists until the first click or key
@@ -49,11 +53,14 @@ export class GameAudio {
   muted = false;
   private graph: Graph | null = null;
   private wanted = true;
-  private readonly pool = new VoicePool(VOICES);
+  private readonly pool = new VoicePool(MIX.voices);
   private readonly throttle = new Throttle();
   private readonly abort = new AbortController();
+  private lockState = 0;
+  private nextLock = 0;
+  private nextRepair = 0;
 
-  constructor(target: EventTarget) {
+  constructor(target: EventTarget, private readonly pools: readonly BrinePool[] = []) {
     const { signal } = this.abort;
     const unlock = (): void => this.unlock();
     target.addEventListener('pointerdown', unlock, { signal });
@@ -63,7 +70,7 @@ export class GameAudio {
   toggleMute(): void {
     this.muted = !this.muted;
     const g = this.graph;
-    if (g) g.master.gain.setTargetAtTime(this.muted ? 0 : MASTER, g.ctx.currentTime, 0.02);
+    if (g) g.master.gain.setTargetAtTime(this.muted ? 0 : MIX.master, g.ctx.currentTime, 0.02);
   }
 
   /** False while paused or in a background tab. */
@@ -76,10 +83,11 @@ export class GameAudio {
   reset(): void {
     this.throttle.clear();
     this.pool.clear();
+    this.lockState = this.nextLock = this.nextRepair = 0;
     const g = this.graph;
     if (!g) return;
     for (const voice of g.voices) this.stop(voice);
-    for (const loop of [g.hum, g.engine]) {
+    for (const loop of [g.hum, g.engine, g.sled]) {
       loop.gain.gain.cancelScheduledValues(g.ctx.currentTime);
       loop.gain.gain.setValueAtTime(0, g.ctx.currentTime);
     }
@@ -90,12 +98,13 @@ export class GameAudio {
     for (let i = 0; i < events.length; i++) this.react(events.at(i), state);
   }
 
-  /** The two running sounds: the cutter's hum and the engine. */
+  /** The running sounds, and the ones that follow from the state: the lock and the repairs. */
   update(state: SimView, topSpeed: number): void {
     const g = this.graph;
     if (g?.ctx.state !== 'running') return;
     const own = state.mechs[0];
     if (!own) return;
+    const at = own.pose.position;
     let hum = 0;
     for (let i = 0; i < state.mechs.length; i++) {
       const m = state.mechs[i];
@@ -103,18 +112,54 @@ export class GameAudio {
       for (let k = 0; k < m.weapons.length; k++) {
         if ((m.weapons[k]?.beam ?? 0) <= 0) continue;
         const { position } = m.pose;
-        const d = Math.hypot(position.x - own.pose.position.x, position.z - own.pose.position.z);
-        hum = Math.max(hum, 0.22 * distanceGain(d));
+        const d = Math.hypot(position.x - at.x, position.z - at.z);
+        hum = Math.max(hum, LOOP_LEVELS.hum * distanceGain(d));
       }
+    }
+    let sled = 0;
+    for (let i = 0; i < state.drones.length; i++) {
+      const drone = state.drones[i];
+      if (!drone?.alive || drone.kind !== 'skimmer') continue;
+      sled = Math.max(sled, LOOP_LEVELS.sled * distanceGain(Math.hypot(drone.position.x - at.x, drone.position.z - at.z)));
     }
     const t = g.ctx.currentTime;
     g.hum.gain.gain.setTargetAtTime(hum, t, 0.02);
+    g.sled.gain.gain.setTargetAtTime(sled, t, 0.1);
 
     const running = own.alive && !own.shutdown;
     const pace = Math.min(1, Math.abs(own.speed) / topSpeed);
-    g.engine.gain.gain.setTargetAtTime(running ? 0.05 + 0.08 * pace : 0, t, 0.15);
-    const base = (36 + 34 * pace) * 1.003;
+    g.engine.gain.gain.setTargetAtTime(running ? LOOP_LEVELS.engineIdle + LOOP_LEVELS.engineByPace * pace : 0, t, 0.15);
+    const base = (LOOP_LEVELS.enginePitch + LOOP_LEVELS.enginePitchByPace * pace) * 1.003;
     for (let i = 0; i < g.engine.pitch.length; i++) g.engine.pitch[i]?.frequency.setTargetAtTime(base * (i + 1), t, 0.3);
+
+    if (this.muted) return;
+    this.lock(lockOf(own), t);
+    if (!own.repairing || !own.alive) this.nextRepair = 0;
+    else if (t >= this.nextRepair) {
+      this.nextRepair = t + RHYTHM.repairEvery;
+      this.sound(SOUNDS.repair);
+    }
+  }
+
+  private lock(lock: number, t: number): void {
+    if (lock <= 0) {
+      this.lockState = 0;
+      this.nextLock = 0;
+      return;
+    }
+    if (lock >= 1) {
+      if (this.lockState < 1) {
+        this.sound(SOUNDS.locked);
+        this.nextLock = t + RHYTHM.lockHeldEvery;
+      } else if (t >= this.nextLock) {
+        this.sound(SOUNDS.lockHeld);
+        this.nextLock = t + RHYTHM.lockHeldEvery;
+      }
+    } else if (t >= this.nextLock || this.lockState >= 1) {
+      this.sound(SOUNDS.lockTick);
+      this.nextLock = t + RHYTHM.lockSlow + (RHYTHM.lockFast - RHYTHM.lockSlow) * lock;
+    }
+    this.lockState = lock;
   }
 
   dispose(): void {
@@ -144,17 +189,17 @@ export class GameAudio {
 
   private build(ctx: AudioContext): Graph {
     const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -8;
+    limiter.threshold.value = MIX.limiter.threshold;
     limiter.knee.value = 0;
-    limiter.ratio.value = 20;
-    limiter.attack.value = 0.002;
-    limiter.release.value = 0.2;
+    limiter.ratio.value = MIX.limiter.ratio;
+    limiter.attack.value = MIX.limiter.attack;
+    limiter.release.value = MIX.limiter.release;
     limiter.connect(ctx.destination);
     const master = ctx.createGain();
-    master.gain.value = this.muted ? 0 : MASTER;
+    master.gain.value = this.muted ? 0 : MIX.master;
     master.connect(limiter);
 
-    const voices = Array.from({ length: VOICES }, (): Voice => {
+    const voices = Array.from({ length: MIX.voices }, (): Voice => {
       const filter = ctx.createBiquadFilter();
       const gain = ctx.createGain();
       gain.gain.value = 0;
@@ -166,9 +211,9 @@ export class GameAudio {
     const samples = noise.getChannelData(0);
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
 
-    const loop = (waves: readonly [OscillatorType, number][], type: BiquadFilterType, cutoff: number): Loop => {
+    const loop = ({ waves, cutoff }: LoopSpec): Loop => {
       const filter = ctx.createBiquadFilter();
-      filter.type = type;
+      filter.type = 'lowpass';
       filter.frequency.value = cutoff;
       const gain = ctx.createGain();
       gain.gain.value = 0;
@@ -189,9 +234,9 @@ export class GameAudio {
       master,
       voices,
       noise,
-      // Low, with a slow beat between two close notes. Nothing sharp, since it runs for as long as a beam does.
-      hum: loop([['sawtooth', 58], ['sawtooth', 61], ['triangle', 116]], 'lowpass', 280),
-      engine: loop([['sawtooth', 36], ['triangle', 72]], 'lowpass', 190),
+      hum: loop(LOOPS.hum),
+      engine: loop(LOOPS.engine),
+      sled: loop(LOOPS.sled),
     };
   }
 
@@ -203,127 +248,161 @@ export class GameAudio {
     voice.gain.gain.value = 0;
   }
 
-  private play(s: Sound, delay = 0): void {
+  private play(layer: Layer, priority: number, heard: Heard): void {
     const g = this.graph;
-    if (!g || s.gain < 0.005) return;
-    const start = g.ctx.currentTime + delay;
-    const index = this.pool.take(g.ctx.currentTime, delay + s.seconds, s.priority);
+    const gain = layer.gain * heard.loud;
+    if (!g || gain < 0.005) return;
+    const start = g.ctx.currentTime + heard.delay + (layer.delay ?? 0);
+    const index = this.pool.take(g.ctx.currentTime, start - g.ctx.currentTime + layer.seconds, priority);
     const voice = g.voices[index];
     if (!voice) return;
     this.stop(voice);
 
     let source: AudioScheduledSourceNode;
-    if (s.wave === 'noise') {
+    if (layer.wave === 'noise') {
       const buffer = g.ctx.createBufferSource();
       buffer.buffer = g.noise;
       buffer.loop = true;
       source = buffer;
     } else {
       const osc = g.ctx.createOscillator();
-      osc.type = s.wave;
-      osc.frequency.setValueAtTime(s.from, start);
-      osc.frequency.exponentialRampToValueAtTime(s.to, start + s.seconds);
+      osc.type = layer.wave;
+      osc.frequency.setValueAtTime(layer.from ?? 100, start);
+      osc.frequency.exponentialRampToValueAtTime(layer.to ?? 100, start + layer.seconds);
       source = osc;
     }
-    voice.filter.type = s.filter;
-    voice.filter.frequency.value = s.cutoff;
+    voice.filter.type = layer.filter;
+    voice.filter.frequency.value = layer.cutoff * heard.clear;
     voice.gain.gain.setValueAtTime(0, start);
-    voice.gain.gain.linearRampToValueAtTime(s.gain, start + 0.005);
-    voice.gain.gain.exponentialRampToValueAtTime(0.001, start + s.seconds);
+    voice.gain.gain.linearRampToValueAtTime(gain, start + MIX.attack);
+    voice.gain.gain.exponentialRampToValueAtTime(0.001, start + layer.seconds);
     source.connect(voice.filter);
     source.start(start);
-    source.stop(start + s.seconds);
+    source.stop(start + layer.seconds);
     voice.source = source;
   }
 
-  private tone(
-    wave: OscillatorType, from: number, to: number, gain: number, seconds: number, priority: number, delay = 0,
-  ): void {
-    this.play({ wave, filter: 'lowpass', cutoff: 4000, from, to, gain, seconds, priority }, delay);
+  private sound(spec: SoundSpec, heard: Heard = HERE): void {
+    for (let i = 0; i < spec.layers.length; i++) {
+      const layer = spec.layers[i];
+      if (layer) this.play(layer, spec.priority, heard);
+    }
   }
 
-  private hiss(filter: BiquadFilterType, cutoff: number, gain: number, seconds: number, priority: number): void {
-    this.play({ wave: 'noise', filter, cutoff, from: 0, to: 0, gain, seconds, priority });
+  /** `sound`, no more often than its gap allows for whoever `key` names. */
+  private once(key: string, spec: SoundSpec, heard: Heard = HERE): void {
+    const now = this.graph?.ctx.currentTime ?? 0;
+    if (this.throttle.allow(key, now, spec.gap)) this.sound(spec, heard);
   }
 
   private react(e: Readonly<SimEvent>, state: SimView): void {
-    const g = this.graph;
     const own = state.mechs[0];
-    if (!g || !own) return;
-    const now = g.ctx.currentTime;
+    if (!this.graph || !own) return;
     const mine = e.mech === 0;
     const at = own.pose.position;
-    const near = distanceGain(Math.hypot(e.position.x - at.x, e.position.z - at.z));
+    const range = (p: Readonly<Vec3>): number => Math.hypot(p.x - at.x, p.z - at.z);
+    const distance = range(e.position);
+    const near = distanceGain(distance);
+    const heard = (loud: number): Heard => ({ loud, clear: MIX.farMuffle + (1 - MIX.farMuffle) * distanceGain(distance, MIX.blastReach), delay: 0 });
+    /** Blasts carry farther, lose their top and arrive late. */
+    const blast = (loud = 1): Heard => {
+      const carry = distanceGain(distance, MIX.blastReach);
+      return { loud: loud * carry, clear: MIX.farMuffle + (1 - MIX.farMuffle) * carry, delay: distance / MIX.soundSpeed };
+    };
     // The player's own feet are under the cockpit, whatever the distance to the sole.
     switch (e.kind) {
       case 'footfall': {
         const loud = footfallGain(e.value) * (mine ? 1 : near * 0.8);
         const pitch = footfallPitch(e.value);
         const long = footfallSeconds(e.value);
-        this.tone('sine', pitch * 1.6, pitch * 0.6, loud, long, mine ? 1 : 0);
-        this.hiss('lowpass', 260, loud * 0.5, long * 0.6, 0);
+        const priority = mine ? 1 : 0;
+        this.play({ wave: 'sine', filter: 'lowpass', cutoff: 1200, from: pitch * FOOTFALL.start, to: pitch * FOOTFALL.end, gain: loud, seconds: long }, priority, HERE);
+        this.play({ wave: 'noise', filter: 'lowpass', cutoff: FOOTFALL.dust.cutoff, gain: loud * FOOTFALL.dust.gain, seconds: long * FOOTFALL.dust.seconds }, 0, HERE);
         break;
       }
       case 'fire':
-        if (e.weapon === 'deckGun') {
-          const loud = mine ? 1 : near;
-          this.hiss('lowpass', 1100, 0.8 * loud, 0.55, 3);
-          this.tone('sine', 110, 32, 0.9 * loud, 0.6, 3);
-        } else if (e.weapon === 'arcCutter') this.tone('triangle', 210, 90, 0.3 * (mine ? 1 : near), 0.16, 2);
+        if (e.weapon !== null) this.once(`fire${e.mech}${e.weapon}`, GUN_SOUNDS[e.weapon], mine ? HERE : heard(Math.max(near, 0.04)));
         break;
-      case 'impact':
-        if (this.throttle.allow('impact', now, 0.05)) {
-          const loud = e.other === 0 ? Math.max(near, 0.3) : near;
-          this.hiss('bandpass', 620, 0.9 * loud, 0.22, 2);
-          this.tone('triangle', 160, 60, 0.4 * loud, 0.2, 1);
-        }
-        break;
-      case 'platingBroken':
-        if (this.throttle.allow(`plating${e.mech}`, now, 0.2)) {
-          const loud = mine ? 0.5 : Math.max(0.25, near) * 0.5;
-          this.tone('square', 520, 210, loud * 0.6, 0.25, 3);
-          this.tone('square', 743, 305, loud * 0.4, 0.18, 2);
-          this.hiss('highpass', 2500, loud * 0.5, 0.2, 2);
-        }
-        break;
-      case 'partDestroyed':
-      case 'mechDestroyed': {
-        if (!this.throttle.allow(`lost${e.mech}`, now, 0.2)) break;
-        const loud = mine ? 1 : Math.max(0.3, near);
-        this.hiss('lowpass', 500, loud, 1.1, 4);
-        this.tone('sawtooth', 130, 28, loud * 0.5, 0.9, 4);
+      case 'impact': {
+        // What was hit decides the sound: e.mech is the unit struck, -1 the world.
+        const spec =
+          e.weapon === 'depthMortar' ? SOUNDS.blast
+          : e.weapon === 'rivetGun' || e.weapon === 'lightRivetGun' ? SOUNDS.hitRivet
+          : e.weapon === 'needleArray' ? SOUNDS.hitNeedle
+          : e.weapon === 'flareRack' ? SOUNDS.hitFlare
+          : e.mech === OBJECTIVE_ID ? SOUNDS.hitStation
+          : e.mech >= 0 ? SOUNDS.hitArmor
+          : this.inBrine(e.position) ? SOUNDS.hitBrine
+          : SOUNDS.hitGround;
+        // A hit on the player is heard through the hull, wherever it landed.
+        const how = spec === SOUNDS.blast ? blast() : mine ? HERE : heard(e.other === 0 ? Math.max(near, 0.3) : near);
+        this.once(`hit${e.weapon}${spec === SOUNDS.hitArmor ? e.mech : ''}`, spec, how);
         break;
       }
+      case 'platingBroken':
+        this.once(`plating${e.mech}`, SOUNDS.platingBroken, heard(mine ? 1 : Math.max(0.25, near) * 0.8));
+        break;
+      case 'partDestroyed':
+        this.once(`lost${e.mech}`, SOUNDS.partDestroyed, heard(mine ? 1 : Math.max(0.3, near)));
+        break;
+      case 'mechDestroyed':
+        this.once(`dead${e.mech}`, SOUNDS.mechDestroyed, mine ? HERE : blast(1));
+        break;
+      case 'droneDamaged':
+        this.once(`drone${e.mech}`, SOUNDS.droneDamaged, heard(Math.max(near, 0.15)));
+        break;
+      case 'droneDestroyed':
+        this.once(`dead${e.mech}`, SOUNDS.droneDestroyed, blast());
+        break;
+      case 'objectiveDamaged':
+        // The klaxon is in the cockpit, so distance doesn't quiet it.
+        this.once('alarm', SOUNDS.alarm);
+        break;
+      case 'waveStart':
+        this.once('wave', SOUNDS.waveStart);
+        break;
+      case 'waveCleared':
+        this.once('cleared', SOUNDS.waveCleared);
+        break;
+      case 'missionEnd':
+        if (state.mission.objectiveMaxHealth > 0 && state.mission.objectiveHealth <= 0) this.once('down', SOUNDS.stationDown, { loud: 1, clear: 1, delay: 0 });
+        this.once('end', e.value > 0 ? SOUNDS.won : SOUNDS.lost);
+        break;
       case 'heatWarning':
-        if (mine && this.throttle.allow('warning', now, 1)) {
-          this.tone('triangle', 440, 440, 0.3, 0.16, 5);
-          this.tone('triangle', 440, 440, 0.3, 0.16, 5, 0.24);
-        }
+        if (mine) this.once('warning', SOUNDS.heatWarning);
         break;
       case 'shutdown':
-        if (mine) this.tone('sawtooth', 420, 45, 0.3, 1.1, 5);
+        if (mine) this.once('shutdown', SOUNDS.shutdown);
         break;
       case 'restart':
-        if (mine) this.tone('sawtooth', 70, 440, 0.22, 0.8, 5);
+        if (mine) this.once('restart', SOUNDS.restart);
         break;
       case 'overrideStart':
-        if (mine) this.tone('square', 660, 990, 0.14, 0.35, 5);
+        if (mine) this.once('override', SOUNDS.overrideStart);
         break;
       case 'flush':
-        if (mine) this.hiss('highpass', 3000, 0.25, 1.4, 4);
+        if (mine) this.once('flush', SOUNDS.flush);
         break;
       case 'dryFire':
-        if (mine && this.throttle.allow('dry', now, 0.1)) this.tone('square', 2100, 1700, 0.16, 0.035, 4);
+        if (mine) this.once(`dry${e.weapon}`, SOUNDS.dryFire);
         break;
       case 'collision':
-        if (mine && this.throttle.allow('thud', now, THUD_GAP)) {
+        if (mine && this.throttle.allow('thud', this.graph.ctx.currentTime, MIX.thudGap)) {
           const loud = Math.min(1, 0.3 + e.value / 12);
-          this.tone('sine', 90, 35, loud, 0.3, 3);
-          this.hiss('lowpass', 380, loud * 0.6, 0.2, 2);
+          this.play({ wave: 'sine', filter: 'lowpass', cutoff: 1200, from: 90, to: 35, gain: loud, seconds: 0.3 }, 3, HERE);
+          this.play({ wave: 'noise', filter: 'lowpass', cutoff: 380, gain: loud * 0.6, seconds: 0.2 }, 2, HERE);
         }
         break;
+      // Lock and repairs are followed from the state, in `update`.
       default:
         break;
     }
+  }
+
+  private inBrine(p: Readonly<Vec3>): boolean {
+    for (const pool of this.pools) {
+      if (p.y < pool.level + 0.3 && Math.hypot(p.x - pool.x, p.z - pool.z) < pool.radius) return true;
+    }
+    return false;
   }
 }

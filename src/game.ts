@@ -10,7 +10,7 @@ import { type AimMarks, View } from './render/view';
 import { createCommands } from './sim/commands';
 import { Sim } from './sim/sim';
 import { type Stats, StatsMeter } from './stats';
-import type { ChassisSpec, SimView } from './types';
+import type { BrinePool, ChassisSpec, MissionSpec, SimView } from './types';
 
 /** Live values. Changing them takes effect on the next step or frame. */
 export interface Tuning {
@@ -45,6 +45,9 @@ export interface Game {
   restart(): Promise<void>;
   readonly tuning: Tuning;
   readonly hud: HudFeed;
+  /** The mission being played, or null on the test range. Never changes. */
+  readonly mission: MissionSpec | null;
+  readonly pools: readonly BrinePool[];
   /** Called after each drawn frame. Returns an unsubscribe function. */
   onFrame(listener: () => void): () => void;
   /** Called when the pause changes. Returns an unsubscribe function. */
@@ -68,7 +71,7 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
   let sim = new Sim(physics, config);
   const view = new View(canvas, config, feel);
   const input = new KeyboardInput(window);
-  const audio = new GameAudio(window);
+  const audio = new GameAudio(window, config.scene.pools);
   const mouse = new MouseInput(document, canvas, window, {
     onEngage: () => {
       engage();
@@ -224,6 +227,8 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
     tuning,
     restart,
     hud,
+    mission: config.mission,
+    pools: config.scene.pools,
     onFrame(listener) {
       frameListeners.add(listener);
       return () => frameListeners.delete(listener);
