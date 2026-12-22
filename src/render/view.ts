@@ -35,9 +35,17 @@ export class View {
     cam.far = 300;
     this.scene.add(this.sun, this.sun.target);
 
-    const size = sceneSpec.groundHalf * 2;
-    const ground = new Mesh(new PlaneGeometry(size, size), new MeshLambertMaterial({ map: this.gridTexture(size / 10) }));
-    ground.rotation.x = -Math.PI / 2;
+    const { size, cells, heights } = sceneSpec.terrain;
+    const surface = new PlaneGeometry(size, size, cells, cells);
+    surface.rotateX(-Math.PI / 2);
+    const at = surface.getAttribute('position');
+    // PlaneGeometry runs row by row, the height map column by column.
+    for (let i = 0; i < at.count; i++) {
+      const col = i % (cells + 1);
+      at.setY(i, heights[col * (cells + 1) + Math.floor(i / (cells + 1))] ?? 0);
+    }
+    surface.computeVertexNormals();
+    const ground = new Mesh(surface, new MeshLambertMaterial({ map: this.gridTexture(size / 10) }));
     ground.receiveShadow = true;
     this.scene.add(ground);
 

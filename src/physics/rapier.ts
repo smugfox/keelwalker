@@ -137,12 +137,15 @@ class RapierPhysics implements PhysicsPort {
     this.downRay.origin.y = feet.y + m.halfHeight;
     this.downRay.origin.z = feet.z;
     const reach = m.halfHeight + SNAP + Math.max(0, -dy);
-    const ground = this.world.castRay(this.downRay, reach, true, undefined, GROUND_GROUPS);
+    const ground = this.world.castRayAndGetNormal(this.downRay, reach, true, undefined, GROUND_GROUPS);
     const groundY = ground ? feet.y + m.halfHeight - ground.timeOfImpact : -Infinity;
     const wantedY = feet.y + dy;
     out.grounded = wantedY <= groundY + (dy <= 0 ? SNAP : 0);
     feet.y = out.grounded ? groundY : wantedY;
 
+    out.normal.x = out.grounded && ground ? ground.normal.x : 0;
+    out.normal.y = out.grounded && ground ? ground.normal.y : 1;
+    out.normal.z = out.grounded && ground ? ground.normal.z : 0;
     this.placeCollider(m);
     out.x = feet.x - startX;
     out.y = feet.y - startY;

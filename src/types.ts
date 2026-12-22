@@ -53,13 +53,85 @@ export interface ChassisSpec {
   acceleration: number;
   braking: number;
   legTurnDeg: number;
+  /** How fast the leg turn builds up and dies away, degrees per second squared. */
+  legTurnAccelDeg: number;
   torsoTwistDeg: number;
+  /** Pitch speed of the guns. */
+  aimPitchDeg: number;
+  /** Ground covered by one step (one foot) at top speed. Slower walking takes shorter steps. */
+  stepLength: number;
   payload: number;
   hull: PartSpec;
   /** Each arm. */
   arm: PartSpec;
   /** Each leg. */
   leg: PartSpec;
+}
+
+export interface BoxShape {
+  center: Readonly<Vec3>;
+  half: Readonly<Vec3>;
+}
+
+/**
+ * Where things are on a mech. Legs, `hipHeight` and `torsoHeight` are measured from the feet and turn
+ * with legYaw. The hull, arms, muzzles and eye are measured from the torso pivot (0, torsoHeight, 0)
+ * and turn with legYaw + torsoYaw. Forward is -Z, right is +X.
+ */
+export interface ChassisLayout {
+  hipHeight: number;
+  hipOffset: number;
+  thigh: number;
+  shin: number;
+  torsoHeight: number;
+  boxes: Record<PartId, BoxShape>;
+  muzzles: Record<MountId, Readonly<Vec3>>;
+  /** Cockpit camera, and the origin of the aim ray. */
+  eye: Readonly<Vec3>;
+}
+
+/** Rules shared by every chassis. */
+export interface PilotSpec {
+  /** Twist limit either side of the legs. */
+  twistLimitDeg: number;
+  pitchUpDeg: number;
+  pitchDownDeg: number;
+  /** Climbing slows from here, and stops at MAX_SLOPE_DEG in data/sim.ts. */
+  slopeSlowDeg: number;
+}
+
+export interface HeatSpec {
+  max: number;
+  coolingPerSecond: number;
+  warningAt: number;
+  /** Share of cooling lost above `warningAt`. */
+  warningCoolingLoss: number;
+  /** A shutdown ends when heat falls below this. */
+  restartBelow: number;
+  overrideSeconds: number;
+  /** Hull frame damage per second during an override. */
+  overrideDamagePerSecond: number;
+  flushCharges: number;
+  flushHeat: number;
+  flushSeconds: number;
+  brineCoolingMultiplier: number;
+}
+
+export interface DamageSpec {
+  /** Share of damage to a missing arm that reaches the hull. */
+  armOverflowToHull: number;
+  oneLegSpeedFraction: number;
+  rearHullMultiplier: number;
+  /** Width of the rear arc, centered straight behind the torso. */
+  rearArcDeg: number;
+  /** Extra plating per spare ton, as a fraction. */
+  platingPerSpareTon: number;
+}
+
+export interface MissionSpec {
+  waves: readonly (readonly EnemyKind[])[];
+  intermissionSeconds: number;
+  objectiveHealth: number;
 }
 
 interface WeaponBase {
@@ -112,11 +184,37 @@ export interface StaticBox {
   yaw: number;
 }
 
+/** A square height map centered on the origin: `heights[col * (cells + 1) + row]`, columns along X, rows along Z. */
+export interface TerrainSpec {
+  size: number;
+  cells: number;
+  heights: Float32Array;
+}
+
 export interface SceneSpec {
-  /** Half the width of the flat ground square. */
-  groundHalf: number;
+  terrain: TerrainSpec;
   boxes: readonly StaticBox[];
-  playerSpawn: Readonly<Vec3>;
+}
+
+/** Who flies a mech: the commands passed to `step`, nobody, or a slow enemy that shoots back. */
+export type PilotKind = 'commands' | 'none' | 'slowGunner';
+
+export interface UnitSpec {
+  team: Team;
+  loadout: Loadout;
+  /** Feet position. */
+  spawn: Readonly<Vec3>;
+  yaw: number;
+  pilot: PilotKind;
+}
+
+/** Specs are read live every step, so the tuning panel can change them while the sim runs. */
+export interface SimConfig {
+  seed: number;
+  scene: SceneSpec;
+  /** Unit 0 is the player. Mech ids are indexes into this list. */
+  units: readonly UnitSpec[];
+  chassis: Record<ChassisId, ChassisSpec>;
 }
 
 // ---------------------------------------------------------------- commands (into the sim)
@@ -163,6 +261,8 @@ export interface WeaponState {
   ammo: number | null;
   /** Seconds of beam left, 0 when not firing. */
   beam: number;
+  /** Where the beam currently ends. Only meaningful while `beam` > 0. */
+  beamEnd: Vec3;
   /** 0 to 1 progress toward a lock on the mech's target. */
   lock: number;
 }
@@ -175,6 +275,11 @@ export interface Pose {
   /** Torso angle relative to the legs. */
   torsoYaw: number;
   aimPitch: number;
+  /**
+   * Steps walked, never wrapped. A foot lands each time it passes a whole number: left on even, right
+   * on odd. Runs backward in reverse. Turning on the spot also moves it.
+   */
+  steps: number;
 }
 
 export interface MechState {
@@ -191,6 +296,12 @@ export interface MechState {
   throttle: number;
   /** Signed speed along the leg facing. */
   speed: number;
+  /** Radians per second. */
+  legTurnRate: number;
+  /** The legs are turning to line up under the torso. */
+  recentering: boolean;
+  /** What the guns point at: the first thing along the aim ray from the eye. Shots converge here. */
+  aimPoint: Vec3;
   verticalSpeed: number;
   grounded: boolean;
   heat: number;
@@ -269,7 +380,9 @@ export type SimEventKind =
   | 'waveStart'
   | 'waveCleared'
   | 'objectiveDamaged'
-  | 'missionEnd';
+  | 'missionEnd'
+  /** An enemy pilot changed state. For debugging. */
+  | 'pilotState';
 
 /**
  * One flat shape for every event, so the queue can reuse its records.
@@ -302,6 +415,8 @@ export interface MoveResult {
   y: number;
   z: number;
   grounded: boolean;
+  /** Of the ground underfoot. Straight up when not grounded. */
+  normal: Vec3;
 }
 
 export interface RayHit {

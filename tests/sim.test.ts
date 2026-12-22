@@ -1,11 +1,32 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { TEST_CHASSIS, TEST_SCENE } from '../src/data/testScene';
+import { terrainHeight } from '../src/data/terrain';
 import { createPhysics } from '../src/physics/rapier';
 import { createCommands } from '../src/sim/commands';
 import { Sim } from '../src/sim/sim';
-import type { MechCommands, MechState, PhysicsPort, RayHit, SceneSpec } from '../src/types';
+import type { MechCommands, MechState, PhysicsPort, MoveResult, RayHit, SceneSpec, SimConfig } from '../src/types';
 
-const open: SceneSpec = { ...TEST_SCENE, boxes: [] };
+const flat = { size: 800, cells: 2, heights: new Float32Array(9) };
+const open: SceneSpec = { terrain: flat, boxes: [] };
+const walled: SceneSpec = {
+  terrain: flat,
+  boxes: [{ center: { x: 0, y: 6, z: -70 }, half: { x: 14, y: 6, z: 4 }, yaw: 0 }],
+};
+const config = (scene: SceneSpec): SimConfig => ({
+  seed: 1,
+  scene,
+  units: [
+    {
+      team: 'player',
+      loadout: { chassis: 'trawler', mounts: { leftArm: null, rightArm: null, shoulder: null }, paint: 'grey' },
+      spawn: { x: 0, y: 0, z: 0 },
+      yaw: 0,
+      pilot: 'commands',
+    },
+  ],
+  chassis: { skiff: TEST_CHASSIS, trawler: TEST_CHASSIS, icebreaker: TEST_CHASSIS },
+});
+const moveResult = (): MoveResult => ({ x: 0, y: 0, z: 0, grounded: false, normal: { x: 0, y: 1, z: 0 } });
 let physics: PhysicsPort | undefined;
 afterEach(() => {
   physics?.dispose();
@@ -14,7 +35,7 @@ afterEach(() => {
 
 const start = async (scene: SceneSpec) => {
   physics = await createPhysics();
-  const sim = new Sim(physics, scene, TEST_CHASSIS, 1);
+  const sim = new Sim(physics, config(scene));
   const run = (seconds: number, commands: Partial<MechCommands>): MechState => {
     const c = [{ ...createCommands(), ...commands }];
     for (let i = 0; i < Math.round(seconds * 60); i++) sim.step(c);
@@ -82,7 +103,7 @@ describe('driving', () => {
   });
 
   it('is stopped by a wall, with an event', async () => {
-    const { sim, run } = await start(TEST_SCENE);
+    const { sim, run } = await start(walled);
     const m = run(10, { throttle: 1 });
     // The wall's near face is at z = -66.
     expect(m.pose.position.z).toBeGreaterThan(-66 + TEST_CHASSIS.radius - 0.2);
@@ -107,6 +128,20 @@ describe('driving', () => {
 });
 
 describe('physics port', () => {
+  it('collides with the same terrain surface that terrainHeight reports', async () => {
+    const p = (physics = await createPhysics());
+    const t = TEST_SCENE.terrain;
+    p.addHeightfield(t.cells, t.cells, t.heights, t.size, t.size);
+    p.step(1 / 60);
+    const out = hit();
+    for (let i = 0; i < 500; i++) {
+      const x = ((i * 73.13) % 700) - 350;
+      const z = ((i * 191.77) % 700) - 350;
+      expect(p.castRay({ x, y: 300, z }, { x: 0, y: -1, z: 0 }, 600, -1, out)).toBe(true);
+      expect(Math.abs(out.point.y - terrainHeight(t, x, z))).toBeLessThan(0.01);
+    }
+  });
+
   const hit = (): RayHit => ({
     distance: 0, point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 0, z: 0 }, owner: -1, part: null,
   });
@@ -149,7 +184,7 @@ describe('physics port', () => {
     p.addMover(0, 2.5, 11, { x: 1, y: 0, z: 20 });
     p.step(1 / 60);
     const at = { x: 1, y: 0, z: 20 };
-    const out = { x: 0, y: 0, z: 0, grounded: false };
+    const out = moveResult();
     for (let i = 0; i < 200; i++) {
       p.moveMover(0, 0, 0, -0.2, out);
       at.x += out.x;
@@ -180,7 +215,7 @@ describe('physics port', () => {
     p.addMover(0, 2.5, 11, { x: 0, y: 0, z: 0 });
     p.step(1 / 60);
     const at = { x: 0, z: 0 };
-    const out = { x: 0, y: 0, z: 0, grounded: false };
+    const out = moveResult();
     for (let i = 0; i < 150; i++) {
       p.moveMover(0, 0, 0, -0.3, out);
       at.x += out.x;
@@ -198,7 +233,7 @@ describe('physics port', () => {
     p.addMover(0, 2, 10, { x: 0, y: 0, z: 0 });
     p.addMover(1, 2, 10, { x: 0, y: 0, z: -10 });
     p.step(1 / 60);
-    const out = { x: 0, y: 0, z: 0, grounded: false };
+    const out = moveResult();
     p.moveMover(0, 0, 0, -20, out);
     expect(out.z).toBeGreaterThan(-6.1);
     expect(out.z).toBeLessThan(-5.5);

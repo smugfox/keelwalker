@@ -8,7 +8,7 @@ import type {
   PartState,
   PhysicsPort,
   Pose,
-  SceneSpec,
+  SimConfig,
   SimState,
   Vec3,
 } from '../types';
@@ -25,6 +25,7 @@ const createPose = (p: Readonly<Vec3>): Pose => ({
   legYaw: 0,
   torsoYaw: 0,
   aimPitch: 0,
+  steps: 0,
 });
 
 const copyPose = (from: Pose, to: Pose): void => {
@@ -34,6 +35,7 @@ const copyPose = (from: Pose, to: Pose): void => {
   to.legYaw = from.legYaw;
   to.torsoYaw = from.torsoYaw;
   to.aimPitch = from.aimPitch;
+  to.steps = from.steps;
 };
 
 const createPart = (s: PartSpec): PartState => ({
@@ -53,6 +55,9 @@ const createMech = (id: number, spec: ChassisSpec, spawn: Readonly<Vec3>): MechS
   aimTargetPitch: 0,
   throttle: 0,
   speed: 0,
+  legTurnRate: 0,
+  recentering: false,
+  aimPoint: { x: 0, y: 0, z: 0 },
   verticalSpeed: 0,
   grounded: false,
   heat: 0,
@@ -81,24 +86,26 @@ export class Sim {
   /** Fills up over any number of steps. Whoever reads the events clears them. */
   readonly events = new EventQueue();
   readonly rng: Rng;
-  private readonly moved: MoveResult = { x: 0, y: 0, z: 0, grounded: false };
+  private readonly moved: MoveResult = { x: 0, y: 0, z: 0, grounded: false, normal: { x: 0, y: 1, z: 0 } };
+  private readonly chassis: ChassisSpec;
 
   constructor(
     private readonly physics: PhysicsPort,
-    scene: SceneSpec,
-    private readonly chassis: ChassisSpec,
-    seed: number,
+    { seed, scene, units, chassis }: SimConfig,
   ) {
+    const player = units[0];
+    if (!player) throw new Error('The sim needs at least one unit');
+    this.chassis = chassis[player.loadout.chassis];
     this.rng = new Rng(seed);
-    const g = scene.groundHalf;
-    physics.addBox({ center: { x: 0, y: -1, z: 0 }, half: { x: g, y: 1, z: g }, yaw: 0 });
+    const t = scene.terrain;
+    physics.addHeightfield(t.cells, t.cells, t.heights, t.size, t.size);
     for (const box of scene.boxes) physics.addBox(box);
-    physics.addMover(0, chassis.radius, chassis.height, scene.playerSpawn);
+    physics.addMover(0, this.chassis.radius, this.chassis.height, player.spawn);
     physics.step(STEP_SECONDS);
     this.state = {
       tick: 0,
       seed,
-      mechs: [createMech(0, chassis, scene.playerSpawn)],
+      mechs: [createMech(0, this.chassis, player.spawn)],
       projectiles: [],
       mission: { phase: 'free', wave: 0, timer: 0, objectiveHealth: 0, objectiveMaxHealth: 0 },
     };

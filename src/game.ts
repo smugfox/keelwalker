@@ -6,7 +6,7 @@ import { View } from './render/view';
 import { createCommands } from './sim/commands';
 import { Sim } from './sim/sim';
 import { type Stats, StatsMeter } from './stats';
-import type { SimView } from './types';
+import type { SimConfig, SimView } from './types';
 
 /** What the UI and the smoke test may touch. */
 export interface Game {
@@ -25,9 +25,24 @@ const readSeed = (): number => {
   return Number.isFinite(n) ? n >>> 0 : crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
 };
 
+const greyBox = (seed: number): SimConfig => ({
+  seed,
+  scene: TEST_SCENE,
+  units: [
+    {
+      team: 'player',
+      loadout: { chassis: 'trawler', mounts: { leftArm: null, rightArm: null, shoulder: null }, paint: 'grey' },
+      spawn: { x: 0, y: 0, z: 0 },
+      yaw: 0,
+      pilot: 'commands',
+    },
+  ],
+  chassis: { skiff: TEST_CHASSIS, trawler: TEST_CHASSIS, icebreaker: TEST_CHASSIS },
+});
+
 export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
   const physics = await createPhysics();
-  const sim = new Sim(physics, TEST_SCENE, TEST_CHASSIS, readSeed());
+  const sim = new Sim(physics, greyBox(readSeed()));
   const view = new View(canvas, TEST_SCENE, TEST_CHASSIS);
   const input = new KeyboardInput(window);
   const meter = new StatsMeter();
