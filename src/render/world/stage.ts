@@ -57,6 +57,8 @@ declare global {
     kwPhoto?: PhotoSpec | null;
     /** Draw calls and triangles of each mech as built, without its shadow. */
     kwMechs?: { drawCalls: number; triangles: number }[];
+    /** What the renderer is holding on to, for checking that restarts leak nothing. */
+    kwMemory?: () => { geometries: number; textures: number; programs: number };
   }
 }
 

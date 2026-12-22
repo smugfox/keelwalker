@@ -36,6 +36,10 @@ export interface MechDesign {
   legs: readonly [LegMeshes, LegMeshes];
   /** `wear` runs from 0, whole, to 1, wrecked. `flash` is 1 on a hit and fades. */
   shade(part: PartId, wear: number, flash: number): void;
+  /** An arm's gun has fired: throw it back in its mount. 0 is the left arm. */
+  kick?(arm: 0 | 1): void;
+  /** Every frame, for anything the design moves on its own. */
+  settle?(dt: number): void;
   dispose(): void;
 }
 
@@ -115,6 +119,7 @@ export class GreyMech {
     shown.torsoYaw = lerp(a.torsoYaw, b.torsoYaw, alpha);
     shown.aimPitch = lerp(a.aimPitch, b.aimPitch, alpha);
     this.shade(mech, dt);
+    this.design?.settle?.(dt);
 
     input.x = shown.x;
     input.y = shown.y;
@@ -161,6 +166,11 @@ export class GreyMech {
     }
     this.right.set(cos, 0, -sin);
     this.group.quaternion.setFromAxisAngle(this.right, -(FALL_ANGLE - Math.atan(slope)) * share);
+  }
+
+  /** Recoil, for designs that show it. */
+  kick(arm: 0 | 1): void {
+    this.design?.kick?.(arm);
   }
 
   dispose(): void {

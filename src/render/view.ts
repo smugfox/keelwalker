@@ -126,6 +126,7 @@ export class View {
     for (const mech of this.mechs) mech.dispose();
     const { config, feel } = this;
     const heightAt = (x: number, z: number): number => terrainHeight(config.scene.terrain, x, z);
+    this.effects.setGround(heightAt);
     this.mechs = config.units.map((unit, index) => {
       const id = unit.loadout.chassis;
       const color = unit.team === 'player' ? 0x6f9a92 : 0xa8705c;
@@ -181,7 +182,7 @@ export class View {
       const material = this.shell[i];
       if (material) material.colorWrite = material.depthWrite = open;
     }
-    this.effects.update(state, this.mechs, alpha, dt);
+    this.effects.update(state, this.mechs, alpha, dt, this.camera);
     const sun = this.look?.sun ?? SUN;
     this.sun.position.set(x + sun.x, y + sun.y, z + sun.z);
     this.sun.target.position.set(x, y, z);

@@ -1,6 +1,6 @@
 import {
   ACESFilmicToneMapping, BufferAttribute, BufferGeometry, Color, Fog, HemisphereLight, Mesh, MeshBasicMaterial,
-  MeshStandardMaterial, PMREMGenerator, Scene,
+  MeshStandardMaterial, PMREMGenerator, type PerspectiveCamera, Scene,
 } from 'three';
 import { LAYOUTS } from '../../data/layout';
 import { terrainHeight } from '../../data/terrain';
@@ -9,9 +9,10 @@ import { shipDesign } from '../mechs/ship';
 import { trawlerD } from '../mechs/trawlerD';
 import { Kit } from './kit';
 import {
-  type Look, type LookContext, Stage, canvasTexture, fbm, mix, noise, paintPixels, skyDome, skyU, smoothstep,
+  type Look, type LookContext, Stage, canvasTexture, fbm, hash, mix, noise, paintPixels, skyDome, skyU, smoothstep,
   solidMesh, terrainGeometry,
 } from './stage';
+import { SPRITE_LIGHT, SpriteBatch } from './sprites';
 import { type Maps, armorMaps, concreteMaps, groundMaps, sheetMaps } from './surface';
 
 /**
@@ -136,6 +137,46 @@ const ridges = (size: number): BufferGeometry => {
   return geometry;
 };
 
+/** Where the burnt truck stands, far off, with its smoke over it. */
+const FIRE: readonly [number, number] = [118, -292];
+const PUFFS = 64;
+const PLUME_SECONDS = 48;
+
+/**
+ * The far smoke column: soft sprites that climb a bent path from the fire, swelling and paling as
+ * they go, each fading in at the foot and out at the top so that none is ever seen to appear.
+ */
+const plume = (ground: number): ((camera: PerspectiveCamera, seconds: number) => void) & { mesh: Mesh } => {
+  const batch = new SpriteBatch(PUFFS, 'smoke', 1);
+  const each = new Float32Array(PUFFS * 6);
+  for (let i = 0; i < PUFFS; i++) {
+    each[i * 6] = (i + hash(i, 1, 51)) / PUFFS;
+    each[i * 6 + 1] = hash(i, 2, 52) - 0.5;
+    each[i * 6 + 2] = hash(i, 3, 53) - 0.5;
+    each[i * 6 + 3] = hash(i, 4, 54) * 6.3;
+    each[i * 6 + 4] = (hash(i, 5, 55) - 0.5) * 0.16;
+    each[i * 6 + 5] = 0.8 + hash(i, 6, 56) * 0.5;
+  }
+  const low = new Color(0x1c1a19);
+  const high = new Color(0x7a756e);
+  const draw = (camera: PerspectiveCamera, seconds: number): void => {
+    batch.clear();
+    for (let i = 0; i < PUFFS; i++) {
+      const t = (seconds / PLUME_SECONDS + (each[i * 6] ?? 0)) % 1;
+      const spread = 3.5 + t * 20;
+      const size = spread * 2.3 * (each[i * 6 + 5] ?? 1);
+      const fade = smoothstep(0, 0.08, t) * (1 - smoothstep(0.5, 1, t));
+      batch.add(
+        FIRE[0] + t * t * 95 + (each[i * 6 + 1] ?? 0) * spread, ground + 2 + t ** 1.25 * 165 + (each[i * 6 + 2] ?? 0) * spread * 0.6,
+        FIRE[1] + t * t * 30 + (each[i * 6 + 2] ?? 0) * spread, size, (each[i * 6 + 3] ?? 0) + (each[i * 6 + 4] ?? 0) * seconds, i % 4, -1e5,
+        low.r + (high.r - low.r) * t, low.g + (high.g - low.g) * t, low.b + (high.b - low.b) * t, 0.8 * fade,
+      );
+    }
+    batch.flush(camera);
+  };
+  return Object.assign(draw, { mesh: batch.mesh });
+};
+
 interface Kits {
   concrete: Kit;
   sheet: Kit;
@@ -145,8 +186,6 @@ interface Kits {
   glow: Kit;
   /** Tracks pressed into the ground. Drawn dark and see-through. */
   marks: Kit;
-  /** The far smoke column. Soft, and casts no shadow. */
-  smoke: Kit;
 }
 
 /** A shelled office block: floors and columns standing, the infill dark, one end of the top floor gone. */
@@ -289,7 +328,7 @@ const beside = (box: StaticBox, along: number, out: number): [number, number] =>
 };
 
 const dress = (ctx: LookContext): Kits => {
-  const ks: Kits = { concrete: new Kit(), sheet: new Kit(), rock: new Kit(), plain: new Kit(), glow: new Kit(), marks: new Kit(), smoke: new Kit() };
+  const ks: Kits = { concrete: new Kit(), sheet: new Kit(), rock: new Kit(), plain: new Kit(), glow: new Kit(), marks: new Kit() };
   for (const kit of [ks.concrete, ks.sheet, ks.rock, ks.plain]) {
     kit.crease = 30;
     kit.vary = 0.06;
@@ -405,24 +444,10 @@ const dress = (ctx: LookContext): Kits => {
   }
 
   // Smoke standing over something burning, a long way off.
-  const fire: [number, number] = [118, -292];
+  const fire = FIRE;
   const ground = heightAt(fire[0], fire[1]);
   truck(k, fire[0], ground - 0.2, fire[1], 0.7, true);
   ks.glow.tint(0xff7a2a).box(1.6, 0.5, 2.6, { x: fire[0], y: ground + 1.5, z: fire[1], ry: 0.7 });
-  for (let i = 0; i < 46; i++) {
-    const t = i / 45;
-    const r = 2 + t * 13 + ks.smoke.random() * 3;
-    ks.smoke.tint(mix(0x242221, 0x77726b, t * 0.9)).ball(r, {
-      x: fire[0] + t * t * 95 + (ks.smoke.random() - 0.5) * r * 1.1, y: ground + 3 + t ** 0.85 * 165 + (ks.smoke.random() - 0.5) * r * 0.6,
-      z: fire[1] + t * t * 30 + (ks.smoke.random() - 0.5) * r * 1.1, sx: 1 + ks.smoke.random() * 0.5, sy: 0.7 + ks.smoke.random() * 0.3, ry: ks.smoke.random() * 3,
-    }, 7, 80);
-  }
-  const sunLength = Math.hypot(SUN.x, SUN.y, SUN.z);
-  ks.smoke.wash((_, normal, color) => {
-    const lit = (normal.x * SUN.x + normal.y * SUN.y + normal.z * SUN.z) / sunLength;
-    color.multiplyScalar(0.82 + 0.3 * Math.max(0, lit) + 0.12 * normal.y);
-  });
-
   // Tracks. A truck's from the road to the building, and a mech's own prints up to where it stands.
   const m = ks.marks;
   if (office) {
@@ -516,7 +541,6 @@ export const createLookD = (ctx: LookContext): Look => {
     solidMesh(ks.rock.build(0.12), standard(dirt, 3)),
     solidMesh(ks.plain.build(), new MeshStandardMaterial({ roughness: 0.85, metalness: 0.05, vertexColors: true })),
     new Mesh(ks.glow.build(), new MeshBasicMaterial({ vertexColors: true })),
-    new Mesh(ks.smoke.build(), new MeshBasicMaterial({ vertexColors: true })),
   );
   const marks = solidMesh(
     ks.marks.build(),
@@ -534,6 +558,12 @@ export const createLookD = (ctx: LookContext): Look => {
   const styles = paints.map((maps) => ({
     paint: () => new MeshStandardMaterial({ ...maps, bumpScale: 1.6, roughness: 1, metalness: 0.2, vertexColors: true }),
   }));
+  SPRITE_LIGHT.sun.value.set(SUN.x, SUN.y, SUN.z).normalize();
+  window.kwMemory = () => ({
+    geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length ?? 0,
+  });
+  const smoke = plume(terrainHeight(terrain, FIRE[0], FIRE[1]));
+  stage.world.add(smoke.mesh);
   return {
     sun: SUN,
     design(unit, index) {
@@ -543,6 +573,9 @@ export const createLookD = (ctx: LookContext): Look => {
       if (!style) throw new Error('no paint');
       return stage.adopt(index, shipDesign(trawlerD(layout, unit.loadout, enemy), style, layout));
     },
-    frame: (camera, mechs, cockpit) => stage.frame(camera, mechs, cockpit),
+    frame(camera, mechs, cockpit) {
+      stage.frame(camera, mechs, cockpit);
+      smoke(camera, performance.now() / 1000);
+    },
   };
 };

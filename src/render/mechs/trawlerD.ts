@@ -111,99 +111,152 @@ const piston = (k: Kit, p: PaintD, a: readonly [number, number, number], b: read
   k.tint(p.metal).ball(r * 1.2, { x: a[0], y: a[1], z: a[2] }, 6).ball(r * 1.1, { x: b[0], y: b[1], z: b[2] }, 6);
 };
 
+type Outline = readonly (readonly [number, number])[];
+
+/** The top of an outline at `z`, for standing things on a deck. */
+const deckAt = (outline: Outline, z: number): number => {
+  let top = -Infinity;
+  for (let i = 0; i < outline.length; i++) {
+    const a = outline[i];
+    const b = outline[(i + 1) % outline.length];
+    if (!a || !b) continue;
+    const lo = Math.min(a[0], b[0]);
+    const hi = Math.max(a[0], b[0]);
+    if (z < lo || z > hi || hi - lo < 1e-6) continue;
+    top = Math.max(top, a[1] + ((b[1] - a[1]) * (z - a[0])) / (b[0] - a[0]));
+  }
+  return top;
+};
+
+/**
+ * Hull outlines from the side, as [z, y] with forward to the left. Each is convex.
+ * The player's machine is a wedge that climbs from front to back: a low blunt bow, the cab pushed
+ * forward over it, a deck sloping up to a tall hunch between the shoulders, and the engine
+ * falling away behind that. The enemy's runs the other way: a tall slab of a prow over a deep
+ * jaw, and a roof that falls in one line to a long low tail.
+ * Both decks pass just under the shoulder hardpoint, so a weapon there fires from outside.
+ */
+const HULL = {
+  player: {
+    lower: [[-1.9, 0.95], [-3.3, 1.35], [-3.95, 1.85], [-3.95, 2.6], [-2.95, 3.05], [3.3, 3.05], [3.3, 2.7], [2.6, 1.35], [1.9, 0.95]],
+    upper: [[-2.9, 2.9], [-2.85, 3.95], [-2.3, 4.25], [0.7, 5.05], [2.3, 5.05], [2.3, 2.9]],
+    tail: [[0.4, 2.9], [0.4, 5.0], [0.8, 5.7], [2.6, 5.7], [3.3, 5.2], [3.75, 4.4], [3.75, 2.9], [3.2, 2.3]],
+    flank: [[-1.4, 1.1], [-2.5, 1.75], [-2.6, 2.85], [-1.6, 3.9], [0.4, 4.75], [2.4, 5.2], [3.1, 4.5], [3.1, 1.9], [2.0, 1.0]],
+  },
+  enemy: {
+    lower: [[-1.9, 0.95], [-3.2, 1.05], [-3.5, 1.6], [-3.3, 3.05], [3.3, 3.05], [3.3, 2.7], [2.6, 1.35], [1.9, 0.95]],
+    upper: [[-3.0, 2.9], [-3.15, 4.7], [-2.85, 5.4], [-2.2, 5.55], [2.4, 3.5], [2.4, 2.9]],
+    tail: [[2.2, 2.9], [2.2, 3.6], [4.3, 3.3], [4.4, 2.95], [3.9, 2.5]],
+    flank: [[-1.5, 1.1], [-2.6, 1.6], [-2.75, 3.6], [-2.2, 4.9], [-1.2, 5.0], [2.6, 3.3], [2.6, 1.6], [1.8, 1.0]],
+  },
+} as const satisfies Record<string, Record<string, Outline>>;
+
+/** An exhaust stack leaning back, with a sooty lip. */
+const stack = (k: Kit, p: PaintD, x: number, y: number, z: number, height: number, radius: number): void => {
+  const lean = 0.35;
+  k.tint(p.metal).cyl(radius, radius * 1.25, height, { x, y: y + (Math.cos(lean) * height) / 2, z: z + (Math.sin(lean) * height) / 2, rx: lean }, 8);
+  k.tint(SOOT).cyl(radius * 1.15, radius * 1.15, 0.2, { x, y: y + Math.cos(lean) * height, z: z + Math.sin(lean) * height, rx: lean }, 8);
+};
+
 const torso = (d: Draft, p: PaintD, enemy: boolean): void => {
   const k = d.paint.torso;
   const glow = d.glow.torso;
+  const hull = enemy ? HULL.enemy : HULL.player;
+  const deck = (z: number): number => Math.max(deckAt(hull.upper, z), deckAt(hull.tail, z));
 
   // Waist: the turret ring and the belly under the hull.
   k.tint(p.metal).cyl(1.1, 1.2, 0.75, { y: -0.12 }, 16);
   k.tint(p.dark).cyl(1.5, 1.5, 0.2, { y: 0.34 }, 16);
   slab(k.tint(p.dark), [[-1.5, 0.42], [-2.0, 1.05], [1.95, 1.05], [1.5, 0.42]], 2.7, 0.08);
 
-  // The hull: nose low and forward, rising to a hunch behind the cockpit, then the engine deck.
-  slab(k.tint(p.base), [
-    [-2.0, 0.95], [-2.7, 1.6], [-2.95, 2.6], [-2.75, 3.9], [-1.8, 4.35], [0.2, 4.95], [1.7, 4.7], [2.45, 3.4], [2.3, 1.4],
-    [1.9, 0.95],
-  ], 2.3, 0.12);
-  // A glacis plate laid over the nose, and a chin under it.
-  slab(k.tint(p.alt), [[-2.25, 1.25], [-2.72, 1.75], [-2.97, 2.68], [-2.84, 2.76], [-2.55, 1.85], [-2.1, 1.35]], 1.7, 0.05);
-  slab(k.tint(p.dark), [[-1.9, 0.9], [-2.45, 1.3], [-2.35, 1.5], [-1.8, 1.15]], 1.2, 0.04);
+  // The hull in three pieces: the bow and chassis, the cab and deck over it, the engine behind.
+  slab(k.tint(p.alt), hull.lower, 2.5, 0.14);
+  slab(k.tint(p.base), hull.upper, 2.3, 0.12);
+  slab(k.tint(enemy ? p.dark : p.base), hull.tail, enemy ? 1.9 : 2.36, 0.1);
+  // A skid plate under the bow and a towing eye.
+  slab(k.tint(p.dark), [[-1.9, 0.88], [-3.2, enemy ? 0.98 : 1.26], [-3.1, enemy ? 1.2 : 1.45], [-1.8, 1.1]], 1.5, 0.04);
+  k.tint(p.metal).torus(0.16, 0.045, { y: enemy ? 1.35 : 1.6, z: enemy ? -3.42 : -3.72, rx: 0.5 }, 8, 5);
 
-  // Side hulls, with an outer plate bolted over each.
+  // Flanks, with a plate bolted over the front of each and the radiators let into the back.
   for (const side of [-1, 1] as const) {
-    slab(k.tint(p.alt), [
-      [-1.7, 1.1], [-2.2, 2.0], [-2.05, 3.5], [-1.0, 4.15], [1.3, 4.15], [2.1, 3.1], [2.0, 1.3], [1.5, 1.0],
-    ], 0.8, 0.1, side * 1.55);
-    slab(k.tint(p.base), [[-1.45, 1.5], [-1.85, 2.2], [-1.72, 3.3], [-0.9, 3.8], [0.3, 3.8], [0.3, 1.5]], 0.14, 0.05, side * 1.98);
-    stencil(k.tint(p.mark), p.number, 0.13, { x: side * 2.056, y: 2.55, z: -0.75, ry: (side * Math.PI) / 2 });
-    // Shoulder: the joint, and a pauldron over the arm.
+    slab(k.tint(p.alt), hull.flank, 0.8, 0.1, side * 1.55);
+    const face: Outline = enemy
+      ? [[-1.5, 1.55], [-2.3, 2.0], [-2.45, 3.5], [-1.95, 4.45], [-1.1, 4.55], [0.35, 3.9], [0.35, 1.55]]
+      : [[-1.35, 1.55], [-2.2, 2.15], [-2.25, 2.75], [-1.3, 3.65], [0.35, 4.3], [0.35, 1.55]];
+    slab(k.tint(p.base), face, 0.14, 0.05, side * 1.98);
+    stencil(k.tint(p.mark), p.number, 0.13, { x: side * 2.056, y: 2.6, z: -1.0, ry: (side * Math.PI) / 2 });
+    const top = enemy ? 3.35 : 4.55;
+    const end = enemy ? 2.45 : 2.9;
+    slab(k.tint(p.dark), [[0.9, 1.75], [0.9, top], [end, top - (enemy ? 0.6 : 0.2)], [end, 1.95]], 0.1, 0.03, side * 1.97);
+    for (let i = 0; i < (enemy ? 5 : 9); i++) {
+      k.tint(SOOT).box(0.07, 0.09, end - 1.1, { x: side * 2.02, y: 2.05 + i * 0.27, z: (end + 0.9) / 2, rx: -0.5 });
+    }
+    // Shoulder: the joint, and ladder rungs up the gap behind it.
     k.tint(p.metal).cyl(0.6, 0.6, 0.34, { x: side * 2.02, y: 2.2, z: -0.3, ...ALONG_X }, 14);
     k.tint(p.steel).cyl(0.2, 0.2, 0.4, { x: side * 2.04, y: 2.2, z: -0.3, ...ALONG_X }, 8);
-    // A thick block of armor over the arm, with a skirt hung from its outer edge.
-    plate(k.tint(p.base), 1.85, 0.62, 3.0, 0.14, { x: side * 2.8, y: 4.3, z: -0.1, rz: -side * 0.22 });
-    plate(k.tint(p.alt), 1.2, 0.2, 2.2, 0.06, { x: side * 2.75, y: 4.68, z: 0.0, rz: -side * 0.22 });
-    plate(k.tint(p.alt), 0.26, 0.95, 2.7, 0.07, { x: side * 3.66, y: 3.72, z: -0.1, rz: -side * 0.1 });
-    k.tint(p.dark).box(0.9, 0.7, 1.6, { x: side * 2.3, y: 3.8, z: -0.1 });
-    // Ladder rungs up the flank behind the arm.
-    for (let i = 0; i < 6; i++) k.tint(p.metal).box(0.1, 0.035, 0.36, { x: side * 2.0, y: 1.35 + i * 0.36, z: 1.55 });
-    // Vent slats in the flank.
-    for (let i = 0; i < 4; i++) k.tint(SOOT).box(0.06, 0.07, 0.9, { x: side * 1.955, y: 3.45 - i * 0.16, z: 1.05 });
+    for (let i = 0; i < 6; i++) k.tint(p.metal).box(0.1, 0.035, 0.36, { x: side * 2.0, y: 1.35 + i * 0.36, z: 0.63 });
   }
-  k.push({ x: -2.8, y: 4.3, z: -0.1, rz: 0.22 }).tint(p.stripe).box(0.34, 0.012, 3.02, { x: -0.7, y: 0.312 }).pop();
 
-  // Top deck: hatch, grab rails, the shoulder hardpoint.
-  k.tint(p.dark).cyl(0.42, 0.46, 0.14, { y: 4.86, z: 0.75 }, 10);
-  k.tint(p.metal).box(0.3, 0.05, 0.06, { y: 4.95, z: 0.75 });
-  for (const side of [-1, 1] as const) {
-    k.tint(p.metal).strut([side * 0.75, 4.6, 0.2], [side * 0.75, 5.0, 0.25], 0.025, 4);
-    k.tint(p.metal).strut([side * 0.75, 4.6, 1.3], [side * 0.75, 4.92, 1.25], 0.025, 4);
-    k.tint(p.metal).strut([side * 0.75, 5.0, 0.25], [side * 0.75, 4.92, 1.25], 0.025, 4);
-  }
-  k.tint(p.dark).cyl(0.5, 0.56, 0.2, { y: 4.74, z: -0.5 }, 8);
-  k.tint(p.metal).cyl(0.3, 0.3, 0.2, { y: 4.84, z: -0.5 }, 8);
-
-  // Engine deck and back: louvres, two exhausts, a stowage box.
-  slab(k.tint(p.dark), [[2.25, 1.45], [2.72, 1.75], [2.78, 3.15], [2.3, 3.45]], 1.9, 0.06);
-  for (let i = 0; i < 5; i++) k.tint(SOOT).box(1.6, 0.06, 0.14, { y: 1.95 + i * 0.25, z: 2.8, rx: 0.6 });
-  for (const side of [-1, 1] as const) {
-    k.tint(p.metal).cyl(0.17, 0.22, 0.95, { x: side * 0.72, y: 4.62, z: 2.0, rx: -0.4 }, 8);
-    k.tint(SOOT).cyl(0.2, 0.2, 0.2, { x: side * 0.72, y: 5.03, z: 2.17, rx: -0.4 }, 8);
-  }
-  plate(k.tint(p.alt), 1.1, 0.5, 0.5, 0.05, { y: 3.85, z: 2.3, rx: -0.5 });
+  // Engine: louvres across the stern, and a stowage box slung beneath it.
+  const back = enemy ? 4.4 : 3.75;
+  for (let i = 0; i < (enemy ? 2 : 4); i++) k.tint(SOOT).box(1.6, 0.07, 0.16, { y: (enemy ? 3.0 : 3.1) + i * (enemy ? 0.17 : 0.3), z: back - 0.03, rx: 0.6 });
+  plate(k.tint(p.alt), 1.3, 0.55, 0.5, 0.05, { y: 2.3, z: 3.3, rx: -0.35 });
 
   if (enemy) {
-    // A slit of sensors instead of glass, shields raised above the shoulders, a fin down the back.
-    plate(k.tint(p.dark), 1.9, 0.95, 0.16, 0.05, { y: 3.4, z: -2.84, rx: 0.125 });
-    glow.tint(p.light).box(1.25, 0.09, 0.04, { y: 3.42, z: -2.94 });
-    glow.tint(p.light).box(0.12, 0.12, 0.04, { x: -0.7, y: 3.7, z: -2.9 });
+    // A tall prow with a slit of sensors near the top, shields swept forward on the shoulders,
+    // and stacks at the end of the tail.
+    plate(k.tint(p.dark), 1.9, 0.62, 0.16, 0.05, { y: 5.05, z: -3.03, rx: 0.4 });
+    glow.tint(p.light).box(1.25, 0.09, 0.04, { y: 5.07, z: -3.12, rx: 0.4 });
+    glow.tint(p.light).box(0.12, 0.12, 0.04, { x: -0.75, y: 3.9, z: -3.2 });
+    plate(k.tint(p.alt), 1.9, 1.3, 0.12, 0.05, { y: 3.8, z: -3.12, rx: -0.08 });
+    plate(k.tint(p.alt), 1.7, 0.12, 1.6, 0.05, { y: deck(-0.9) + 0.04, z: -0.9, rx: 0.42 });
+    k.tint(p.dark).cyl(0.42, 0.46, 0.14, { y: deck(1.0) - 0.02, z: 1.0, rx: 0.42 }, 10);
+    k.tint(SOOT).box(1.4, 0.06, 0.9, { y: deck(3.2) + 0.02, z: 3.2, rx: 0.14 });
     for (const side of [-1, 1] as const) {
-      slab(k.tint(p.base), [[-1.5, 3.5], [-1.75, 4.4], [-1.2, 5.55], [0.9, 5.55], [1.3, 4.3], [1.1, 3.5]], 0.2, 0.06, side * 3.3, {
-        rz: -side * 0.1,
-      });
-      k.tint(p.stripe).box(0.012, 0.3, 2.0, { x: side * 3.52, y: 5.05, z: -0.2 });
+      slab(k.tint(p.base), [[-1.9, 3.2], [-2.1, 4.6], [-1.5, 5.4], [0.9, 4.6], [1.3, 3.8], [1.1, 3.2]], 0.22, 0.06, side * 3.3, { rz: -side * 0.1 });
+      k.tint(p.stripe).box(0.012, 0.26, 1.5, { x: side * 3.53, y: 4.5, z: -0.6 });
+      plate(k.tint(p.dark), 1.5, 0.5, 2.2, 0.08, { x: side * 2.7, y: 3.75, z: 0.0 });
+      stack(k, p, side * 0.55, deck(3.9) - 0.1, 3.9, 1.0, 0.16);
     }
-    slab(k.tint(p.alt), [[-0.2, 4.6], [0.3, 5.5], [1.9, 5.5], [2.3, 4.3]], 0.45, 0.08);
-  } else {
-    // The cockpit: two panes of dark glass in a heavy frame, with a brow over it and a window each side.
-    k.tint(p.glass).box(1.56, 0.78, 0.06, { y: 3.42, z: -2.81, rx: 0.125 });
-    k.tint(p.dark).box(0.09, 0.84, 0.12, { y: 3.42, z: -2.83, rx: 0.125 });
-    for (const side of [-1, 1] as const) {
-      k.tint(p.dark).box(0.14, 0.95, 0.18, { x: side * 0.85, y: 3.42, z: -2.8, rx: 0.125 });
-      k.tint(p.glass).box(0.05, 0.5, 0.85, { x: side * 1.165, y: 3.52, z: -2.2 });
-      k.tint(p.dark).box(0.07, 0.08, 0.95, { x: side * 1.17, y: 3.8, z: -2.2 }).box(0.07, 0.08, 0.95, { x: side * 1.17, y: 3.24, z: -2.2 });
-      // Whip antennae from the back of the hunch.
-      k.tint(p.cable).strut([side * 0.95, 4.35, 1.65], [side * 1.05, 7.2, 2.15], 0.022, 4);
-      k.tint(p.metal).cyl(0.06, 0.08, 0.25, { x: side * 0.95, y: 4.78, z: 1.65 }, 6);
-    }
-    k.tint(p.dark).box(1.8, 0.12, 0.2, { y: 2.98, z: -2.87 });
-    // One lamp cluster, low on the left cheek.
-    k.tint(p.dark).box(0.5, 0.26, 0.14, { x: -0.5, y: 1.72, z: -2.72, rx: -0.45 });
-    glow.tint(p.light).box(0.16, 0.12, 0.04, { x: -0.6, y: 1.7, z: -2.8, rx: -0.45 }).box(0.16, 0.12, 0.04, { x: -0.38, y: 1.7, z: -2.8, rx: -0.45 });
-    plate(k.tint(p.base), 2.0, 0.2, 0.75, 0.05, { y: 4.0, z: -2.52, rx: 0.32 });
-    // A sensor head beside the hatch.
-    k.tint(p.dark).box(0.4, 0.4, 0.5, { x: -0.55, y: 4.62, z: -1.35 });
-    k.tint(p.glass).box(0.3, 0.2, 0.04, { x: -0.55, y: 4.68, z: -1.61 });
+    return;
   }
+
+  // Shoulders: a block of armor over each arm, raked like the deck, with a skirt outside it.
+  for (const side of [-1, 1] as const) {
+    plate(k.tint(p.base), 1.9, 0.66, 3.2, 0.14, { x: side * 2.85, y: 4.85, z: 0.75, rx: -0.24, rz: -side * 0.2 });
+    plate(k.tint(p.alt), 1.2, 0.2, 2.2, 0.06, { x: side * 2.8, y: 5.25, z: 0.95, rx: -0.24, rz: -side * 0.2 });
+    plate(k.tint(p.alt), 0.26, 0.95, 2.8, 0.07, { x: side * 3.72, y: 4.2, z: 0.7, rx: -0.24, rz: -side * 0.1 });
+    plate(k.tint(p.dark), 1.4, 0.5, 1.6, 0.08, { x: side * 2.3, y: 4.35, z: 0.9 });
+    // Stacks at the back of the hunch, and whip antennae ahead of them.
+    stack(k, p, side * 0.78, 5.6, 2.2, 1.25, 0.19);
+    k.tint(p.cable).strut([side * 0.98, 5.7, 1.0], [side * 1.08, 8.3, 1.5], 0.022, 4);
+    k.tint(p.metal).cyl(0.06, 0.08, 0.25, { x: side * 0.98, y: 5.82, z: 1.0 }, 6);
+    // The cab's side windows.
+    k.tint(p.glass).box(0.05, 0.5, 0.85, { x: side * 1.165, y: 3.5, z: -2.3 });
+    k.tint(p.dark).box(0.07, 0.08, 0.95, { x: side * 1.17, y: 3.78, z: -2.3 }).box(0.07, 0.08, 0.95, { x: side * 1.17, y: 3.22, z: -2.3 });
+    k.tint(p.dark).box(0.14, 0.95, 0.18, { x: side * 0.85, y: 3.45, z: -2.83, rx: 0.05 });
+  }
+  k.push({ x: -2.85, y: 4.85, z: 0.75, rx: -0.24, rz: 0.2 }).tint(p.stripe).box(0.34, 0.012, 3.22, { x: -0.72, y: 0.332 }).pop();
+  // The hunch: a hatch on top, radiator fins down its back, a grille in its face over the deck.
+  k.tint(p.dark).cyl(0.42, 0.46, 0.14, { y: 5.74, z: 1.45 }, 10);
+  k.tint(p.metal).box(0.3, 0.05, 0.06, { y: 5.83, z: 1.45 });
+  for (let i = 0; i < 5; i++) k.tint(p.metal).box(1.7, 0.05, 0.05, { y: deck(2.75 + i * 0.2) + 0.05, z: 2.75 + i * 0.2 });
+  k.tint(SOOT).box(1.5, 0.06, 0.5, { y: 5.35, z: 0.58, rx: -1.05 });
+  // The deck: the shoulder hardpoint, and a sensor head by the cab.
+  k.tint(p.dark).cyl(0.5, 0.56, 0.2, { y: deck(-0.5) + 0.02, z: -0.5, rx: -0.26 }, 8);
+  k.tint(p.metal).cyl(0.3, 0.3, 0.2, { y: deck(-0.5) + 0.12, z: -0.5, rx: -0.26 }, 8);
+  k.tint(p.dark).box(0.4, 0.4, 0.5, { x: -0.6, y: deck(-1.9) + 0.12, z: -1.9 });
+  k.tint(p.glass).box(0.3, 0.2, 0.04, { x: -0.6, y: deck(-1.9) + 0.18, z: -2.16 });
+  // The cab: two panes of dark glass in a heavy frame, a brow over it, a sill under.
+  k.tint(p.glass).box(1.56, 0.78, 0.06, { y: 3.45, z: -2.84, rx: 0.05 });
+  k.tint(p.dark).box(0.09, 0.84, 0.12, { y: 3.45, z: -2.86, rx: 0.05 });
+  k.tint(p.dark).box(1.8, 0.12, 0.2, { y: 3.0, z: -2.9 });
+  plate(k.tint(p.base), 2.0, 0.2, 0.75, 0.05, { y: 4.03, z: -2.6, rx: 0.32 });
+  // The bow: a plate over its upper face, a heavier one across its front, and a lamp cluster.
+  plate(k.tint(p.base), 1.7, 0.1, 0.95, 0.04, { y: 2.87, z: -3.45, rx: -0.42 });
+  plate(k.tint(p.base), 2.1, 0.62, 0.12, 0.04, { y: 2.22, z: -3.98 });
+  k.tint(p.dark).box(0.55, 0.26, 0.1, { x: -0.62, y: 2.22, z: -4.06 });
+  glow.tint(p.light).box(0.17, 0.13, 0.04, { x: -0.74, y: 2.22, z: -4.12 }).box(0.17, 0.13, 0.04, { x: -0.5, y: 2.22, z: -4.12 });
 };
 
 const pelvis = (k: Kit, p: PaintD): void => {
@@ -238,6 +291,14 @@ const leg = (d: Draft, p: PaintD, side: -1 | 1, thighLength: number, shinLength:
   thigh.tint(p.metal).cyl(0.56, 0.56, 1.25, { y: -t, ...ALONG_X }, 14);
   thigh.tint(p.steel).cyl(0.2, 0.2, 1.4, { y: -t, ...ALONG_X }, 8);
   slab(thigh.tint(p.alt), [[-0.5, -t + 0.6], [-1.08, -t + 0.12], [-1.02, -t - 0.45], [-0.45, -t - 0.62]], 1.05, 0.08);
+  // Over the big plates: a raised panel and an actuator cover outside, two guards down the front.
+  plate(thigh.tint(p.base), 0.14, 0.95, 0.95, 0.04, { x: side * 0.9, y: 0.6, z: -0.02 });
+  thigh.tint(p.dark).box(0.05, 0.16, 1.38, { x: side * 0.885, y: -0.08, z: 0.1 });
+  plate(thigh.tint(p.dark), 0.24, 0.62, 0.6, 0.05, { x: side * 0.92, y: -0.66, z: 0.3 });
+  thigh.tint(p.metal).cyl(0.11, 0.11, 0.3, { x: side * 0.92, y: -0.66, z: 0.3, ...ALONG_X }, 8);
+  plate(thigh.tint(p.alt), 1.1, 0.8, 0.14, 0.04, { y: 0.72, z: -0.86, rx: -0.19 });
+  plate(thigh.tint(p.base), 0.7, 0.8, 0.14, 0.04, { y: -0.45, z: -0.9, rx: 0.12 });
+  for (const bolt of [-0.42, 0.42]) thigh.tint(p.metal).cyl(0.07, 0.07, 0.08, { x: bolt, y: 0.72, z: -0.95, rx: Math.PI / 2 - 0.19 }, 6);
 
   // Shin: heavier toward the ankle.
   shin.tint(p.metal).box(0.62, shinLength - 0.4, 0.7);
@@ -249,6 +310,13 @@ const leg = (d: Draft, p: PaintD, side: -1 | 1, thighLength: number, shinLength:
   for (let i = 0; i < 3; i++) shin.tint(SOOT).box(0.05, 0.07, 0.55, { x: side * 0.805, y: -0.55 - i * 0.17, z: 0.1 });
   stencil(shin.tint(p.mark), p.number, 0.07, { x: side * 0.806, y: 0.35, z: 0.05, ry: (side * Math.PI) / 2 });
   shin.tint(p.metal).cyl(0.44, 0.44, 1.15, { y: -s, ...ALONG_X }, 12);
+  // A raised panel and a skirt outside, a ridge down the shin, a cover over the calf.
+  plate(shin.tint(p.alt), 0.14, 0.7, 1.05, 0.04, { x: side * 0.84, y: 0.4, z: -0.05 });
+  plate(shin.tint(p.alt), 0.18, 0.55, 1.6, 0.05, { x: side * 0.84, y: -1.08, z: -0.06 });
+  plate(shin.tint(p.dark), 0.14, 0.5, 0.5, 0.04, { x: -side * 0.82, y: -0.3, z: 0.2 });
+  plate(shin.tint(p.base), 0.42, 1.5, 0.16, 0.05, { y: -0.45, z: -1.02, rx: 0.19 });
+  plate(shin.tint(p.dark), 1.0, 0.8, 0.2, 0.05, { y: 0.15, z: 0.68, rx: -0.14 });
+  shin.tint(p.metal).cyl(0.09, 0.09, 1.7, { y: -1.0, z: 0.55, ...ALONG_X }, 6);
 
   // Foot: a wedge with two toes ahead and a spur behind.
   slab(foot.tint(p.base), [[-1.2, 0], [-1.36, 0.36], [-0.7, 0.88], [0.5, 0.88], [1.0, 0.46], [1.05, 0]], 1.8, 0.09);
@@ -367,7 +435,8 @@ const weather = (d: Draft): void => {
     });
   }
   d.paint.torso.wash((position, _, color) => {
-    const back = Math.hypot(position.z - 2.2, position.y - 4.6);
+    // Round the stacks, wherever this hull carries them.
+    const back = Math.min(Math.hypot(position.z - 2.6, position.y - 6.3), Math.hypot(position.z - 4.2, position.y - 4.1));
     if (back < 1.1) color.lerp(color.clone().setHex(SOOT), (1.1 - back) * 0.6);
   });
 };

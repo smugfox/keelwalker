@@ -59,6 +59,9 @@ export const inkLayer = (paint: Layer, thickness: number): Layer => {
   return ink;
 };
 
+/** How far a firing gun is thrown back in its mount, meters. */
+const RECOIL = 0.45;
+
 /** Meshes for one mech. Materials are its own, so it can be tinted and hidden on its own. */
 export const shipDesign = (parts: ShipParts, style: ShipStyle, layout: ChassisLayout): ShipDesign => {
   const paints: Record<PartId, PaintMaterial> = {
@@ -106,6 +109,8 @@ export const shipDesign = (parts: ShipParts, style: ShipStyle, layout: ChassisLa
     slots.torso.add(cockpit);
   }
 
+  /** Seconds since each arm's gun fired, or -1. */
+  const recoil = [-1, -1];
   const legs: readonly [LegMeshes, LegMeshes] = [
     { thigh: slots.thighL, shin: slots.shinL, foot: slots.footL },
     { thigh: slots.thighR, shin: slots.shinR, foot: slots.footR },
@@ -125,7 +130,29 @@ export const shipDesign = (parts: ShipParts, style: ShipStyle, layout: ChassisLa
       // Lamps go out with the hull.
       if (part === 'hull') glow.color.setScalar(wear > 0.85 ? 0.08 : 1);
     },
+    kick(arm) {
+      recoil[arm] = 0;
+    },
+    settle(dt) {
+      for (let arm = 0; arm < 2; arm++) {
+        const t = recoil[arm] ?? -1;
+        if (t < 0) continue;
+        const now = t + dt;
+        // Thrown back at once, then run slowly forward again.
+        const back = now < 0.04 ? now / 0.04 : Math.exp(-(now - 0.04) * 5.5);
+        const done = now > 1.2;
+        recoil[arm] = done ? -1 : now;
+        const slot = arm === 0 ? slots.armL : slots.armR;
+        for (let i = 0; i < slot.children.length; i++) {
+          const child = slot.children[i];
+          if (child) child.position.z = done ? 0 : RECOIL * back;
+        }
+      }
+    },
     dispose() {
+      for (const group of Object.values(slots)) {
+        for (const child of group.children) if (child instanceof Mesh) child.geometry.dispose();
+      }
       for (const material of Object.values(paints)) material.dispose();
       glow.dispose();
       ink.dispose();
