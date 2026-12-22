@@ -209,3 +209,21 @@ test('the enemy waits until someone takes the controls', async ({ page }) => {
   await page.mouse.click(640, 360);
   await page.waitForFunction(() => window.keelwalker?.state.mechs[2]?.throttle !== 0);
 });
+
+test('leaves nothing behind over ten restarts', async ({ page }) => {
+  test.setTimeout(120_000);
+  const count = async () => {
+    await page.keyboard.press('KeyR');
+    await page.waitForFunction(() => (window.keelwalker?.state.tick ?? 999) < 60);
+    await page.waitForFunction(() => (window.keelwalker?.state.tick ?? 0) > 70);
+    return page.evaluate(() => ({ ...window.kwMemory?.(), drawCalls: window.keelwalker?.stats.drawCalls }));
+  };
+  await page.waitForFunction(() => (window.keelwalker?.state.tick ?? 0) > 70);
+  const first = await count();
+  let last = first;
+  for (let i = 0; i < 9; i++) last = await count();
+  console.warn('restarts', JSON.stringify({ first, last }));
+  expect(last.geometries).toBe(first.geometries);
+  expect(last.textures).toBe(first.textures);
+  expect(last.drawCalls).toBeLessThanOrEqual((first.drawCalls ?? 0) + 2);
+});

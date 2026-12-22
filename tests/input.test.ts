@@ -33,6 +33,8 @@ const setupMouse = (refuse = false) => {
   return { mouse, win, seen, move, down, up, setLocked };
 };
 
+const canvasOf = (mouse: MouseInput): EventTarget => (mouse as unknown as { canvas: EventTarget }).canvas;
+
 const sample = (mouse: MouseInput) => {
   const c = createCommands();
   mouse.sample(c);
@@ -107,8 +109,19 @@ describe('MouseInput', () => {
     up(0);
     down(2);
     up(2);
-    expect(sample(mouse).fire).toEqual([true, true, false]);
+    down(1);
+    up(1);
+    expect(sample(mouse).fire).toEqual([true, true, true]);
     expect(sample(mouse).fire).toEqual([false, false, false]);
+  });
+
+  it('fires group 2 on the middle button and stops the browser from scrolling with it', () => {
+    const { mouse, setLocked } = setupMouse();
+    setLocked(true);
+    const press = Object.assign(new Event('mousedown', { cancelable: true }), { button: 1 });
+    canvasOf(mouse).dispatchEvent(press);
+    expect(press.defaultPrevented).toBe(true);
+    expect(sample(mouse).fire).toEqual([false, false, true]);
   });
 
   it('drops held buttons on blur and on losing the lock, and reports the loss once', () => {
@@ -172,6 +185,14 @@ describe('KeyboardInput', () => {
     expect(input.zoom).toBe(true);
     target.dispatchEvent(new Event('blur'));
     expect(input.zoom).toBe(false);
+  });
+
+  it.each(['Digit3', 'KeyQ'])('fires group 2 on %s', (code) => {
+    const { key, read } = setup();
+    key('keydown', code);
+    expect(read().fire).toEqual([false, false, true]);
+    key('keyup', code);
+    expect(read().fire).toEqual([false, false, false]);
   });
 
   it('leaves browser shortcuts alone', () => {
