@@ -19,14 +19,14 @@ Newest first. Keep each entry short.
 - **Broken or unfinished:**
   - Runner and Breaker are the Trawler design scaled to size. The real Skiff and Icebreaker art is still to do.
   - The runner's rivets hit a player who doesn't dodge 62% of the time. If it feels like being hit every time, raise `RUNNER.restSeconds` in `src/data/pilots.ts` first.
-  - Nobody has listened to the new sounds. Frame rate with a full wave hasn't been checked on real hardware.
   - Difficulty can't be chosen in the game yet. It's `normal` in `src/data/mission.ts`.
   - The breaker rarely gets to use its mortar, and the player's mech carries no mortar.
 - **Decisions, and why:**
   - Enemies carry nothing that hits at once. The human found being hit by the cutter unfair.
   - The mortar leaves at 30 degrees with whatever speed reaches the spot. At full speed the low arc is too flat to clear cover and the high one takes 15 s.
   - Restarting keeps held keys, as decided in phase 1.
-- **Next step:** Human plays and judges difficulty, fairness, weapons and sound.
+- **From the human:** Hard, but they like the challenge for now. Enemy fire feels fair. Runs fine. The sounds are the weak spot: "just beeps and boops", nothing like a real mech game.
+- **Next step:** Better sound, or `prompts/04-mech-lab.md`. The human picks.
 
 ## 2026-12-22, look D fixes and zoom
 
