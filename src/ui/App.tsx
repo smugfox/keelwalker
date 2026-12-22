@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Game } from '../game';
 import { DebugOverlay } from './DebugOverlay';
+import { TuningPanel } from './TuningPanel';
 
 export const App = ({ game }: { game: Game }) => {
   const [debug, setDebug] = useState(false);
@@ -24,6 +25,7 @@ export const App = ({ game }: { game: Game }) => {
   return (
     <>
       {debug && <DebugOverlay stats={game.stats} />}
+      <TuningPanel game={game} />
       {paused && (
         <div className="paused" role="status">
           Paused. Press P or Esc to resume.

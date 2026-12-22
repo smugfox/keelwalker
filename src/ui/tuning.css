@@ -1,0 +1,53 @@
+.tuning {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 270px;
+  max-height: calc(100vh - 24px);
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 10px 14px;
+  color: #fff;
+  background: rgb(30 28 24 / 92%);
+  font-size: 13px;
+  pointer-events: auto;
+}
+.tuning h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.tuning label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin-bottom: 5px;
+}
+.tuning input[type='range'] {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 1px 0;
+}
+.tuning small {
+  grid-column: 1 / -1;
+  color: #cfc8ba;
+  font-size: 13px;
+}
+.tuning .tuning-check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+.tuning-buttons {
+  display: flex;
+  gap: 8px;
+}
+.tuning button {
+  flex: 1;
+  padding: 6px;
+  font: inherit;
+}
+.tuning textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 8px;
+}
