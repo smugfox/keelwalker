@@ -309,6 +309,7 @@
   width: 96px;
 }
 .skd-read > b {
+  white-space: nowrap;
   font-size: 22px;
 }
 
