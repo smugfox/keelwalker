@@ -1,12 +1,18 @@
 import { SHOTS } from '../data/combat';
-import { STEP_SECONDS } from '../data/sim';
+import { GRAVITY, STEP_SECONDS } from '../data/sim';
 import { GUNS } from '../data/weapons';
-import type { ProjectileState, RayHit, GunId, Vec3 } from '../types';
-import { copyVec, vec } from './math';
+import type { GunId, ProjectileState, RayHit, Vec3 } from '../types';
+import { land } from './impact';
+import { DEG, clamp, copyVec, distance, vec } from './math';
+import { isAlive, unitCenter } from './units';
 import type { World } from './world';
 
+const dt = STEP_SECONDS;
+/** A shell that never comes down, say off the edge of the map, is dropped after this long. */
+const MAX_AGE = 30;
 const hit: RayHit = { distance: 0, point: vec(), normal: vec(), owner: -1, part: null };
 const along = vec();
+const wanted = vec();
 
 export const createProjectiles = (): ProjectileState[] =>
   Array.from({ length: SHOTS.poolSize }, () => ({
@@ -32,6 +38,7 @@ const slot = (pool: ProjectileState[]): ProjectileState | undefined => {
   return oldest;
 };
 
+/** `target` is the unit id it homes on, or -1. */
 export const launch = (
   w: World,
   owner: number,
@@ -39,13 +46,14 @@ export const launch = (
   speed: number,
   from: Readonly<Vec3>,
   direction: Readonly<Vec3>,
+  target = -1,
 ): void => {
   const p = slot(w.state.projectiles);
   if (!p) return;
   p.active = true;
   p.weapon = weapon;
   p.owner = owner;
-  p.target = -1;
+  p.target = target;
   copyVec(from, p.position);
   copyVec(from, p.prevPosition);
   p.velocity.x = direction.x * speed;
@@ -59,35 +67,81 @@ export const updateProjectiles = (w: World): void => {
   const pool = w.state.projectiles;
   for (let i = 0; i < pool.length; i++) {
     const p = pool[i];
-    if (p?.active) fly(w, p);
+    if (!p?.active) continue;
+    const kind = GUNS[p.weapon].kind;
+    if (kind === 'arc') fall(w, p);
+    else {
+      if (kind === 'homing') home(w, p);
+      fly(w, p);
+    }
   }
 };
 
+/** Straight ahead, up to the range of the gun. */
 const fly = (w: World, p: ProjectileState): void => {
-  const spec = GUNS[p.weapon];
   const speed = Math.hypot(p.velocity.x, p.velocity.y, p.velocity.z);
-  const left = spec.range - speed * p.age;
-  const reach = Math.min(speed * STEP_SECONDS, left);
+  const left = GUNS[p.weapon].range - speed * p.age;
+  const reach = Math.min(speed * dt, left);
   along.x = p.velocity.x / speed;
   along.y = p.velocity.y / speed;
   along.z = p.velocity.z / speed;
-  copyVec(p.position, p.prevPosition);
-  p.age += STEP_SECONDS;
+  sweep(w, p, reach);
+  if (reach >= left) p.active = false;
+};
 
+/** A parabola. The step along it is exact, so it lands where the launch was worked out to. */
+const fall = (w: World, p: ProjectileState): void => {
+  const { velocity } = p;
+  along.x = velocity.x * dt;
+  along.y = velocity.y * dt - (GRAVITY * dt * dt) / 2;
+  along.z = velocity.z * dt;
+  velocity.y -= GRAVITY * dt;
+  const reach = Math.hypot(along.x, along.y, along.z);
+  along.x /= reach;
+  along.y /= reach;
+  along.z /= reach;
+  sweep(w, p, reach);
+  if (p.age > MAX_AGE) p.active = false;
+};
+
+/** Moves it `reach` further, or to whatever is in the way. */
+const sweep = (w: World, p: ProjectileState, reach: number): void => {
+  copyVec(p.position, p.prevPosition);
+  p.age += dt;
   if (reach > 0 && w.physics.castRay(p.position, along, reach, p.owner, hit)) {
     copyVec(hit.point, p.position);
     p.active = false;
-    const e = w.events.push('impact', w.state.tick, hit.owner);
-    e.other = p.owner;
-    e.part = hit.part;
-    e.weapon = p.weapon;
-    copyVec(hit.point, e.position);
-    e.value = spec.damage;
-    if (hit.part) w.hits.push(hit.owner, hit.part, spec.damage, p.owner, p.weapon, hit.point, along);
+    land(w, p.owner, p.weapon, hit, along);
     return;
   }
   p.position.x += along.x * Math.max(0, reach);
   p.position.y += along.y * Math.max(0, reach);
   p.position.z += along.z * Math.max(0, reach);
-  if (reach >= left) p.active = false;
+};
+
+/** Turns toward the middle of its target, as fast as it can. Once the target is gone it flies straight on. */
+const home = (w: World, p: ProjectileState): void => {
+  const spec = GUNS[p.weapon];
+  if (p.target < 0 || spec.kind !== 'homing') return;
+  if (!isAlive(w, p.target) || !unitCenter(w, p.target, wanted)) {
+    p.target = -1;
+    return;
+  }
+  const { velocity } = p;
+  const far = distance(wanted, p.position);
+  if (far < 1e-6) return;
+  wanted.x = (wanted.x - p.position.x) / far;
+  wanted.y = (wanted.y - p.position.y) / far;
+  wanted.z = (wanted.z - p.position.z) / far;
+  const cos = (velocity.x * wanted.x + velocity.y * wanted.y + velocity.z * wanted.z) / spec.speed;
+  const angle = Math.acos(clamp(cos, -1, 1));
+  const share = angle > 0 ? Math.min(1, (spec.turnDeg * DEG * dt) / angle) : 1;
+  const sin = Math.sin(angle);
+  // Dead ahead there is nothing to turn, and dead behind there is no telling which way.
+  if (sin < 1e-6) return;
+  const keep = Math.sin((1 - share) * angle) / sin;
+  const add = (Math.sin(share * angle) / sin) * spec.speed;
+  velocity.x = velocity.x * keep + wanted.x * add;
+  velocity.y = velocity.y * keep + wanted.y * add;
+  velocity.z = velocity.z * keep + wanted.z * add;
 };

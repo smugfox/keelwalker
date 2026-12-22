@@ -106,6 +106,14 @@ export const createMech = (id: number, unit: UnitSpec, spec: ChassisSpec): MechS
   };
 };
 
+export interface Salvo {
+  left: number;
+  /** Seconds until the next flare. */
+  timer: number;
+  /** Unit id the flares home on, or -1. */
+  target: number;
+}
+
 /** Per-mech memory that isn't part of the public state. */
 export interface MechMemory {
   /** Buttons as they were last step, to react to presses only. */
@@ -114,6 +122,14 @@ export interface MechMemory {
   recenterHeld: boolean;
   /** By weapon index: this trigger press already clicked on an empty magazine. */
   dryFired: boolean[];
+  /** By weapon index: what is still to come of a salvo. */
+  salvos: Salvo[];
+  /** By weapon index: rounds the repair pad has started to load, below 1. */
+  loading: number[];
+  /** The target the locks were built on. */
+  lockTarget: number;
+  /** The aim ray ended on something, not in the air. */
+  aimSolid: boolean;
   /** Of the ground underfoot after the last move. */
   groundNormal: Vec3;
   /** How fast the raised foot is coming down after a stop, steps per second. */
@@ -127,6 +143,10 @@ export const createMemory = (weapons: number): MechMemory => ({
   overrideHeld: false,
   recenterHeld: false,
   dryFired: Array.from({ length: weapons }, () => false),
+  salvos: Array.from({ length: weapons }, () => ({ left: 0, timer: 0, target: -1 })),
+  loading: Array.from({ length: weapons }, () => 0),
+  lockTarget: -1,
+  aimSolid: false,
   groundNormal: { x: 0, y: 1, z: 0 },
   settleRate: 0,
   solid: true,

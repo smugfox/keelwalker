@@ -1,8 +1,9 @@
 import { DAMAGE } from '../data/rules';
-import type { GunId, MechState, PartId, SimEventKind, Vec3 } from '../types';
+import { OBJECTIVE_ID, type DroneState, type GunId, type MechState, type PartId, type SimEventKind, type Vec3 } from '../types';
 import type { Hit } from './hits';
 import { DEG, copyVec } from './math';
 import { mountPart } from './mech';
+import { droneOf, teamOf } from './units';
 import type { World } from './world';
 
 /** Beam damage arrives in slices. Anything smaller than this is rounding, not health. */
@@ -12,13 +13,50 @@ const DUST = 1e-6;
 export const resolveHits = (w: World): void => {
   for (let i = 0; i < w.hits.length; i++) {
     const h = w.hits.at(i);
-    const m = w.state.mechs[h.mech];
+    const drone = droneOf(w, h.unit);
+    if (drone) damageDrone(w, drone, h);
+    if (h.unit === OBJECTIVE_ID) damageObjective(w, h);
+    const m = drone ? undefined : w.state.mechs[h.unit];
     if (!m) continue;
     const rear = h.part === 'hull' && fromBehind(m, h.direction);
     const damage = h.damage * (rear ? DAMAGE.rearHullMultiplier : 1);
     damagePart(w, m, h.part, damage, h.shooter, h.weapon, h.point);
   }
   w.hits.clear();
+};
+
+const damageDrone = (w: World, d: DroneState, h: Hit): void => {
+  if (!d.alive || h.damage <= 0) return;
+  const dealt = Math.min(d.health, h.damage);
+  d.health -= dealt;
+  if (d.health < DUST) d.health = 0;
+  reportHit(w, 'droneDamaged', h, h.point, dealt);
+  if (d.health > 0) return;
+  d.alive = false;
+  d.speed = 0;
+  d.target = -1;
+  reportHit(w, 'droneDestroyed', h, d.position, 0);
+};
+
+/** Only the enemy's fire hurts it. */
+const damageObjective = (w: World, h: Hit): void => {
+  const { mission } = w.state;
+  if (teamOf(w, h.shooter) !== 'enemy' || mission.objectiveHealth <= 0) return;
+  // Once the mission is decided, stray shots change nothing.
+  if (mission.phase === 'won' || mission.phase === 'lost') return;
+  const dealt = Math.min(mission.objectiveHealth, h.damage);
+  mission.objectiveHealth -= dealt;
+  if (mission.objectiveHealth < DUST) mission.objectiveHealth = 0;
+  reportHit(w, 'objectiveDamaged', h, h.point, dealt);
+};
+
+const reportHit = (w: World, kind: SimEventKind, h: Hit, at: Readonly<Vec3>, value: number): void => {
+  const e = w.events.push(kind, w.state.tick, h.unit);
+  e.other = h.shooter;
+  e.part = 'hull';
+  e.weapon = h.weapon;
+  copyVec(at, e.position);
+  e.value = value;
 };
 
 /** A shot from behind travels the same way the torso faces. */
@@ -112,11 +150,11 @@ const destroy = (w: World, m: MechState, shooter: number, weapon: GunId | null):
   m.alive = false;
   m.throttle = m.speed = m.verticalSpeed = m.legTurnRate = 0;
   m.overrideTime = m.flushTime = 0;
-  m.recentering = m.shutdown = false;
+  m.recentering = m.shutdown = m.inBrine = m.repairing = false;
   m.target = -1;
   for (let i = 0; i < m.weapons.length; i++) {
     const lost = m.weapons[i];
-    if (lost) lost.beam = 0;
+    if (lost) lost.beam = lost.lock = 0;
   }
   report(w, 'mechDestroyed', m, null, shooter, weapon, m.pose.position, 0);
 };
