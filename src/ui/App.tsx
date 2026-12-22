@@ -3,6 +3,11 @@ import type { Game } from '../game';
 import { DebugOverlay } from './DebugOverlay';
 import { Hud } from './Hud';
 
+const HELP = [
+  'W/S throttle', 'A/D turn', 'X stop', 'C center legs', 'mouse aim', 'LMB/1 and RMB/2 fire', 'F flush',
+  'O override', 'V camera', 'R restart', 'M sound', 'P pause', 'F3 stats',
+];
+
 export const App = ({ game }: { game: Game }) => {
   const [debug, setDebug] = useState(false);
   const paused = useSyncExternalStore(game.onPauseChange, () => game.paused);
@@ -32,8 +37,9 @@ export const App = ({ game }: { game: Game }) => {
         </div>
       )}
       <div className="help">
-        W/S throttle · A/D turn · X stop · C center legs · mouse aim · LMB/1 and RMB/2 fire · F flush ·
-        O override · V camera · R restart · M sound · P pause · F3 stats
+        {HELP.map((item) => (
+          <span key={item}>{item}</span>
+        ))}
       </div>
     </>
   );

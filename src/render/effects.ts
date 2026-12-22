@@ -3,6 +3,7 @@ import {
   type Material, MeshBasicMaterial, MeshLambertMaterial, Quaternion, Vector3,
 } from 'three';
 import { LAYOUTS } from '../data/layout';
+import { STEP_SECONDS } from '../data/sim';
 import type { EventReader, MountId, SimEvent, SimView } from '../types';
 import type { GreyMech } from './mechs/greyMech';
 import { muzzleWorld } from './muzzle';
@@ -13,6 +14,8 @@ const FLASHES = 48;
 const PUFFS = 256;
 /** Seconds between sparks where a beam ends. */
 const SPARK_EVERY = 0.07;
+/** A slug isn't drawn until it is this far out. Right at the gun it would fill the cockpit view. */
+const CLEAR_OF_GUN = 7;
 /** Longest streak behind a slug, meters. */
 const TRACER = 12;
 
@@ -121,7 +124,11 @@ export class Effects {
   private readonly slugs = instanced(new BoxGeometry(1, 1, 1), new MeshBasicMaterial({ color: 0x1f1b17 }), SLUGS);
   private readonly tracers = instanced(new BoxGeometry(1, 1, 1), new MeshBasicMaterial({ color: 0xff9d2e }), SLUGS);
   private readonly flashes = new Particles(FLASHES, new MeshBasicMaterial(), 6);
-  private readonly puffs = new Particles(PUFFS, new MeshLambertMaterial(), 2.5);
+  private readonly puffs = new Particles(
+    PUFFS,
+    new MeshLambertMaterial({ transparent: true, opacity: 0.7, depthWrite: false }),
+    2.5,
+  );
   private sparkClock = 0;
   private seed = 1;
 
@@ -168,8 +175,8 @@ export class Effects {
         } else this.flash(x, y, z, 1.4, 0.08);
         break;
       case 'impact':
-        this.flash(x, y, z, 3.2, 0.12);
-        this.burst(x, y, z, 10, 9, 0.8, 1.6, 0x5b5249, 0.7);
+        this.flash(x, y, z, 4.5, 0.14);
+        this.burst(x, y, z, 14, 13, 0.9, 2.4, 0x4a423a, 0.7);
         break;
       case 'platingBroken':
         this.burst(x, y, z, 10, 10, 0.9, 0.9, 0x3b3631, 0.8);
@@ -228,8 +235,8 @@ export class Effects {
         this.muzzle(drawn, mech.chassis, weapon.mount, this.a);
         const end = weapon.beamEnd;
         this.b.set(end.x, end.y, end.z);
-        this.stretch(this.a, this.b, 0.16, this.beamCore, n);
-        this.stretch(this.a, this.b, 0.5, this.beamSheath, n);
+        this.stretch(this.a, this.b, 0.12, this.beamCore, n);
+        this.stretch(this.a, this.b, 0.32, this.beamSheath, n);
         n++;
         if (spark && dt > 0) {
           this.flash(end.x, end.y, end.z, 1.6, 0.09);
@@ -258,12 +265,13 @@ export class Effects {
         from.z + (to.z - from.z) * alpha,
       );
       const speed = Math.hypot(velocity.x, velocity.y, velocity.z) || 1;
+      // How far it has flown at the moment being drawn.
+      const flown = Math.max(0, p.age - (1 - alpha) * STEP_SECONDS) * speed;
+      if (flown < CLEAR_OF_GUN) continue;
       this.along.set(velocity.x / speed, velocity.y / speed, velocity.z / speed);
       this.b.copy(this.a).addScaledVector(this.along, 1.8);
-      this.stretch(this.a, this.b, 0.5, this.slugs, n);
-      // No longer than the slug has flown, so it never reaches back through the gun.
-      const flown = Math.max(0, p.age - (1 - alpha) / 60) * speed;
-      this.b.copy(this.a).addScaledVector(this.along, -Math.min(TRACER, flown));
+      this.stretch(this.a, this.b, 0.4, this.slugs, n);
+      this.b.copy(this.a).addScaledVector(this.along, -Math.min(TRACER, flown - CLEAR_OF_GUN));
       this.stretch(this.b, this.a, 0.22, this.tracers, n);
       n++;
     }

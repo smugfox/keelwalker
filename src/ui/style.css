@@ -41,6 +41,11 @@ body {
   text-align: center;
   font-size: 13px;
 }
+/* Wraps between entries, never inside one. */
+.help span {
+  display: inline-block;
+  padding: 0 6px;
+}
 .paused,
 .failed {
   top: 40%;

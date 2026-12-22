@@ -113,7 +113,8 @@ export class GameAudio {
     const running = own.alive && !own.shutdown;
     const pace = Math.min(1, Math.abs(own.speed) / topSpeed);
     g.engine.gain.gain.setTargetAtTime(running ? 0.05 + 0.08 * pace : 0, t, 0.15);
-    g.engine.pitch.forEach((osc, i) => osc.frequency.setTargetAtTime((36 + 34 * pace) * (i + 1) * 1.003, t, 0.3));
+    const base = (36 + 34 * pace) * 1.003;
+    for (let i = 0; i < g.engine.pitch.length; i++) g.engine.pitch[i]?.frequency.setTargetAtTime(base * (i + 1), t, 0.3);
   }
 
   dispose(): void {
