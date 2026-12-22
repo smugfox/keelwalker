@@ -63,7 +63,8 @@
   height: 34px;
   border-bottom: 1px solid var(--line);
   box-shadow: 0 1px 0 rgb(0 0 0 / 50%);
-  margin-bottom: 4px;
+  /* Room for the legs marker, which hangs below the line. */
+  margin-bottom: 16px;
 }
 .skd-tape span {
   position: absolute;
