@@ -10,6 +10,18 @@ Newest first. Keep each entry short.
 - **Decisions, and why:**
 - **Next step:**
 
+## 2026-12-22, tuning step 1
+
+- **Phase:** 2, art, still running on its own branch. This is step 1 of `docs/TUNING-PLAN.md`, on main.
+- **Done:** All six weapons have their new range, damage, heat, reload and ammo. Only the arc cutter and deck gun are built. Haze moved to 350-1,100 m. The test enemy fights at 200 to 350 m and opens fire within 500 m. A second standing target is 340 m out. The spec has the new weapons, enemy distances, nerve, small enemies and waves.
+- **Measured:** 8 fights of up to 90 s per case. The enemy hits a walking player 36% of the time (34% before) and a weaving one 31% (33% before), with about a third fewer shots.
+- **Broken or unfinished:**
+  - At about 340 m the crosshair covers the whole mech it's aimed at. Needs a zoom key or a finer crosshair.
+  - `PUMPHOUSE.waves` still has the old waves. The spec's need the small enemies from phase 3.
+  - F4 has no weapon sliders.
+- **Decisions, and why:** The enemy's aim error went from 3.5 to 1.6 degrees, because it now shoots from twice as far. The test floor grew to 1,600 m, since targets at 450 m fell off the old one.
+- **Next step:** Human plays it. Then the art branch: finish look D.
+
 ## 2026-12-22, phase 1
 
 - **Phase:** 1, grey box. Built, reviewed and fixed. Waiting for the human to say the movement feels right.

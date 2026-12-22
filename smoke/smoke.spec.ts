@@ -123,8 +123,8 @@ test('takes the mouse, shoots the standing target and switches cameras', async (
     () => window.keelwalker?.state.projectiles.every((p) => !p.active) && window.keelwalker.state.mechs[0]?.weapons[0]?.beam === 0,
   );
   const after = await fight(page);
-  // The beam alone is 26 and the slug 34, so this needs both to land.
-  expect(before.health - after.health).toBeGreaterThan(40);
+  // The beam alone is 34 and the slug 50, so this needs both to land.
+  expect(before.health - after.health).toBeGreaterThan(60);
 
   await page.keyboard.press('KeyV');
   await expect(page.getByTestId('view')).toHaveText('Cockpit view');

@@ -129,19 +129,19 @@ describe('weapon table', () => {
 
   it('matches spec literals', () => {
     const w = WEAPONS;
-    expect([w.arcCutter.damage, w.arcCutter.heat, w.arcCutter.cycle, w.arcCutter.range]).toEqual([26, 17, 3.3, 300]);
-    expect([w.needleArray.damage, w.needleArray.tons, w.needleArray.range]).toEqual([12, 3, 180]);
+    expect([w.arcCutter.damage, w.arcCutter.heat, w.arcCutter.cycle, w.arcCutter.range]).toEqual([34, 24, 4.5, 450]);
+    expect([w.needleArray.damage, w.needleArray.tons, w.needleArray.range]).toEqual([12, 3, 250]);
     expect([w.rivetGun.ammo, w.rivetGun.damage, w.rivetGun.cycle]).toEqual([400, 1.5, 0.12]);
-    expect([w.deckGun.damage, w.deckGun.ammo, w.deckGun.range]).toEqual([34, 24, 420]);
+    expect([w.deckGun.damage, w.deckGun.ammo, w.deckGun.range]).toEqual([50, 16, 650]);
     const flare = w.flareRack;
     expect(flare.kind).toBe('homing');
     if (flare.kind === 'homing') {
-      expect([flare.damage, flare.count, flare.lockTime, flare.ammo]).toEqual([8, 5, 1.2, 96]);
+      expect([flare.damage, flare.count, flare.lockTime, flare.ammo]).toEqual([11, 5, 1.2, 70]);
     }
     const mortar = w.depthMortar;
     expect(mortar.kind).toBe('arc');
     if (mortar.kind === 'arc') {
-      expect([mortar.damage, mortar.splashRadius, mortar.ammo]).toEqual([30, 12, 20]);
+      expect([mortar.damage, mortar.splashRadius, mortar.ammo]).toEqual([45, 12, 14]);
     }
   });
 });
@@ -191,7 +191,7 @@ describe('rules', () => {
 });
 
 describe('mission', () => {
-  it('waves match the spec', () => {
+  it('waves are the ones from before the small enemies', () => {
     expect(PUMPHOUSE.waves).toEqual([
       ['runner', 'runner'],
       ['hunter', 'hunter', 'runner'],

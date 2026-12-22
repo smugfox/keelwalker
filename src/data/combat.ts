@@ -42,17 +42,19 @@ export const SHOTS = {
 
 export const SLOW_GUNNER = {
   /** Time between looks at the target, and how long it must see it before shooting. */
-  reactionSeconds: 0.5,
+  reactionSeconds: 0.6,
   /** Each look comes up to this share earlier or later than reactionSeconds, at random. */
   reactionJitter: 0.25,
   /** Largest aim error, re-rolled at each look. Small errors are more likely than large ones. */
-  aimErrorDeg: 3.5,
+  aimErrorDeg: 1.6,
   /** Shoots when the guns are this close to where it wants them. */
   aimToleranceDeg: 0.8,
   /** Distance band it likes. It comes this far back inside before it stops correcting. */
-  bandNear: 90,
-  bandFar: 160,
+  bandNear: 200,
+  bandFar: 350,
   bandMargin: 15,
+  /** Holds its fire beyond this, even if the gun reaches farther. */
+  openFire: 500,
   throttle: 0.4,
   /** Angle between its legs and the target while walking sideways in the band. */
   strafeDeg: 75,

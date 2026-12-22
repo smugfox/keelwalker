@@ -10,7 +10,7 @@ export const ENEMY_CHASSIS: Record<EnemyKind, ChassisId> = {
   breaker: 'icebreaker',
 };
 
-/** Mission: Pumphouse, from docs/SPEC.md. */
+/** Mission: Pumphouse. The spec's small enemies aren't built yet (phase 3), so these are the old waves. */
 export const PUMPHOUSE: MissionSpec = {
   waves: [
     ['runner', 'runner'],

@@ -241,6 +241,6 @@ const aimAndFire = (m: MechState, p: Pilot): void => {
 
   const tolerance = TUNING.aimToleranceDeg * DEG;
   const lined = Math.abs(wantedYaw - m.pose.torsoYaw) < tolerance && Math.abs(pitch - m.pose.aimPitch) < tolerance;
-  if (!weapon || !spec || !lined || p.hot || range > spec.range) return;
+  if (!weapon || !spec || !lined || p.hot || range > Math.min(spec.range, TUNING.openFire)) return;
   if (p.inSight && p.sightTime >= TUNING.reactionSeconds) c.fire[weapon.group] = true;
 };

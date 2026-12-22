@@ -4,7 +4,7 @@ import {
   SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
 import { CAMERA } from '../data/controls';
-import type { FeelSpec } from '../data/feel';
+import { type FeelSpec, HAZE } from '../data/feel';
 import { LAYOUTS } from '../data/layout';
 import { terrainHeight } from '../data/terrain';
 import { direction } from '../sim/frames';
@@ -68,7 +68,7 @@ export class View {
     this.look = createLook({ scene: this.scene, renderer: this.renderer, sun: this.sun, config });
     if (!this.look) {
       this.scene.background = new Color(SKY);
-      this.scene.fog = new Fog(SKY, 200, 700);
+      this.scene.fog = new Fog(SKY, HAZE.near, HAZE.far);
       this.scene.add(new HemisphereLight(0xf4f1ea, 0x8a7f70, 1.6));
     }
 
