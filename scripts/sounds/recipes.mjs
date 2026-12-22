@@ -8,18 +8,21 @@ const HAMMER = 'MechanicalspringhammerATLAS4large.ogg';
 const FURNACE = 'UHPfurnace.ogg';
 const PILE = 'PileDrivingRigFirstpile.ogg';
 
-/** A steel foot coming down: a forge hammer slowed to half speed, a pile driver for the ground, and a low thump. */
+/**
+ * Tons settling onto soft ground: a pile driver with all its knock filtered off, a dull stomp, and earth giving
+ * way under the sole. It swells in over a few hundredths, since a sharp start sounds like a hammer. The steel is
+ * only a faint creak as the leg takes the weight.
+ */
 const step = (hammer, pile, rate) => ({
-  seconds: 1.1,
-  drive: 1.6,
-  top: 5200,
-  room: { seconds: 0.7, cutoff: 700, gain: 0.05 },
+  seconds: 1.3,
+  drive: 1.2,
+  top: 1500,
   layers: [
-    { file: HAMMER, from: hammer, seconds: 0.6, hit: true, rate: 0.5 * rate, gain: 0.55, below: 2600, fadeOut: 0.5 },
-    { file: PILE, from: pile, seconds: 0.5, hit: true, rate: 0.55 * rate, gain: 0.7, below: 1100, fadeOut: 0.4 },
-    { sine: [62 * rate, 32 * rate], seconds: 0.4, gain: 0.3, decay: 0.08, fadeIn: 0.004, room: false },
-    // The leg's rams letting go.
-    { file: 'sfx_22a.ogg', from: 0, seconds: 0.33, rate: 0.55, at: 0.2, gain: 0.07, above: 900, below: 4000, fadeIn: 0.08, fadeOut: 0.3 },
+    { file: PILE, from: pile, seconds: 0.5, hit: true, rate: 0.42 * rate, gain: 0.9, below: 260, fadeIn: 0.03, fadeOut: 0.7 },
+    { file: 'stomp.flac', from: 0, seconds: 0.59, rate: 0.55 * rate, gain: 0.6, below: 220, fadeIn: 0.04, fadeOut: 0.6 },
+    { file: 'mechanical_explosion.wav', from: 0.1, seconds: 0.7, rate: 0.6 * rate, at: 0.03, gain: 0.3, below: 420, fadeIn: 0.07, fadeOut: 0.9 },
+    { file: HAMMER, from: hammer, seconds: 0.6, hit: true, rate: 0.4 * rate, at: 0.09, gain: 0.07, below: 700, fadeIn: 0.03, fadeOut: 0.7 },
+    { sine: [52 * rate, 32 * rate], seconds: 0.4, gain: 0.3, decay: 0.09, fadeIn: 0.025 },
   ],
 });
 

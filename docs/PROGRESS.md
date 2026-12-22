@@ -15,7 +15,8 @@ Newest first. Keep each entry short.
 - **Phase:** Between 3 and 4. Waiting for the human to listen.
 - **Done:** Footsteps, the deck gun, the arc cutter, hits on the player's armor, the reactor and a new torso motor play recordings of real machines, mixed by `scripts/sounds`. Everything else is still generated. In the cockpit, sounds from outside are muffled and the reactor is louder. Sources are in `docs/CREDITS.md`.
 - **Measured:** 1.5 MB of sound, 6.8 MB for the whole build. No clipping in 45 s of autopilot play in either camera.
-- **Broken or unfinished:** Nobody has heard these yet. They were judged only from frequency pictures and levels. No real hydraulic recording was found, so the hiss in the footsteps comes from a sound effect pack.
+- **From the human:** The first footsteps were far too loud and sounded like a hammer, wrong for a heavy mech on soft ground. Remade as a deep soft thud with almost no metal, at about 40% of the level. The rest hasn't been commented on yet.
+- **Broken or unfinished:** The mixes are judged from frequency pictures and levels, not by ear. The human is the only listener.
 - **Decisions, and why:** A recording that fails to load falls back to its generated sound. The beam is kept quieter than the cannon and has little above 3 kHz, since the human found the first laser sound too high and annoying.
 - **Next step:** If the direction is right: flares, mortar, needles, rivets, explosions, warnings, and maybe a computer voice. Then `prompts/04-mech-lab.md`.
 

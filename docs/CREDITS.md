@@ -10,6 +10,6 @@ The sounds in `public/sounds` are mixed from these recordings by `scripts/sounds
 | Icebreaker Kuna, ship's engine: the reactor | [Work With Sounds / Museum of Municipal Engineering](https://commons.wikimedia.org/wiki/File:WWS_IcebreakerKunashipsengine.ogg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Hoist: the torso motor | [Work With Sounds / Torsten Nilsson](https://commons.wikimedia.org/wiki/File:WWS_Hoist.ogg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | 25 CC0 bang / firework SFX: the deck gun | [rubberduck, OpenGameArt](https://opengameart.org/content/25-cc0-bang-firework-sfx) | CC0 |
-| 60 CC0 sci-fi SFX: the hiss in the footsteps | [rubberduck, OpenGameArt](https://opengameart.org/content/60-cc0-sci-fi-sfx) | CC0 |
-| Mechanical explosion: the deck gun, armor hits | [Spring Spring, OpenGameArt](https://opengameart.org/content/mechanical-explosion) | CC0 |
+| Mech stomp step sound: footsteps | [hc and qubodup, OpenGameArt](https://opengameart.org/content/mech-stomp-step-sound) | CC0 |
+| Mechanical explosion: the deck gun, armor hits, footsteps | [Spring Spring, OpenGameArt](https://opengameart.org/content/mechanical-explosion) | CC0 |
 | Gunshots, black powder: the deck gun, the arc cutter's start | [kurt, OpenGameArt](https://opengameart.org/content/gunshots) | CC0 |

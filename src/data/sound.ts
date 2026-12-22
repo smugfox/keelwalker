@@ -157,9 +157,9 @@ export const FOOTFALL = {
   start: 1.6, end: 0.6,
   dust: { cutoff: 260, gain: 0.5, seconds: 0.6 },
   /** The recorded step: speed and level at no force, and what full force adds. */
-  recording: { takes: ['step1', 'step2', 'step3', 'step4'], gain: 0.35, rate: 1.3, stray: 0.04, cutoff: 4500 },
-  gainWithForce: 0.65,
-  rateWithForce: -0.4,
+  recording: { takes: ['step1', 'step2', 'step3', 'step4'], gain: 0.14, rate: 1.25, stray: 0.05, cutoff: 1500 },
+  gainWithForce: 0.26,
+  rateWithForce: -0.3,
 } as const;
 
 export interface LoopSpec {
