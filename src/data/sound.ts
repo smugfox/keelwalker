@@ -103,7 +103,7 @@ export const SOUNDS = {
   locked: { priority: 5, gap: 0, layers: [osc('triangle', 392, 392, 0.22, 0.09), osc('triangle', 523, 523, 0.22, 0.16, 0.1)] },
   /** While the lock is held. */
   lockHeld: { priority: 3, gap: 0, layers: [osc('sine', 392, 392, 0.09, 0.08)] },
-  /** An enemy's flares have locked on: two falling pairs, unlike the player's own rising tone. */
+  /** Flares are on their way to the player: two falling pairs, unlike the player's own rising tone. */
   threat: { priority: 6, gap: 2, layers: [osc('square', 370, 370, 0.14, 0.1, 0, 800), osc('square', 277, 277, 0.14, 0.14, 0.12, 800), osc('square', 370, 370, 0.14, 0.1, 0.34, 800), osc('square', 277, 277, 0.14, 0.14, 0.46, 800)] },
   /** A ratchet, while the pad is repairing. */
   repair: { priority: 1, gap: 0, layers: [noise('bandpass', 420, 0.2, 0.09), osc('triangle', 130, 90, 0.2, 0.12), noise('bandpass', 520, 0.14, 0.06, 0.14)] },

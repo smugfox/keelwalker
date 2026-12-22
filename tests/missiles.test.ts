@@ -45,6 +45,26 @@ describe('lock', () => {
     expect(w.lock).toBe(1);
   });
 
+  it('holds once it is full, until it has faded out', async () => {
+    const { steps, run, lookAt, mech, events, sim } = await start([armed, target()]);
+    run(2);
+    const w = weaponOf(mech(0));
+    lookAt(0, (LOCK.coneDeg + 2) * DEG, 0);
+    steps(1);
+    expect(w.lock).toBeLessThan(1);
+    expect(w.locked).toBe(true);
+    // Flares let go now still find the target, and getting it back in the cone is no new lock.
+    steps(1, FIRE_SHOULDER);
+    expect(sim.state.projectiles.filter((p) => p.active).map((p) => p.target)).toEqual([1]);
+    lookAt(0, 0, 0);
+    run(1);
+    expect(w.lock).toBe(1);
+    expect(events('lock')).toHaveLength(0);
+    lookAt(0, (LOCK.coneDeg + 2) * DEG, 0);
+    run(LOCK.fadeSeconds + 0.1);
+    expect(w.locked).toBe(false);
+  });
+
   it('needs a line of sight', async () => {
     const wall = withBoxes({ center: { x: 0, y: 15, z: -100 }, half: { x: 60, y: 15, z: 3 }, yaw: 0 });
     const { run, mech } = await start([armed, target()], wall);

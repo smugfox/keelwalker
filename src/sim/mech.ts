@@ -59,6 +59,7 @@ const createWeapons = (loadout: Loadout): WeaponState[] => {
       beam: 0,
       beamEnd: vec(),
       lock: 0,
+      locked: false,
     });
   }
   return weapons;

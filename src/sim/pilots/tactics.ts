@@ -1,6 +1,7 @@
 import { NERVE } from '../../data/enemies';
 import { LAYOUTS } from '../../data/layout';
 import { COVER, RETREAT, STEERING } from '../../data/pilots';
+import { STEP_SECONDS } from '../../data/sim';
 import { terrainHeight } from '../../data/terrain';
 import type { ChassisSpec, MechCommands, MechState, StaticBox, Vec3 } from '../../types';
 import { headingTo } from '../frames';
@@ -79,7 +80,20 @@ export const follow = (
 ): void => {
   if (course.pace <= 0) p.detour = 0;
   else if (looked) findWay(w, m.id, eye, course.heading, spec.radius, course.reach, p);
+  comeLoose(m, p, course);
   drive(m, c, spec, course.heading + p.detour, course.pace, STEERING);
+};
+
+/** Two mechs nose to nose, or one in a corner, would push for ever. */
+const comeLoose = (m: MechState, p: Pilot, course: Readonly<Course>): void => {
+  const pushing = course.pace > 0 && m.throttle > STEERING.slowest / 2 && Math.abs(m.speed) < STEERING.stuckSpeed && !m.shutdown;
+  p.stuck = pushing ? p.stuck + STEP_SECONDS : 0;
+  if (p.stuck < STEERING.stuckSeconds) return;
+  p.stuck = 0;
+  p.side = p.side === 1 ? -1 : 1;
+  p.detourSide = p.detourSide === 1 ? -1 : 1;
+  p.detour = p.detourSide * STEERING.stuckTurnDeg * DEG;
+  p.detourLooks = STEERING.stuckLooks;
 };
 
 /** Half the width of a box, seen along a unit direction over the ground. */

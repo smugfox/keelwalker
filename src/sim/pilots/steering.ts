@@ -21,9 +21,26 @@ export const drive = (
   c.throttle = clamp((wanted - m.throttle) / (spec.throttleRate * STEP_SECONDS), -1, 1);
 };
 
+/** Another mech is in the lane along `along`. Rays from hip height can pass between its legs. */
+const mechInWay = (w: World, self: number, eye: Readonly<Vec3>, reach: number, radius: number): boolean => {
+  const { mechs } = w.state;
+  for (let i = 0; i < mechs.length; i++) {
+    const other = mechs[i];
+    if (!other?.alive || other.id === self) continue;
+    const x = other.pose.position.x - eye.x;
+    const z = other.pose.position.z - eye.z;
+    const sizes = radius + w.config.chassis[other.chassis].radius;
+    const ahead = x * along.x + z * along.z;
+    if (ahead <= 0 || ahead > Math.min(reach, STEERING.mechAhead) + sizes) continue;
+    if (Math.abs(x * along.z - z * along.x) < sizes) return true;
+  }
+  return false;
+};
+
 /** Something it can't walk over is within `reach` that way, in a lane twice `radius` wide. */
 const blocked = (w: World, self: number, eye: Readonly<Vec3>, heading: number, reach: number, radius: number): boolean => {
   direction(heading, 0, along);
+  if (mechInWay(w, self, eye, reach, radius)) return true;
   for (let side = -1; side <= 1; side += 2) {
     from.x = eye.x - along.z * radius * side;
     from.y = eye.y;

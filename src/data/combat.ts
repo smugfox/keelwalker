@@ -44,7 +44,7 @@ export const SHOTS = {
 export const LOCK = {
   /** The target must be this close to the aim for the lock to build. */
   coneDeg: 9,
-  /** A full lock is gone this long after the target slips out of sight, range or the cone. */
+  /** A full lock holds, and is gone this long after the target slips out of sight, range or the cone. */
   fadeSeconds: 0.8,
   /**
    * While a lock builds, another foe takes over as the player's target only if it's this much nearer the

@@ -1,3 +1,4 @@
+import { GUN_HABITS } from '../../data/pilots';
 import type { MechCommands, MechState } from '../../types';
 import { createCommands } from '../commands';
 import { copyVec } from '../math';
@@ -50,6 +51,11 @@ export interface Pilot {
   detourLooks: number;
   /** Index of the scene box it hides behind, or -1. */
   cover: number;
+  /** Seconds it has wanted to shoot from its cover without a sight of its target, and seconds left without cover. */
+  blind: number;
+  open: number;
+  /** Seconds it has been pushing against something. */
+  stuck: number;
   /** Lost its nerve, and stays away until it's back. */
   retreating: boolean;
   /** Since a foe last hit it, and since it last landed a hit that counted. */
@@ -81,6 +87,9 @@ export const createPilot = (rng: Rng): Pilot => ({
   detourSide: 1,
   detourLooks: 0,
   cover: -1,
+  blind: 0,
+  open: 0,
+  stuck: 0,
   retreating: false,
   sinceHurt: Infinity,
   sinceLanded: Infinity,
@@ -91,6 +100,9 @@ export const createPilot = (rng: Rng): Pilot => ({
   repairing: false,
   returning: false,
 });
+
+/** About 1, for the times between second thoughts. */
+export const jittered = (p: Pilot): number => p.senses.rng.range(1 - GUN_HABITS.rethinkJitter, 1 + GUN_HABITS.rethinkJitter);
 
 /** Lets go of everything. The throttle stays where it was, as it does for a player. */
 export const release = (c: MechCommands): void => {

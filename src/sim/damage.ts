@@ -154,7 +154,9 @@ const destroy = (w: World, m: MechState, shooter: number, weapon: GunId | null):
   m.target = -1;
   for (let i = 0; i < m.weapons.length; i++) {
     const lost = m.weapons[i];
-    if (lost) lost.beam = lost.lock = 0;
+    if (!lost) continue;
+    lost.beam = lost.lock = 0;
+    lost.locked = false;
   }
   report(w, 'mechDestroyed', m, null, shooter, weapon, m.pose.position, 0);
 };

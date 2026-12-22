@@ -21,6 +21,14 @@ export const STEERING = {
   slowWithin: 14,
   slowest: 0.25,
   arrive: 2.5,
+  /** Goes round other mechs from this far, plus the size of both. */
+  mechAhead: 22,
+  /** With the throttle open and no way on for this long, it tries the other way round, this far off its heading. */
+  stuckSeconds: 1,
+  stuckSpeed: 0.5,
+  stuckTurnDeg: 100,
+  /** Keeps to that for this many looks. */
+  stuckLooks: 4,
   /** Backs up to a spot that is nearer than this and more than this far behind it. */
   backUpWithin: 45,
   backUpDeg: 115,
@@ -38,6 +46,11 @@ export const GUN_HABITS = {
   flareSeconds: 40,
   /** A mech that has just come in holds its fire for up to this long. */
   settleSeconds: 10,
+  settleShare: 0.5,
+  /** And its flares for at least this share of `flareSeconds`. */
+  firstFlareShare: 0.25,
+  /** Whatever a pilot rethinks every so often comes up to this share earlier or later. */
+  rethinkJitter: 1 / 3,
   /** Each look comes up to this share earlier or later than the reaction time, at random. */
   reactionJitter: 0.25,
 } as const;
@@ -74,6 +87,10 @@ export const RETREAT = {
 export const COVER = {
   /** Left between a mech and the wall it hides behind. */
   gap: 2,
+  /** Gives a box up when it has wanted to shoot from there for this long and never saw its target. */
+  blindSeconds: 4,
+  /** Then it comes closer in the open, and looks for cover again after this. */
+  openSeconds: 12,
   /** How far past the corner it steps to shoot. */
   peekGap: 3,
   /** The top of the box has to be this far above the middle of the hull. */
@@ -92,6 +109,8 @@ export const RUNNER = {
   openFire: 250,
   radius: 125,
   width: 35,
+  /** Runs until it's within this many widths of its circle. */
+  farWidths: 2,
   rushRadius: 80,
   cautiousRadius: 140,
   pace: 0.8,

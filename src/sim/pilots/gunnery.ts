@@ -123,7 +123,7 @@ export const shoot = (m: MechState, c: MechCommands, s: Senses, order: Readonly<
     aimFor(m, s, weapon, own);
     if (own.range > Math.min(spec.range, order.openFire)) continue;
     // Flares need a lock instead of an exact aim.
-    if (spec.kind === 'homing' ? order.noFlares || weapon.lock < 1 : !linedUp(m, own, order.aimToleranceDeg)) continue;
+    if (spec.kind === 'homing' ? order.noFlares || !weapon.locked : !linedUp(m, own, order.aimToleranceDeg)) continue;
     // Never into a shutdown on purpose.
     if (heat + spec.heat >= HEAT.max) continue;
     heat += spec.heat;

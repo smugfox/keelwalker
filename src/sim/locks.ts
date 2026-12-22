@@ -40,18 +40,23 @@ export const updateLocks = (w: World, m: MechState): void => {
     if (!weapon) continue;
     const spec = WEAPONS[weapon.id];
     if (spec.kind !== 'homing') continue;
-    if (changed || !weaponWorks(m, weapon)) weapon.lock = 0;
+    if (changed || !weaponWorks(m, weapon)) {
+      weapon.lock = 0;
+      weapon.locked = false;
+    }
     if (!weaponWorks(m, weapon)) continue;
     if (Number.isNaN(range)) range = lockRange(w, m);
     if (range > spec.range) {
       weapon.lock = Math.max(0, weapon.lock - STEP_SECONDS / LOCK.fadeSeconds);
+      if (weapon.lock === 0) weapon.locked = false;
       continue;
     }
     if (weapon.lock >= 1) continue;
     // Snapped, or rounding could cost an extra step.
     const next = weapon.lock + STEP_SECONDS / spec.lockTime;
     weapon.lock = next > 1 - 1e-9 ? 1 : next;
-    if (weapon.lock < 1) continue;
+    if (weapon.lock < 1 || weapon.locked) continue;
+    weapon.locked = true;
     const e = w.events.push('lock', w.state.tick, m.id);
     e.other = m.target;
     e.weapon = weapon.id;

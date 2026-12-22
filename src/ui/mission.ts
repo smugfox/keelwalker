@@ -1,5 +1,7 @@
 /** What the HUD says about the mission, the target and the lock. No browser needed. */
 import { DRONES } from '../data/drones';
+import { ALARM_SECONDS } from '../data/effects';
+import { STEP_SECONDS } from '../data/sim';
 import { WEAPONS } from '../data/weapons';
 import { DRONE_ID, type MechState, type ReadonlyDeep, type SimView } from '../types';
 
@@ -66,8 +68,6 @@ export const notice = (state: SimView, waves: number, hint: string): string => {
   return hint;
 };
 
-/** How long after the last hit the pumphouse still counts as under attack, in sim steps. */
-const ALARM_TICKS = 4 * 60;
 
 /** Watches the pumphouse's health. Timed in sim steps, so a pause holds it. */
 export class Alarm {
@@ -84,7 +84,7 @@ export class Alarm {
     }
     this.tick = state.tick;
     if (objectiveMaxHealth <= 0) return false;
-    if (objectiveHealth < this.health && Number.isFinite(this.health)) this.until = state.tick + ALARM_TICKS;
+    if (objectiveHealth < this.health && Number.isFinite(this.health)) this.until = state.tick + ALARM_SECONDS / STEP_SECONDS;
     this.health = objectiveHealth;
     return state.tick < this.until && objectiveHealth > 0 && phase !== 'won' && phase !== 'lost';
   }
@@ -96,7 +96,7 @@ export const lockProgress = (mech: ReadonlyDeep<MechState>): number => {
   for (const w of mech.weapons) {
     if (WEAPONS[w.id].kind !== 'homing') continue;
     const lost = mech.parts[w.mount === 'shoulder' ? 'hull' : w.mount].frame <= 0;
-    if (!lost && w.ammo !== 0) best = Math.max(best, mech.target < 0 ? 0 : w.lock);
+    if (!lost && w.ammo !== 0) best = Math.max(best, mech.target < 0 ? 0 : w.locked ? 1 : w.lock);
   }
   return best;
 };
@@ -109,13 +109,10 @@ const title = (text: string): string => text.charAt(0).toUpperCase() + text.slic
 /** Whether the mission is over, when nothing is left to warn about. */
 const over = (state: SimView): boolean => state.mission.phase === 'won' || state.mission.phase === 'lost';
 
-/** Whether an enemy holds a lock on the player. */
-export const locked = (state: SimView): boolean => {
+/** Whether flares are on their way to the player. A lock alone says little: hunters hold one most of the time. */
+export const underFlares = (state: SimView): boolean => {
   if (over(state) || !state.mechs[0]?.alive) return false;
-  for (const mech of state.mechs) {
-    if (!mech.alive || mech.team === 'player' || mech.target !== 0) continue;
-    for (const w of mech.weapons) if (WEAPONS[w.id].kind === 'homing' && w.lock >= 1 && w.ammo !== 0) return true;
-  }
+  for (const p of state.projectiles) if (p.active && p.target === 0) return true;
   return false;
 };
 

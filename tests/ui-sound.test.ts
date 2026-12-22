@@ -103,19 +103,24 @@ describe('GameAudio with events', () => {
     expect(started.length).toBeGreaterThan(before);
   });
 
-  it('warns of an enemy lock on the player, and leaves other locks to the tone', () => {
-    const { audio, state, started } = setup();
+  it('warns of flares let go at the player, and not of locks or flares meant for others', () => {
+    const { audio, fixture, state, started } = setup();
     const events = new EventQueue();
-    events.push('lock', 1, 0).other = DRONE_ID;
-    events.push('lock', 0, 1).other = 1;
-    // The running loops have already started.
-    const before = started.length;
-    audio.handle(events, state);
-    expect(started).toHaveLength(before);
-    events.clear();
-    events.push('lock', 2, 1).other = 0;
-    audio.handle(events, state);
-    expect(started).toHaveLength(before + SOUNDS.threat.layers.length);
+    const [, hunter] = fixture.mechs;
+    if (!hunter) throw new Error('no hunter');
+    const sounds = (kind: 'lock' | 'fire', target: number): number => {
+      Object.assign(hunter, { target });
+      events.clear();
+      const e = events.push(kind, 1, 1);
+      e.other = target;
+      e.weapon = 'flareRack';
+      const before = started.length;
+      audio.handle(events, state);
+      return started.length - before;
+    };
+    expect(sounds('lock', 0)).toBe(0);
+    const launch = sounds('fire', 0);
+    expect(launch).toBe(GUN_SOUNDS.flareRack.layers.length + SOUNDS.threat.layers.length);
   });
 
   it('has a shot for every gun, and a hit', () => {

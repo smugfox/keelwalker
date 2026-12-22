@@ -7,15 +7,13 @@ import {
   Quaternion, Vector3,
 } from 'three';
 import { DRONES } from '../../data/drones';
+import { SLED_BOB } from '../../data/effects';
 import type { ReadonlyDeep, DroneState, SimView } from '../../types';
 import { BARREL_HEIGHT, type DroneShapes, droneShapes } from './droneShapes';
 
 /** Most of one kind that can be drawn. The mission has nine drones in all. */
 const CAPACITY = 32;
 const UP = new Vector3(0, 1, 0);
-/** A sled rides up and down this much, meters, this many radians a second. */
-const BOB = 0.14;
-const BOB_RATE = 2.6;
 
 const lerpAngle = (a: number, b: number, t: number): number => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 
@@ -117,7 +115,7 @@ export class Drones {
 
   private sled(drone: ReadonlyDeep<DroneState>, alpha: number, n: number): void {
     this.place(drone, alpha);
-    this.at.y += Math.sin(this.seconds * BOB_RATE + drone.id * 1.7) * BOB;
+    this.at.y += Math.sin(this.seconds * SLED_BOB.rate + drone.id * 1.7) * SLED_BOB.height;
     // Nose down as it gathers way.
     const lean = -0.12 * Math.max(-1, Math.min(1, drone.speed / DRONES.skimmer.speed));
     this.turn.setFromEuler(this.euler.set(lean, lerpAngle(drone.prevYaw, drone.yaw, alpha), 0));

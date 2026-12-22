@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DRONE_ID, type SimState } from '../src/types';
-import { Alarm, brief, enemiesLeft, lockText, locked, notice, targetInfo } from '../src/ui/mission';
+import { Alarm, brief, enemiesLeft, lockText, underFlares, notice, targetInfo } from '../src/ui/mission';
 
 const mech = (team: 'player' | 'enemy', alive = true) => ({
   team, alive, target: -1, pilot: 'commands', weapons: [], parts: {},
@@ -81,13 +81,18 @@ describe('target and lock', () => {
     expect(targetInfo(s)).toBeNull();
   });
 
-  it('tells of an enemy lock on the player until the mission is over', () => {
+  it('warns of flares on their way to the player until the mission is over', () => {
     const s = state();
-    const hunter = { ...mech('enemy'), target: 0, weapons: [{ id: 'flareRack', lock: 1, ammo: 5 }] };
-    s.mechs.push(hunter as never);
-    expect(locked(s)).toBe(true);
+    const flare = { active: true, weapon: 'flareRack', owner: 1, target: 1 };
+    s.projectiles.push(flare as never);
+    expect(underFlares(s)).toBe(false);
+    flare.target = 0;
+    expect(underFlares(s)).toBe(true);
+    flare.active = false;
+    expect(underFlares(s)).toBe(false);
+    flare.active = true;
     s.mission.phase = 'lost';
-    expect(locked(s)).toBe(false);
+    expect(underFlares(s)).toBe(false);
   });
 
   it('says the lock in words, not only in color', () => {

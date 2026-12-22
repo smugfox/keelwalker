@@ -65,7 +65,12 @@ export const flyEnemy = (w: World, m: MechState, p: Pilot, kind: EnemyKind): Mec
   if (stance === 'retreat') {
     retreat(w, m, p, spec, looked, course);
     setMode(w, m, p, 'retreat');
-  } else setMode(w, m, p, role.walk(w, m, p, stance, spec, looked, course));
+  } else {
+    const mode = role.walk(w, m, p, stance, spec, looked, course);
+    // Out in the open, it leaves the box to others.
+    if (mode !== 'cover' && mode !== 'peek') p.cover = -1;
+    setMode(w, m, p, mode);
+  }
   // Walls are looked for from the hips, or a low one would go unseen.
   eye.x = m.pose.position.x;
   eye.y = m.pose.position.y + LAYOUTS[m.chassis].hipHeight;

@@ -86,7 +86,7 @@ const pull = (w: World, m: MechState, weapon: WeaponState, spec: WeaponSpec, sal
       addHeat(w, m, spec.heat);
       salvo.left = rounds;
       salvo.timer = 0;
-      salvo.target = weapon.lock >= 1 ? m.target : -1;
+      salvo.target = weapon.locked ? m.target : -1;
       break;
     case 'arc': {
       addHeat(w, m, spec.heat);

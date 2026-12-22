@@ -380,8 +380,10 @@ export interface WeaponState {
   beam: number;
   /** Where the beam currently ends. Only meaningful while `beam` > 0. */
   beamEnd: Vec3;
-  /** 0 to 1 progress toward a lock on the mech's target. */
+  /** 0 to 1 progress toward a lock on the mech's target. Fades while the target can't be seen. */
   lock: number;
+  /** The lock was completed, and holds until `lock` has faded to 0. */
+  locked: boolean;
 }
 
 /** What rendering interpolates between two steps. */

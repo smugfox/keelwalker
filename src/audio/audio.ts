@@ -40,7 +40,7 @@ const lockOf = (mech: ReadonlyDeep<MechState>): number => {
   let best = 0;
   for (let i = 0; i < mech.weapons.length; i++) {
     const w = mech.weapons[i];
-    if (w && WEAPONS[w.id].kind === 'homing' && w.ammo !== 0) best = Math.max(best, w.lock);
+    if (w && WEAPONS[w.id].kind === 'homing' && w.ammo !== 0) best = Math.max(best, w.locked ? 1 : w.lock);
   }
   return best;
 };
@@ -322,6 +322,8 @@ export class GameAudio {
       }
       case 'fire':
         if (e.weapon !== null) this.once(`fire${e.mech}${e.weapon}`, GUN_SOUNDS[e.weapon], mine ? HERE : heard(Math.max(near, 0.04)));
+        // Enemies let their flares go only with a lock.
+        if (e.weapon === 'flareRack' && !mine && own.alive && state.mechs[e.mech]?.target === 0 && state.mission.phase !== 'won' && state.mission.phase !== 'lost') this.once('threat', SOUNDS.threat);
         break;
       case 'impact': {
         // What was hit decides the sound: e.mech is the unit struck, -1 the world.
@@ -395,8 +397,7 @@ export class GameAudio {
         }
         break;
       case 'lock':
-        // The player's own lock is followed from the state, in `update`. An enemy's is a warning.
-        if (!mine && e.other === 0 && state.mission.phase !== 'won' && state.mission.phase !== 'lost') this.once('threat', SOUNDS.threat);
+        // The player's own lock is followed from the state, in `update`. An enemy's says nothing until it fires.
         break;
       // Repairs are followed from the state, in `update`.
       default:

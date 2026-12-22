@@ -246,7 +246,7 @@ export class View {
   }
 
   /** Where the player's target is on screen, for the lock marker. */
-  private markTarget(state: SimView): void {
+  private markTarget(state: SimView, alpha: number): void {
     const out = this.marks.target;
     const id = state.mechs[0]?.target ?? -1;
     let x = 0;
@@ -257,9 +257,10 @@ export class View {
       const drone = state.drones[id - DRONE_ID];
       if (drone?.alive) {
         const spec = DRONES[drone.kind];
-        x = drone.position.x;
-        y = drone.position.y + spec.box.center.y;
-        z = drone.position.z;
+        const { position: at, prevPosition: was } = drone;
+        x = was.x + (at.x - was.x) * alpha;
+        y = was.y + (at.y - was.y) * alpha + spec.box.center.y;
+        z = was.z + (at.z - was.z) * alpha;
         tall = spec.box.half.y * 2.4;
       }
     } else {
@@ -292,7 +293,7 @@ export class View {
       dot.visible = ring.visible = this.marks.target.visible = false;
       return;
     }
-    this.markTarget(state);
+    this.markTarget(state, alpha);
     const to = mech.aimPoint;
     this.aim.set(
       prevAim.x + (to.x - prevAim.x) * alpha,

@@ -10,7 +10,7 @@ import { isAlive, nextFoe, unitCenter } from '../units';
 import { weaponWorks } from '../weapons';
 import type { World } from '../world';
 import { type FireOrder, shoot, staysHot } from './gunnery';
-import { type Pilot, type PilotMode, release, setMode } from './pilot';
+import { type Pilot, type PilotMode, jittered, release, setMode } from './pilot';
 import { look, watch } from './senses';
 import { orbit } from './steering';
 import { type Course, follow, goAlong, goTo, standFacing } from './tactics';
@@ -130,7 +130,7 @@ const walk = (w: World, m: MechState, p: Pilot, hasTarget: boolean): PilotMode =
   }
   p.turnTime -= STEP_SECONDS;
   if (p.turnTime <= 0) {
-    p.turnTime = TUNING.turnSeconds * p.senses.rng.range(2 / 3, 4 / 3);
+    p.turnTime = TUNING.turnSeconds * jittered(p);
     p.side = p.side === 1 ? -1 : 1;
   }
   goAlong(course, orbit(headingTo(position, seenAt), away, TUNING.radius, TUNING.width, p.side), TUNING.pace);

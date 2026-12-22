@@ -85,8 +85,8 @@ const startWave = (w: World, spec: MissionSpec): void => {
     const pilot = w.pilots[id];
     if (pilot) {
       // At odds, so that a wave doesn't open with all of its guns at once.
-      pilot.rhythm.rest = w.rng.range(GUN_HABITS.settleSeconds / 2, GUN_HABITS.settleSeconds);
-      pilot.flareTime = w.rng.range(GUN_HABITS.flareSeconds / 4, GUN_HABITS.flareSeconds);
+      pilot.rhythm.rest = w.rng.range(GUN_HABITS.settleSeconds * GUN_HABITS.settleShare, GUN_HABITS.settleSeconds);
+      pilot.flareTime = w.rng.range(GUN_HABITS.flareSeconds * GUN_HABITS.firstFlareShare, GUN_HABITS.flareSeconds);
     }
     greet(w, id);
   }

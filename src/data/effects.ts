@@ -33,6 +33,12 @@ export const EFFECT_TIMES = {
   emberSeconds: 9,
 } as const;
 
+/** How long after the last hit the pumphouse still counts as under attack. */
+export const ALARM_SECONDS = 4;
+
+/** A hover sled rides up and down this much, meters, this many radians a second. */
+export const SLED_BOB = { height: 0.14, rate: 2.6 } as const;
+
 export const EFFECT_LIMITS = {
   /** A mech smokes once its hull plating is down to this share. */
   badlyHurt: 0.35,
