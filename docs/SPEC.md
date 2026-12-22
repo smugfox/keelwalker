@@ -1,0 +1,128 @@
+# Spec
+
+All numbers are starting points for tuning.
+
+## Pitch
+
+You pilot a keelwalker: a walking machine built from salvaged ship hulls, crossing a sea that dried up. Fights are slow and deliberate. You win by managing heat, picking which limb to shoot, and turning your torso so the right armor takes the hit.
+
+## Pillars
+
+1. **Weight.** Every step, turn and stop has mass.
+2. **Heat is the real enemy.** Firing everything is always possible and usually a mistake.
+3. **Damage tells a story.** You can see and feel which part is failing.
+
+## Prototype scope
+
+In: one map, three player chassis, six weapons, three enemy types, one three-wave mission, a mech lab, HUD, sound, keyboard and mouse.
+
+Out for now: multiplayer, campaign, saves beyond loadout, squadmates. Gamepad and touch come in phase 5 if there's time.
+
+## Scale
+
+1 unit is 1 meter. Mechs stand 8 to 13 m tall. The play area is about 800 m across, bounded by terrain, not invisible walls.
+
+## Movement
+
+- Throttle is persistent. W and S raise and lower it, X stops.
+- A and D turn the legs. The mouse turns the torso, up to 110 degrees either side of the legs.
+- The view follows the torso. C recenters the legs under it.
+- Legs, torso and aim have separate speed limits. Heavier chassis are slower at all three.
+- Slopes over 35 degrees slow you, over 50 degrees stop you.
+- The walk cycle is procedural, with two-bone IK feet planted on the terrain. The body is a kinematic capsule. Don't simulate the legs with physics.
+- Footfalls are sim events, so sound, dust and camera shake line up.
+
+## Chassis
+
+| | Skiff | Trawler | Icebreaker |
+|---|---|---|---|
+| Role | Scout | All-rounder | Brawler |
+| Mass (t) | 30 | 55 | 85 |
+| Top speed (m/s) | 24 | 17 | 11 |
+| Leg turn (deg/s) | 75 | 52 | 34 |
+| Torso twist (deg/s) | 130 | 95 | 65 |
+| Payload (t) | 14 | 22 | 31 |
+| Hull plating / frame | 52 / 40 | 84 / 62 | 130 / 98 |
+| Arm plating / frame | 28 / 20 | 45 / 33 | 70 / 52 |
+| Leg plating / frame | 40 / 28 | 62 / 46 | 100 / 72 |
+
+Payload left over after weapons becomes extra plating: 2.5% per ton.
+
+## Damage
+
+Five parts: hull, left arm, right arm, left leg, right leg. Each has plating over a frame.
+
+- Damage hits plating first, then frame.
+- Arm frame at zero: the arm and its weapon are gone. Half of any further damage there passes to the hull.
+- One leg gone: top speed drops to 40% and the mech limps. Both gone: destroyed.
+- Hull frame at zero: destroyed.
+- Hull hits from behind do 1.5 times damage.
+
+## Heat
+
+- Range 0 to 100. Base cooling is 7 per second.
+- Over 70: warning, cooling drops by 15%.
+- At 100: shutdown until heat falls under 50. The pilot can override for 4 seconds, taking 6 hull frame damage per second.
+- Coolant flush: 3 charges, each removes 45 heat over 1.5 seconds.
+- Standing in a brine pool doubles cooling, so cover and cooling compete.
+
+## Weapons
+
+Three mounts: left arm, right arm, shoulder. Each is its own fire group by default, and groups can be reassigned.
+
+| Weapon | Mount | Tons | Damage | Heat | Cycle (s) | Range (m) | Ammo | Behavior |
+|---|---|---|---|---|---|---|---|---|
+| Arc cutter | Arm | 5 | 26 over 0.7 s | 17 | 3.3 | 300 | none | Beam. Must be held on target |
+| Needle array | Arm | 3 | 12 | 7 | 1.1 | 180 | none | Fast short pulse |
+| Rivet gun | Arm | 6 | 1.5 per round | 0.8 | 0.12 | 220 | 400 | Steady stream, slight spread |
+| Deck gun | Arm | 10 | 34 | 8 | 3.4 | 420 | 24 | Heavy slug. Lead your target |
+| Flare rack | Shoulder | 7 | 8 x 5 | 12 | 4.5 | 350 | 96 | Homes after a 1.2 s lock |
+| Depth mortar | Shoulder | 8 | 30, 12 m splash | 10 | 4.0 | 380 | 20 | Arcs over cover |
+
+Shots come from the weapon's muzzle and travel to the point under the crosshair.
+
+## Enemies
+
+| Type | Behavior |
+|---|---|
+| Runner | Skiff frame. Circles, goes for your back |
+| Hunter | Trawler frame. Holds mid range, uses cover |
+| Breaker | Icebreaker frame. Walks at the objective, turns on you when hit |
+
+Enemies follow the same heat, ammo and damage rules as the player. Difficulty changes their aim error and reaction time, not their health.
+
+## Mission: Pumphouse
+
+Defend a pumping station through three waves.
+
+1. Two runners
+2. Two hunters and a runner
+3. One breaker and two runners
+
+The pumphouse has 400 health. Its pad slowly repairs plating and reloads ammo, but not frames or lost arms. Win by clearing wave three. Lose if you or the pumphouse go down. Between waves there are 15 seconds to repair.
+
+## HUD
+
+Must show: throttle and speed, torso angle against leg direction, heat, coolant charges, weapon status and ammo, part damage for you and your target, radar, target range and lock, objective and pumphouse health.
+
+Test: a new player can tell which way their legs point without thinking about it.
+
+Never rely on color alone. HUD text is at least 13 px.
+
+## Mech lab
+
+Pick a chassis, fit three mounts, assign fire groups, choose paint. Show how payload trades against plating, and how long the loadout can fire before it overheats. Invalid loadouts explain why.
+
+## Performance budget
+
+Measured at 1080p with six mechs fighting.
+
+- 60 fps on a 2020 M1 laptop. 45 fps on a GTX 1060 class desktop.
+- Sim step under 3 ms. Under 200 draw calls. Under 400k triangles.
+- First load under 10 MB. Memory under 500 MB and flat after ten minutes.
+
+A headless test machine may have no GPU, so its frame rate means nothing. There, check draw calls, triangles, sim time and memory. Frame rate is checked by the human on real hardware with the F3 overlay.
+
+## Autopilot
+
+`?autopilot=1` plays the mission with simple rules. `?seed=N` fixes the random seed. The sim can also run a mission headless, with no rendering, as fast as it can. Used for smoke tests and balance runs.
