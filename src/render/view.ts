@@ -13,8 +13,12 @@ import { CameraRig } from './camera';
 import { Effects } from './effects';
 import { GreyMech } from './mechs/greyMech';
 import { falloff } from './shake';
+import { createLook } from './world/look';
+import type { Look } from './world/stage';
 
 const SKY = 0xd9d4c7;
+/** From the player to the sun. */
+const SUN = { x: 60, y: 110, z: 45 };
 
 /** A point on screen in CSS pixels. Not visible when behind the camera. */
 export interface ScreenPoint {
@@ -50,6 +54,8 @@ export class View {
   private readonly wanted = { x: 0, y: 0, z: 0 };
   /** Materials of the player's torso, hidden from the cockpit but still casting a shadow. */
   private shell: MeshLambertMaterial[] = [];
+  /** An art direction chosen with `?look=`. Without one this is the grey box. */
+  private readonly look: Look | null;
 
   constructor(canvas: HTMLCanvasElement, private readonly config: SimConfig, private readonly feel: Readonly<FeelSpec>) {
     const sceneSpec = config.scene;
@@ -58,9 +64,12 @@ export class View {
     this.renderer.info.autoReset = false;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
-    this.scene.background = new Color(SKY);
-    this.scene.fog = new Fog(SKY, 200, 700);
-    this.scene.add(new HemisphereLight(0xf4f1ea, 0x8a7f70, 1.6));
+    this.look = createLook({ scene: this.scene, renderer: this.renderer, sun: this.sun, config });
+    if (!this.look) {
+      this.scene.background = new Color(SKY);
+      this.scene.fog = new Fog(SKY, 200, 700);
+      this.scene.add(new HemisphereLight(0xf4f1ea, 0x8a7f70, 1.6));
+    }
 
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
@@ -71,6 +80,15 @@ export class View {
     cam.far = 300;
     this.scene.add(this.sun, this.sun.target);
 
+    if (!this.look) this.greyBox(sceneSpec);
+
+    this.rig = new CameraRig(this.camera, sceneSpec, feel);
+    this.scene.add(this.effects.group);
+    this.resetMechs();
+  }
+
+  /** The phase 1 ground and boxes. */
+  private greyBox(sceneSpec: SimConfig['scene']): void {
     const { size, cells, heights } = sceneSpec.terrain;
     const surface = new PlaneGeometry(size, size, cells, cells);
     surface.rotateX(-Math.PI / 2);
@@ -92,10 +110,6 @@ export class View {
       mesh.rotation.y = b.yaw;
       this.scene.add(mesh);
     }
-
-    this.rig = new CameraRig(this.camera, sceneSpec, feel);
-    this.scene.add(this.effects.group);
-    this.resetMechs();
   }
 
   get cameraMode(): 'chase' | 'cockpit' {
@@ -111,16 +125,16 @@ export class View {
     for (const mech of this.mechs) mech.dispose();
     const { config, feel } = this;
     const heightAt = (x: number, z: number): number => terrainHeight(config.scene.terrain, x, z);
-    this.mechs = config.units.map((unit) => {
+    this.mechs = config.units.map((unit, index) => {
       const id = unit.loadout.chassis;
       const color = unit.team === 'player' ? 0x6f9a92 : 0xa8705c;
-      const mech = new GreyMech(config.chassis[id], LAYOUTS[id], feel, heightAt, color);
+      const mech = new GreyMech(config.chassis[id], LAYOUTS[id], feel, heightAt, color, this.look?.design(unit, index));
       this.scene.add(mech.group);
       return mech;
     });
     this.shell = [];
     this.mechs[0]?.torso.traverse((o) => {
-      if (o instanceof Mesh) this.shell.push(o.material as MeshLambertMaterial);
+      if (o instanceof Mesh && !o.userData['cockpit']) this.shell.push(o.material as MeshLambertMaterial);
     });
     this.rig.reset();
     this.effects.reset();
@@ -167,8 +181,10 @@ export class View {
       if (material) material.colorWrite = material.depthWrite = open;
     }
     this.effects.update(state, this.mechs, alpha, dt);
-    this.sun.position.set(x + 60, y + 110, z + 45);
+    const sun = this.look?.sun ?? SUN;
+    this.sun.position.set(x + sun.x, y + sun.y, z + sun.z);
     this.sun.target.position.set(x, y, z);
+    this.look?.frame(this.camera, this.mechs, !open);
 
     this.renderer.info.reset();
     this.renderer.render(this.scene, this.camera);

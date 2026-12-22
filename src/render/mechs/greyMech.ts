@@ -17,13 +17,29 @@ const box = (x: number, y: number, z: number, material: MeshLambertMaterial): Me
   return mesh;
 };
 
-interface LegMeshes {
-  thigh: Mesh;
-  shin: Mesh;
+export interface LegMeshes {
+  /** Origin halfway along the bone, Y up the bone, -Z forward. */
+  thigh: Object3D;
+  shin: Object3D;
+  /** Origin at the middle of the sole. Its rotation order must be YXZ. */
   foot: Object3D;
 }
 
-/** Phase 1 mech: plain boxes on the real skeleton and the real hitbox sizes. */
+/** A drawn mech that replaces the grey boxes on the same skeleton. Used by the art directions. */
+export interface MechDesign {
+  /** Origin between the hips. */
+  pelvis: Object3D;
+  /** Origin at the torso pivot. */
+  torso: Object3D;
+  /** Left and right. Already placed at the middle of the arm's box, which is where they pitch. */
+  arms: readonly [Object3D, Object3D];
+  legs: readonly [LegMeshes, LegMeshes];
+  /** `wear` runs from 0, whole, to 1, wrecked. `flash` is 1 on a hit and fades. */
+  shade(part: PartId, wear: number, flash: number): void;
+  dispose(): void;
+}
+
+/** Phase 1 mech: plain boxes on the real skeleton and the real hitbox sizes, or a design on the same rig. */
 export class GreyMech {
   readonly group = new Group();
   /** Turns with the aim. Its origin is the torso pivot. The cockpit camera can hang from it. */
@@ -34,8 +50,8 @@ export class GreyMech {
 
   private readonly input: WalkInput;
   private readonly legs: readonly [LegMeshes, LegMeshes];
-  private readonly pelvis: Mesh;
-  private readonly arms: readonly [Mesh, Mesh];
+  private readonly pelvis: Object3D;
+  private readonly arms: readonly [Object3D, Object3D];
   private readonly materials: Record<PartId, MeshLambertMaterial>;
   private readonly base: Color;
   private readonly flash: Record<PartId, number> = { hull: 0, leftArm: 0, rightArm: 0, leftLeg: 0, rightLeg: 0 };
@@ -48,6 +64,7 @@ export class GreyMech {
     feel: Readonly<FeelSpec>,
     private readonly heightAt: HeightAt,
     color: number,
+    private readonly design?: MechDesign,
   ) {
     this.walk = new Walk(layout, feel, heightAt);
     this.input = { x: 0, y: 0, z: 0, legYaw: 0, steps: 0, speed: 0, topSpeed: spec.topSpeed, lostLeg: -1 };
@@ -56,6 +73,17 @@ export class GreyMech {
     this.materials = {
       hull: material(), leftArm: material(), rightArm: material(), leftLeg: material(), rightLeg: material(),
     };
+    this.torso.rotation.order = 'YXZ';
+    if (design) {
+      this.legs = design.legs;
+      for (const leg of design.legs) this.group.add(leg.thigh, leg.shin, leg.foot);
+      this.pelvis = design.pelvis;
+      this.arms = design.arms;
+      this.torso.add(design.torso, ...design.arms);
+      this.pelvis.rotation.order = 'YXZ';
+      this.group.add(this.pelvis, this.torso);
+      return;
+    }
     const dark = new MeshLambertMaterial({ color: 0x4a4845 });
     const s = layout.hipHeight / 5.3;
 
@@ -73,7 +101,6 @@ export class GreyMech {
     const waist = box(hull.half.x * 0.9, 1.4 * s, 1.5 * s, dark);
     waist.position.y = hull.center.y - hull.half.y - 0.4 * s;
     this.torso.add(hullMesh, brow, waist, ...this.arms);
-    this.torso.rotation.order = 'YXZ';
     this.pelvis.rotation.order = 'YXZ';
     this.group.add(this.pelvis, this.torso);
   }
@@ -137,6 +164,11 @@ export class GreyMech {
   }
 
   dispose(): void {
+    if (this.design) {
+      this.design.dispose();
+      this.group.removeFromParent();
+      return;
+    }
     this.group.traverse((o) => {
       if (!(o instanceof Mesh)) return;
       (o.geometry as BoxGeometry).dispose();
@@ -178,7 +210,8 @@ export class GreyMech {
       this.health[part] = total;
       this.flash[part] = Math.max(0, this.flash[part] - dt * 6);
       const wear = mech.alive ? 0.25 * (1 - p.plating / p.maxPlating) + 0.6 * (1 - p.frame / p.maxFrame) : 0.9;
-      this.materials[part].color.copy(this.base).lerp(WRECKED, wear).lerp(FLASH, this.flash[part] * 0.6);
+      if (this.design) this.design.shade(part, wear, this.flash[part]);
+      else this.materials[part].color.copy(this.base).lerp(WRECKED, wear).lerp(FLASH, this.flash[part] * 0.6);
     }
   }
 
@@ -195,7 +228,7 @@ export class GreyMech {
     meshes.foot.rotation.set(leg.footPitch, leg.footYaw, 0);
   }
 
-  private placeBone(mesh: Mesh, from: Readonly<Vec3>, to: Readonly<Vec3>): void {
+  private placeBone(mesh: Object3D, from: Readonly<Vec3>, to: Readonly<Vec3>): void {
     const { shown, bone, right, front } = this;
     mesh.position.set(
       (from.x + to.x) / 2 - shown.x, (from.y + to.y) / 2 - shown.y, (from.z + to.z) / 2 - shown.z,
