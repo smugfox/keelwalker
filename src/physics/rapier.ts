@@ -19,6 +19,11 @@ const SKIN = 0.05;
 const CLEARANCE = 0.001;
 /** A mover follows ground that drops away by up to this much in one step. */
 const SNAP = 0.5;
+/**
+ * Rays can slip between two terrain triangles, exactly on a grid corner. The ground ray then tries again
+ * this far to the side.
+ */
+const NUDGE = 0.01;
 /** First the straight path, then sliding along up to two surfaces. */
 const MAX_SWEEPS = 3;
 const NO_ROTATION = { x: 0, y: 0, z: 0, w: 1 };
@@ -42,6 +47,9 @@ interface HitboxInfo {
   half: Vec3;
 }
 type Hitboxes = { [P in PartId]?: HitboxInfo | undefined };
+
+/** Rapier's rays miss terrain when a coordinate is almost zero but not quite, like sin(PI). */
+const snap = (v: number): number => (Math.abs(v) < 1e-9 ? 0 : v);
 
 const setYaw = (q: { x: number; y: number; z: number; w: number }, yaw: number): void => {
   q.y = Math.sin(yaw / 2);
@@ -135,11 +143,8 @@ class RapierPhysics implements PhysicsPort {
       if (x * dx + z * dz <= 0) break;
     }
 
-    this.downRay.origin.x = feet.x;
-    this.downRay.origin.y = feet.y + m.halfHeight;
-    this.downRay.origin.z = feet.z;
     const reach = m.halfHeight + SNAP + Math.max(0, -dy);
-    const ground = this.world.castRayAndGetNormal(this.downRay, reach, true, undefined, GROUND_GROUPS);
+    const ground = this.findGround(m, 0, reach) ?? this.findGround(m, NUDGE, reach);
     const groundY = ground ? feet.y + m.halfHeight - ground.timeOfImpact : -Infinity;
     const wantedY = feet.y + dy;
     out.grounded = wantedY <= groundY + (dy <= 0 ? SNAP : 0);
@@ -207,8 +212,12 @@ class RapierPhysics implements PhysicsPort {
     ignoreOwner: number,
     out: RayHit,
   ): boolean {
-    this.ray.origin = origin;
-    this.ray.dir = direction;
+    this.ray.origin.x = snap(origin.x);
+    this.ray.origin.y = snap(origin.y);
+    this.ray.origin.z = snap(origin.z);
+    this.ray.dir.x = snap(direction.x);
+    this.ray.dir.y = snap(direction.y);
+    this.ray.dir.z = snap(direction.z);
     this.ignoreOwner = ignoreOwner;
     const hit = this.world.castRayAndGetNormal(
       this.ray, maxDistance, true, undefined, RAY_GROUPS, undefined, undefined, this.rayFilter,
@@ -235,6 +244,15 @@ class RapierPhysics implements PhysicsPort {
 
   dispose(): void {
     this.world.free();
+  }
+
+  /** The ground under the mover's middle, `aside` meters off center. */
+  private findGround(m: Mover, aside: number, reach: number): RAPIER.RayColliderIntersection | null {
+    this.downRay.origin.x = snap(m.feet.x + aside);
+    this.downRay.origin.y = m.feet.y + m.halfHeight;
+    // Not the same amount, which would run along the triangles' diagonal edges.
+    this.downRay.origin.z = snap(m.feet.z + aside / 3);
+    return this.world.castRayAndGetNormal(this.downRay, reach, true, undefined, GROUND_GROUPS);
   }
 
   private placeCollider(m: Mover): void {
