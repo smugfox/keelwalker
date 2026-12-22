@@ -73,7 +73,6 @@ export const TuningPanel = ({ game }: { game: Game }) => {
               value={value}
               onChange={(e) => change(i, e.currentTarget.valueAsNumber)}
             />
-            <small>{s.hint}</small>
           </label>
         );
       })}

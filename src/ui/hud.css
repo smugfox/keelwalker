@@ -1,0 +1,154 @@
+.hud {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: #fff;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+}
+/* Told apart by shape. The dark edge keeps both readable on pale ground and sky. */
+.dot,
+.ring {
+  position: absolute;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.dot {
+  width: 5px;
+  height: 5px;
+  background: #fff;
+  border: 2px solid #111;
+}
+.ring {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #fff;
+  box-shadow:
+    0 0 0 2px #111,
+    inset 0 0 0 2px #111;
+}
+.panel,
+.notice:not(:empty) {
+  background: rgb(30 28 24 / 85%);
+  padding: 8px 12px;
+}
+.panel h2 {
+  margin: 0 0 2px;
+  font-size: 14px;
+}
+.notice {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  font-size: 20px;
+}
+.corner {
+  position: absolute;
+  bottom: 12px;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.corner.left {
+  left: 12px;
+}
+.drive {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 270px;
+}
+.dial {
+  width: 104px;
+  height: 104px;
+  flex: none;
+}
+.dial-face {
+  fill: #191714;
+  stroke: #b8b0a0;
+  stroke-width: 2;
+}
+.dial-view {
+  fill: rgb(255 255 255 / 22%);
+  stroke: #fff;
+  stroke-width: 1;
+}
+.dial-foot {
+  fill: #e8c15a;
+  stroke: #000;
+  stroke-width: 1.5;
+}
+.dial-arrow {
+  fill: #e8c15a;
+  stroke: #000;
+  stroke-width: 1.5;
+}
+.systems {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  min-width: 280px;
+}
+.target {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  min-width: 200px;
+}
+.bar {
+  position: relative;
+  height: 8px;
+  margin: 2px 0 4px;
+  background: #5b564c;
+}
+.bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #fff;
+}
+.bar.heat {
+  height: 12px;
+}
+.bar.heat i {
+  background: #ffab40;
+}
+/* Where the warning starts. */
+.bar u {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: #fff;
+}
+.hud table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.hud th,
+.hud td {
+  padding: 1px 0 1px 8px;
+  text-align: right;
+  font-weight: normal;
+  white-space: nowrap;
+}
+.hud th:first-child,
+.hud td:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.hud thead th {
+  color: #d9d4c7;
+}
+.weapons th[scope='row'] {
+  text-align: left;
+}

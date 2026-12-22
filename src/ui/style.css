@@ -27,13 +27,24 @@ body {
   background: rgb(30 28 24 / 85%);
 }
 .debug {
-  top: 12px;
-  left: 12px;
+  top: 185px;
+  right: 12px;
   font: 13px/1.5 ui-monospace, Consolas, monospace;
 }
 .help {
-  bottom: 12px;
-  left: 12px;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 560px;
+  padding: 4px 10px;
+  text-align: center;
+  font-size: 13px;
+}
+/* Wraps between entries, never inside one. */
+.help span {
+  display: inline-block;
+  padding: 0 6px;
 }
 .paused,
 .failed {

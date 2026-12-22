@@ -1,0 +1,175 @@
+import { type PerspectiveCamera, Vector3 } from 'three';
+import { CAMERA } from '../data/controls';
+import type { FeelSpec } from '../data/feel';
+import { terrainHeight } from '../data/terrain';
+import type { ChassisLayout, ReadonlyDeep, SceneSpec, StaticBox, Vec3 } from '../types';
+import { Follow } from './follow';
+import type { GreyMech } from './mechs/greyMech';
+import { Shake } from './shake';
+
+export type CameraMode = 'chase' | 'cockpit';
+
+const DEG = Math.PI / 180;
+
+/** Where the chase camera wants to be, for a mech whose feet are at `feet`. */
+export const chaseSpot = (
+  layout: ChassisLayout,
+  feet: Readonly<Vec3>,
+  yaw: number,
+  pitch: number,
+  out: Vec3,
+): void => {
+  const scale = layout.torsoHeight / CAMERA.refTorsoHeight;
+  const orbit = pitch * CAMERA.pitchOrbit;
+  const up = (CAMERA.up + Math.max(0, -pitch) * CAMERA.lookDownLift) * scale;
+  const back = CAMERA.back * scale;
+  const y = up * Math.cos(orbit) - back * Math.sin(orbit);
+  const behind = up * Math.sin(orbit) + back * Math.cos(orbit);
+  out.x = feet.x + behind * Math.sin(yaw);
+  out.y = feet.y + layout.torsoHeight + layout.eye.y + y;
+  out.z = feet.z + behind * Math.cos(yaw);
+};
+
+/** Share of the way from `from` to `to` at which a box, grown by `margin`, is entered. 1 if it isn't. */
+const boxEntry = (box: StaticBox, from: Readonly<Vec3>, to: Readonly<Vec3>, margin: number): number => {
+  const sin = Math.sin(box.yaw);
+  const cos = Math.cos(box.yaw);
+  const fx = from.x - box.center.x;
+  const fz = from.z - box.center.z;
+  const dx = to.x - from.x;
+  const dz = to.z - from.z;
+  let near = 0;
+  let far = 1;
+  for (let axis = 0; axis < 3; axis++) {
+    const start = axis === 0 ? fx * cos - fz * sin : axis === 1 ? from.y - box.center.y : fx * sin + fz * cos;
+    const run = axis === 0 ? dx * cos - dz * sin : axis === 1 ? to.y - from.y : dx * sin + dz * cos;
+    const half = (axis === 0 ? box.half.x : axis === 1 ? box.half.y : box.half.z) + margin;
+    if (Math.abs(run) < 1e-9) {
+      if (Math.abs(start) > half) return 1;
+      continue;
+    }
+    const a = (-half - start) / run;
+    const b = (half - start) / run;
+    near = Math.max(near, Math.min(a, b));
+    far = Math.min(far, Math.max(a, b));
+    if (near > far) return 1;
+  }
+  return near;
+};
+
+const SAMPLES = 16;
+
+/** Share of the way from `from` to `to` that is clear of terrain and boxes. */
+export const clearShare = (scene: SceneSpec, from: Readonly<Vec3>, to: Readonly<Vec3>): number => {
+  let share = 1;
+  for (let i = 0; i < scene.boxes.length; i++) {
+    const box = scene.boxes[i];
+    if (box) share = Math.min(share, boxEntry(box, from, to, CAMERA.clearance));
+  }
+  for (let i = 1; i <= SAMPLES; i++) {
+    const t = i / SAMPLES;
+    if (t > share) break;
+    const x = from.x + (to.x - from.x) * t;
+    const z = from.z + (to.z - from.z) * t;
+    if (from.y + (to.y - from.y) * t < terrainHeight(scene.terrain, x, z) + CAMERA.clearance) {
+      return (i - 1) / SAMPLES;
+    }
+  }
+  return share;
+};
+
+/** The player's two views, and the shake on both. */
+export class CameraRig {
+  mode: CameraMode = 'chase';
+  readonly shake = new Shake();
+  private readonly x = new Follow();
+  private readonly y = new Follow();
+  private readonly z = new Follow();
+  private readonly yaw = new Follow();
+  private readonly pitch = new Follow();
+  private readonly feet = new Vector3();
+  private readonly anchor = new Vector3();
+  private readonly spot = new Vector3();
+  private readonly eye = new Vector3();
+  private pull = 1;
+  private fresh = true;
+
+  constructor(
+    private readonly camera: PerspectiveCamera,
+    private readonly scene: SceneSpec,
+    private readonly feel: Readonly<FeelSpec>,
+  ) {
+    camera.rotation.order = 'YXZ';
+    camera.fov = CAMERA.chaseFov;
+  }
+
+  reset(): void {
+    this.fresh = true;
+    this.shake.reset();
+  }
+
+  toggle(): void {
+    this.mode = this.mode === 'chase' ? 'cockpit' : 'chase';
+  }
+
+  /** `shown` is the pose drawn this frame. `calm` turns shake off, for reduced motion. */
+  update(
+    dt: number,
+    mech: ReadonlyDeep<Pick<GreyMech, 'shown'>> & Pick<GreyMech, 'torso'>,
+    layout: ChassisLayout,
+    calm: boolean,
+  ): void {
+    const { shown, torso } = mech;
+    const yaw = shown.legYaw + shown.torsoYaw;
+    const pitch = shown.aimPitch;
+    if (this.fresh) {
+      this.fresh = false;
+      this.x.snap(shown.x);
+      this.y.snap(shown.y);
+      this.z.snap(shown.z);
+      this.yaw.snap(yaw);
+      this.pitch.snap(pitch);
+      this.pull = 1;
+    }
+    const lag = this.feel.cameraLag;
+    this.feet.set(this.x.step(shown.x, dt, lag), this.y.step(shown.y, dt, lag), this.z.step(shown.z, dt, lag));
+    const laggedYaw = this.yaw.step(yaw, dt, lag);
+    const laggedPitch = this.pitch.step(pitch, dt, lag);
+    this.shake.update(dt);
+    const shaking = !calm && this.feel.cameraShake > 0 ? 1 : 0;
+
+    const { camera } = this;
+    const fov = this.mode === 'chase' ? CAMERA.chaseFov : CAMERA.cockpitFov;
+    if (camera.fov !== fov) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+
+    let viewYaw = yaw;
+    let viewPitch = pitch;
+    let roll = 0;
+    if (this.mode === 'cockpit') {
+      // Rides the drawn torso, so the walk's bob and lean come through. Aim itself is not delayed.
+      torso.updateWorldMatrix(true, false);
+      this.eye.set(layout.eye.x, layout.eye.y, layout.eye.z).applyMatrix4(torso.matrixWorld);
+      camera.position.copy(this.eye);
+      roll = torso.rotation.z;
+    } else {
+      chaseSpot(layout, this.feet, laggedYaw, laggedPitch, this.spot);
+      this.anchor.set(this.feet.x, this.feet.y + layout.torsoHeight + layout.eye.y + CAMERA.anchorUp, this.feet.z);
+      const share = clearShare(this.scene, this.anchor, this.spot);
+      // In at once, out gently.
+      this.pull = share < this.pull ? share : share + (this.pull - share) * Math.exp(-dt / CAMERA.releaseSeconds);
+      camera.position.lerpVectors(this.anchor, this.spot, this.pull);
+      const floor = terrainHeight(this.scene.terrain, camera.position.x, camera.position.z) + CAMERA.clearance;
+      if (camera.position.y < floor) camera.position.y = floor;
+      viewYaw = laggedYaw;
+      viewPitch = laggedPitch - CAMERA.tiltDeg * DEG;
+    }
+    camera.rotation.set(
+      viewPitch + this.shake.pitch.value * shaking,
+      viewYaw,
+      roll + this.shake.roll.value * shaking,
+    );
+  }
+}

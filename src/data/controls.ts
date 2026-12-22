@@ -1,0 +1,28 @@
+/** Input and camera numbers for the player. None of this reaches the sim's rules. */
+
+export const CONTROLS = {
+  /** Aim change per pixel of mouse movement, radians. */
+  mouseRadiansPerPixel: 0.0022,
+} as const;
+
+/** Distances are for a mech whose torso pivot is at `refTorsoHeight`; others scale from there. */
+export const CAMERA = {
+  refTorsoHeight: 5.8,
+  chaseFov: 60,
+  cockpitFov: 72,
+  /** Chase camera, relative to a pivot at eye height: behind, and above. */
+  back: 26,
+  up: 6,
+  /** Share of the aim pitch the camera swings around the pivot. The view itself follows all of it. */
+  pitchOrbit: 0.7,
+  /** Extra height per radian of downward aim, so the hull doesn't cover the aim point. */
+  lookDownLift: 9,
+  /** Downward tilt off the aim, degrees. Puts the mech low in the frame. */
+  tiltDeg: 5,
+  /** The point above the eye the camera is pulled toward when something is in the way. */
+  anchorUp: 3,
+  /** Kept between the camera and terrain or boxes. */
+  clearance: 1.2,
+  /** Seconds to ease back out after being pulled in. */
+  releaseSeconds: 0.35,
+} as const;

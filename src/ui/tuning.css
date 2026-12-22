@@ -1,9 +1,10 @@
 .tuning {
   position: absolute;
   top: 12px;
-  right: 12px;
+  left: 12px;
   width: 270px;
-  max-height: calc(100vh - 24px);
+  /* Leaves the leg dial below it in view. */
+  max-height: calc(100vh - 160px);
   box-sizing: border-box;
   overflow-y: auto;
   padding: 10px 14px;
@@ -19,17 +20,12 @@
 .tuning label {
   display: grid;
   grid-template-columns: 1fr auto;
-  margin-bottom: 5px;
+  margin-bottom: 3px;
 }
 .tuning input[type='range'] {
   grid-column: 1 / -1;
   width: 100%;
   margin: 1px 0;
-}
-.tuning small {
-  grid-column: 1 / -1;
-  color: #cfc8ba;
-  font-size: 13px;
 }
 .tuning .tuning-check {
   display: flex;
