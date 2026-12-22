@@ -66,10 +66,15 @@ export const LOB = {
   elevationDeg: 30,
   /** With only air at the aim point, the shell is meant for the ground below it, looked for this far down. */
   groundSearch: 250,
+  /** A shell that never comes down, say off the edge of the map, is dropped after this many seconds. */
+  maxAge: 30,
 } as const;
 
 /** The pumphouse's hitbox stands this far proud of its walls, so that shots find it before the solid box. */
 export const OBJECTIVE_SKIN = 0.05;
+
+/** Nobody comes in with anybody this near, meters. */
+export const SPAWN_CLEAR = 12;
 
 export const SLOW_GUNNER = {
   /** Time between looks at the target, and how long it must see it before shooting. */

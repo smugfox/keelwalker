@@ -1,4 +1,4 @@
-import { SHOTS } from '../data/combat';
+import { LOB, SHOTS } from '../data/combat';
 import { GRAVITY, STEP_SECONDS } from '../data/sim';
 import { GUNS } from '../data/weapons';
 import type { GunId, ProjectileState, RayHit, Vec3 } from '../types';
@@ -8,8 +8,6 @@ import { isAlive, unitCenter } from './units';
 import type { World } from './world';
 
 const dt = STEP_SECONDS;
-/** A shell that never comes down, say off the edge of the map, is dropped after this long. */
-const MAX_AGE = 30;
 const hit: RayHit = { distance: 0, point: vec(), normal: vec(), owner: -1, part: null };
 const along = vec();
 const wanted = vec();
@@ -101,7 +99,7 @@ const fall = (w: World, p: ProjectileState): void => {
   along.y /= reach;
   along.z /= reach;
   sweep(w, p, reach);
-  if (p.age > MAX_AGE) p.active = false;
+  if (p.age > LOB.maxAge) p.active = false;
 };
 
 /** Moves it `reach` further, or to whatever is in the way. */

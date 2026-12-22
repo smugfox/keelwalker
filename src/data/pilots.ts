@@ -17,8 +17,9 @@ export const STEERING = {
   orbitInDeg: 65,
   /** And out by this much when too near. A mech that turns farther away can't twist its guns back onto the target. */
   orbitOutDeg: 15,
-  /** Walking to a spot: slows down this near, and is there within the second distance. */
+  /** Walking to a spot: slows down this near, to this share of its pace, and is there within `arrive`. */
   slowWithin: 14,
+  slowest: 0.25,
   arrive: 2.5,
   /** Backs up to a spot that is nearer than this and more than this far behind it. */
   backUpWithin: 45,
@@ -87,10 +88,10 @@ export const COVER = {
 export const RUNNER = {
   /** Shoots for the first time, then rests for the second. The same for all of them. */
   burstSeconds: 0.7,
-  restSeconds: 4.2,
+  restSeconds: 4.6,
   openFire: 250,
-  radius: 115,
-  width: 40,
+  radius: 125,
+  width: 35,
   rushRadius: 80,
   cautiousRadius: 140,
   pace: 0.8,
@@ -159,6 +160,8 @@ export const DRONE_PILOTS = {
     /** Moves on after this many shots, for this long. */
     shotsPerStop: 2,
     moveSeconds: 4,
+    /** Backs away from a target nearer than this instead of stopping. */
+    tooNear: 75,
     /** Its gun is slow enough by itself. */
     burstSeconds: 1,
     restSeconds: 0,

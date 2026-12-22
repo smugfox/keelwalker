@@ -1,5 +1,5 @@
 import { ENEMY_CHASSIS } from '../data/enemies';
-import { OBJECTIVE_SKIN } from '../data/combat';
+import { OBJECTIVE_SKIN, SPAWN_CLEAR } from '../data/combat';
 import { GUN_HABITS } from '../data/pilots';
 import { STEP_SECONDS } from '../data/sim';
 import { terrainHeight } from '../data/terrain';
@@ -14,8 +14,6 @@ import { weaponWorks } from './weapons';
 import { type World, memoryOf } from './world';
 
 const dt = STEP_SECONDS;
-/** Nobody comes in with anybody this near. */
-const CLEAR = 12;
 const PLAYER = 0;
 const at = vec();
 
@@ -119,8 +117,8 @@ const findSpawn = (w: World, spec: MissionSpec): void => {
 
 const isClear = (w: World, spot: Readonly<Vec3>): boolean => {
   const { mechs, drones } = w.state;
-  for (const m of mechs) if (m.alive && flatDistance(m.pose.position, spot) < CLEAR) return false;
-  for (const d of drones) if (d.alive && flatDistance(d.position, spot) < CLEAR) return false;
+  for (const m of mechs) if (m.alive && flatDistance(m.pose.position, spot) < SPAWN_CLEAR) return false;
+  for (const d of drones) if (d.alive && flatDistance(d.position, spot) < SPAWN_CLEAR) return false;
   return true;
 };
 

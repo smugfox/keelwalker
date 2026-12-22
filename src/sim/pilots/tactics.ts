@@ -66,7 +66,7 @@ export const goTo = (course: Course, m: MechState, to: Readonly<Vec3>, pace: num
     return;
   }
   const heading = headingTo(m.pose.position, to);
-  const slowed = pace * clamp(away / STEERING.slowWithin, 0.25, 1);
+  const slowed = pace * clamp(away / STEERING.slowWithin, STEERING.slowest, 1);
   const behind = Math.abs(wrapAngle(heading - m.pose.legYaw)) > STEERING.backUpDeg * DEG;
   if (behind && away < STEERING.backUpWithin) goAlong(course, heading + Math.PI, -slowed);
   else goAlong(course, heading, slowed);

@@ -92,7 +92,7 @@ const driveCrawler = (d: DroneState, mind: DroneMind): void => {
     mind.moveTime = TUNING.crawler.moveSeconds;
     mind.side = mind.side === 1 ? -1 : 1;
   }
-  if (inSight && mind.moveTime === 0 && away < (d.speed === 0 ? bandFar : mind.stopRange) && away > bandNear / 2) return;
+  if (inSight && mind.moveTime === 0 && away < (d.speed === 0 ? bandFar : mind.stopRange) && away > TUNING.crawler.tooNear) return;
   mind.pace = 1;
   // Out of sight it comes closer, whatever the distance.
   mind.heading = inSight ? orbit(toTarget, away, Math.min(mind.stopRange, bandFar), (bandFar - bandNear) / 2, mind.side) : toTarget;
