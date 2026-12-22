@@ -27,7 +27,7 @@ export const FEEL: FeelSpec = {
   accelLean: 0.014,
   duty: 0.56,
   suspension: 13,
-  cameraShake: 0.5,
+  cameraShake: 0.1,
   cameraLag: 0.16,
   mouseSensitivity: 1,
 };

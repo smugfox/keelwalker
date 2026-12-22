@@ -15,6 +15,7 @@ Newest first. Keep each entry short.
 - **Phase:** 1, grey box. Built, reviewed and fixed. Waiting for the human to say the movement feels right.
 - **Done:** Movement, torso twist, heat, part damage, arc cutter, deck gun, a standing target and a slow enemy. Procedural walk with planted feet. Mouse and keyboard, chase and cockpit cameras, crosshair, text HUD, generated sounds. F4 tuning panel with copy as JSON.
 - **First playtest:** Movement feels good. Fixed since: the laser's sound was too high, the view moved too much to aim, and the enemy's laser couldn't be dodged. The enemy now fires slugs only, with a looser aim. A and D still swing the aim with the legs. Holding the aim still instead was offered and turned down for now.
+- **Tuning from the human:** camera shake 0.5 to 0.1. They kept every other F4 value as it was.
 - **Review fixes:** feet jumping on stops and reversals, walls stopping a mech that slides along them, guns firing from inside walls, a switched-off enemy walking on, wrecks and the cockpit view sinking into the ground, camera jump cuts on the hill, a foot hanging while pushing a wall, laser tip stepping on fast displays, keys dropped by F4 and restart, and a double P staying paused. `tests/regressions.test.ts` covers most of them.
 - **Broken or unfinished:**
   - Sound levels in `audio.ts` and particle sizes in `effects.ts` are still inline, against rule 5. Move them when the real sound and effects are designed.
