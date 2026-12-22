@@ -3,6 +3,7 @@ import { createCommands } from '../commands';
 import { copyVec } from '../math';
 import type { Rng } from '../rng';
 import type { World } from '../world';
+import { type Rhythm, createRhythm } from './rhythm';
 import { type Senses, createSenses } from './senses';
 
 /** The `value` of a pilotState event is an index into this list. */
@@ -31,6 +32,7 @@ export type PilotMode = (typeof PILOT_STATES)[number];
 export interface Pilot {
   readonly commands: MechCommands;
   readonly senses: Senses;
+  readonly rhythm: Rhythm;
   mode: PilotMode;
   /** Holds its fire to cool down. */
   hot: boolean;
@@ -45,6 +47,7 @@ export interface Pilot {
   /** How far off its wanted heading it walks to get past something, radians, and on which side. */
   detour: number;
   detourSide: 1 | -1;
+  detourLooks: number;
   /** Index of the scene box it hides behind, or -1. */
   cover: number;
   /** Lost its nerve, and stays away until it's back. */
@@ -52,13 +55,22 @@ export interface Pilot {
   /** Since a foe last hit it, and since it last landed a hit that counted. */
   sinceHurt: number;
   sinceLanded: number;
+  /** Until it uses its flares again. */
+  flareTime: number;
   /** Seconds until it thinks about its choice of target or place again. */
   rethink: number;
+
+  /** The autopilot: seconds without a sight of its target and until it turns round, and what it's busy with. */
+  unseen: number;
+  turnTime: number;
+  repairing: boolean;
+  returning: boolean;
 }
 
 export const createPilot = (rng: Rng): Pilot => ({
   commands: createCommands(),
   senses: createSenses(rng),
+  rhythm: createRhythm(),
   mode: 'idle',
   hot: false,
   side: rng.next() < 0.5 ? -1 : 1,
@@ -67,11 +79,17 @@ export const createPilot = (rng: Rng): Pilot => ({
   avoidHeading: 0,
   detour: 0,
   detourSide: 1,
+  detourLooks: 0,
   cover: -1,
   retreating: false,
   sinceHurt: Infinity,
   sinceLanded: Infinity,
+  flareTime: 0,
   rethink: 0,
+  unseen: 0,
+  turnTime: 0,
+  repairing: false,
+  returning: false,
 });
 
 /** Lets go of everything. The throttle stays where it was, as it does for a player. */

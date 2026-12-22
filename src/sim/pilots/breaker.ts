@@ -21,6 +21,7 @@ const pickTarget = (w: World, m: MechState, p: Pilot): number => {
 
 /** Slow and thick. Its legs always go for the pumphouse. Being hit only turns its guns. */
 export const breaker: Role = {
+  rhythm: (m) => (m.target === OBJECTIVE_ID ? TUNING.siege : TUNING),
   target: pickTarget,
   openFire: (m) => (m.target === OBJECTIVE_ID ? TUNING.objectiveOpenFire : TUNING.openFire),
   walk(w, m, p, stance, _spec, _looked, course) {

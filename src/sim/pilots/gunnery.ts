@@ -86,11 +86,23 @@ const useful = (m: MechState, s: Senses, weapon: WeaponState): boolean => {
   return distance(s.seenAt, m.pose.position) < spec.range;
 };
 
+/** What a pilot is willing to shoot at the moment. Filled in fresh each step. */
+export interface FireOrder {
+  hold: boolean;
+  /** Keeps its flares. */
+  noFlares: boolean;
+  /** Has to have seen the target for this long. */
+  reactionSeconds: number;
+  /** Holds its fire beyond this, even if the gun reaches farther. */
+  openFire: number;
+  aimToleranceDeg: number;
+}
+
 /**
- * Points at the target with the first weapon that's ready, and fires every one that would hit from there. It
- * needs to have seen the target for `reaction` seconds, and holds its fire beyond `openFire`.
+ * Points at the target with the first weapon that's ready, and fires every one that would hit from there.
+ * True if it pulls a trigger.
  */
-export const shoot = (m: MechState, c: MechCommands, s: Senses, hot: boolean, reaction: number, openFire: number, toleranceDeg: number): void => {
+export const shoot = (m: MechState, c: MechCommands, s: Senses, order: Readonly<FireOrder>): boolean => {
   let first: WeaponState | undefined;
   for (let i = 0; i < m.weapons.length; i++) {
     const weapon = m.weapons[i];
@@ -98,22 +110,26 @@ export const shoot = (m: MechState, c: MechCommands, s: Senses, hot: boolean, re
     if (weapon && (!first || weapon.beam > 0) && useful(m, s, weapon)) first = weapon;
   }
   aimFor(m, s, first ?? mainWeapon(m), lead);
+  // The legs turn after the torso in a step. Allowing for it keeps the guns on target while they do.
+  lead.yaw -= m.legTurnRate * STEP_SECONDS;
   swingTo(m, c, lead);
-  if (hot || !s.inSight || s.sightTime < reaction) return;
+  if (order.hold || !s.inSight || s.sightTime < order.reactionSeconds) return false;
   let heat = m.heat;
+  let shot = false;
   for (let i = 0; i < m.weapons.length; i++) {
     const weapon = m.weapons[i];
     if (!weapon || weapon.cooldown > STEP_SECONDS || !useful(m, s, weapon)) continue;
     const spec = WEAPONS[weapon.id];
     aimFor(m, s, weapon, own);
-    if (own.range > Math.min(spec.range, openFire)) continue;
+    if (own.range > Math.min(spec.range, order.openFire)) continue;
     // Flares need a lock instead of an exact aim.
-    if (spec.kind === 'homing' ? weapon.lock < 1 : !linedUp(m, own, toleranceDeg)) continue;
+    if (spec.kind === 'homing' ? order.noFlares || weapon.lock < 1 : !linedUp(m, own, order.aimToleranceDeg)) continue;
     // Never into a shutdown on purpose.
     if (heat + spec.heat >= HEAT.max) continue;
     heat += spec.heat;
-    c.fire[weapon.group] = true;
+    c.fire[weapon.group] = shot = true;
   }
+  return shot;
 };
 
 /** Whether it should hold its fire, from its heat and whether it was already doing so. */

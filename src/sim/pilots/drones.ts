@@ -9,6 +9,7 @@ import { headingTo, pitchTo, turned } from '../frames';
 import { DEG, clamp, distance, flatDistance, vec, wrapAngle } from '../math';
 import { isAlive, nextFoe, unitCenter } from '../units';
 import type { World } from '../world';
+import { fired, mayFire } from './rhythm';
 import { look, watch } from './senses';
 import { findWay, orbit } from './steering';
 
@@ -72,7 +73,7 @@ const driveSkimmer = (w: World, d: DroneState, mind: DroneMind): void => {
   const { seenAt } = mind.senses;
   const side = w.minds[leader.id - DRONE_ID]?.side ?? mind.side;
   const radius = t.radius + t.swing * Math.sin((w.state.tick * STEP_SECONDS * 2 * Math.PI) / t.swingSeconds);
-  mind.heading = orbit(headingTo(d.position, seenAt), flatDistance(d.position, seenAt), radius, t.width, side);
+  mind.heading = orbit(headingTo(d.position, seenAt), flatDistance(d.position, seenAt), radius, t.width, side, t.orbitOutDeg);
   // Going round, the bearing from the target falls on side 1 and grows on the other.
   const slot = headingTo(seenAt, leader.position) + side * place * t.spacingDeg * DEG;
   const behind = wrapAngle(headingTo(seenAt, d.position) - slot) * side;
@@ -113,10 +114,13 @@ const aim = (w: World, d: DroneState, mind: DroneMind): void => {
   mind.aimYaw = headingTo(d.position, point) + s.errorYaw;
   mind.aimPitch = pitchTo(muzzle, point) + s.errorPitch;
   const tolerance = TUNING.aimToleranceDeg * DEG;
+  const rhythm = TUNING[d.kind];
   mind.trigger =
+    mayFire(mind.rhythm, rhythm, 1) &&
     s.inSight &&
     s.sightTime >= DIFFICULTY[w.config.difficulty].reactionSeconds &&
     distance(point, muzzle) < Math.min(gun.range, spec.openFire) &&
     Math.abs(wrapAngle(mind.aimYaw - d.aimYaw)) < tolerance &&
     Math.abs(mind.aimPitch - d.aimPitch) < tolerance;
+  if (mind.trigger) fired(mind.rhythm, rhythm);
 };

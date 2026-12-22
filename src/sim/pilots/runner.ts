@@ -22,6 +22,7 @@ const pickSide = (w: World, m: MechState, p: Pilot): void => {
 
 /** Fast and thin. Never stands still, and goes for the back. */
 export const runner: Role = {
+  rhythm: () => TUNING,
   target: nearestFoe,
   openFire: () => TUNING.openFire,
   walk(w, m, p, stance, spec, looked, course) {

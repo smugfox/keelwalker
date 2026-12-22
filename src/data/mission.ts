@@ -36,7 +36,7 @@ export const PUMPHOUSE_SCENE: SceneSpec = {
   pools: POOL_SITES.map(({ x, z, radius }): BrinePool => ({ x, z, radius, level: heightAt(x, z) + 1.2 })),
 };
 
-const guns = (chassis: Loadout['chassis'], left: 'needleArray' | 'deckGun', right: 'rivetGun' | null, shoulder: 'flareRack' | 'depthMortar' | null): Loadout => ({
+const guns = (chassis: Loadout['chassis'], left: 'rivetGun' | 'deckGun', right: 'rivetGun' | null, shoulder: 'flareRack' | 'depthMortar' | null): Loadout => ({
   chassis,
   mounts: {
     leftArm: { weapon: left, group: 0 },
@@ -57,14 +57,15 @@ export const PUMPHOUSE: MissionSpec = {
   openingSeconds: 8,
   objective: { health: 400, box: { center: { x: 0, y: heightAt(0, 0) + 6.5, z: 0 }, half: { x: 13, y: 8, z: 9 }, yaw: 0 } },
   // Beside the pumphouse, so standing there leaves the front open.
-  pad: { x: 36, z: 8, radius: 11, platingPerSecond: 2.5, ammoSharePerSecond: 0.04 },
+  pad: { x: 36, z: 8, radius: 11, platingPerSecond: 3.5, ammoSharePerSecond: 0.04 },
   spawns: [
     { x: 0, z: -330 }, { x: -170, z: -280 }, { x: 165, z: -280 }, { x: -85, z: -318 },
     { x: 85, z: -318 }, { x: -235, z: -225 }, { x: 235, z: -225 },
   ],
-  // Mostly shots that can be seen coming. A cutter lands the moment it fires, and playing against that felt unfair.
+  // Only shots that can be seen coming. Cutters and needles land the moment they fire, and playing against that
+  // felt unfair.
   loadouts: {
-    runner: guns(ENEMY_CHASSIS.runner, 'needleArray', 'rivetGun', null),
+    runner: guns(ENEMY_CHASSIS.runner, 'rivetGun', 'rivetGun', null),
     hunter: guns(ENEMY_CHASSIS.hunter, 'deckGun', null, 'flareRack'),
     breaker: guns(ENEMY_CHASSIS.breaker, 'deckGun', 'rivetGun', 'depthMortar'),
   },

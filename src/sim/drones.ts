@@ -4,6 +4,7 @@ import { DRONE_GUNS } from '../data/weapons';
 import type { DroneKind, DroneState, MoveResult, Vec3 } from '../types';
 import { direction, turned } from './frames';
 import { DEG, approach, clamp, copyVec, countDown, vec, wrapAngle } from './math';
+import { type Rhythm, createRhythm } from './pilots/rhythm';
 import { type Senses, createSenses } from './pilots/senses';
 import type { Route } from './pilots/steering';
 import { launch } from './projectiles';
@@ -27,6 +28,7 @@ export interface DroneMind extends Route {
   trigger: boolean;
 
   readonly senses: Senses;
+  readonly rhythm: Rhythm;
   side: 1 | -1;
   /** Shots since it last stopped, and seconds left of moving on. */
   shots: number;
@@ -66,9 +68,11 @@ export const createMind = (rng: Rng, d: DroneState): DroneMind => {
     aimPitch: 0,
     trigger: false,
     senses: createSenses(rng),
+    rhythm: createRhythm(),
     side: rng.next() < 0.5 ? -1 : 1,
     detour: 0,
     detourSide: 1,
+    detourLooks: 0,
     shots: 0,
     moveTime: 0,
     stopRange: rng.range(bandNear, bandFar),

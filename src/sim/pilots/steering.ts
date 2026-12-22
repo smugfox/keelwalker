@@ -37,6 +37,8 @@ const blocked = (w: World, self: number, eye: Readonly<Vec3>, heading: number, r
 export interface Route {
   detour: number;
   detourSide: 1 | -1;
+  /** Looks left for which it keeps the detour, clear or not. */
+  detourLooks: number;
 }
 
 /**
@@ -44,8 +46,13 @@ export interface Route {
  * the side it went last time, so it doesn't turn back and forth in front of a long wall.
  */
 export const findWay = (w: World, self: number, eye: Readonly<Vec3>, heading: number, radius: number, reach: number, r: Route): void => {
-  r.detour = 0;
-  if (!blocked(w, self, eye, heading, reach, radius)) return;
+  if (!blocked(w, self, eye, heading, reach, radius)) {
+    r.detourLooks--;
+    if (r.detour !== 0 && r.detourLooks >= 0 && !blocked(w, self, eye, heading + r.detour, reach, radius)) return;
+    r.detour = 0;
+    return;
+  }
+  r.detourLooks = STEERING.detourLooks;
   for (let i = 1; i <= STEERING.tries; i++) {
     const off = i * STEERING.tryDeg * DEG;
     for (let n = 0; n < 2; n++) {
@@ -63,7 +70,7 @@ export const findWay = (w: World, self: number, eye: Readonly<Vec3>, heading: nu
  * Heading that goes around a point at `radius`, given the bearing to it and how far it is. It turns in when
  * too far out and out when too near. `width` is how far off is all the way.
  */
-export const orbit = (toCenter: number, away: number, radius: number, width: number, side: 1 | -1): number => {
+export const orbit = (toCenter: number, away: number, radius: number, width: number, side: 1 | -1, outDeg: number = STEERING.orbitOutDeg): number => {
   const off = clamp((away - radius) / width, -1, 1);
-  return toCenter + side * (90 - STEERING.orbitCorrectDeg * off) * DEG;
+  return toCenter + side * (90 - (off > 0 ? STEERING.orbitInDeg : outDeg) * off) * DEG;
 };

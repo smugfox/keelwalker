@@ -1,11 +1,14 @@
 import { NERVE } from '../../data/enemies';
+import { LAYOUTS } from '../../data/layout';
 import { COVER, RETREAT, STEERING } from '../../data/pilots';
+import { terrainHeight } from '../../data/terrain';
 import type { ChassisSpec, MechCommands, MechState, StaticBox, Vec3 } from '../../types';
 import { headingTo } from '../frames';
 import { DEG, clamp, flatDistance, vec, wrapAngle } from '../math';
 import { nextFoe, unitCenter } from '../units';
 import type { World } from '../world';
 import type { Pilot, PilotMode } from './pilot';
+import type { RhythmSpec } from './rhythm';
 import { drive, findWay } from './steering';
 
 const spot = vec();
@@ -51,13 +54,15 @@ export const goAlong = (course: Course, heading: number, pace: number): void => 
   course.reach = STEERING.lookAhead;
 };
 
-export const stay = (course: Course, m: MechState): void => goAlong(course, m.pose.legYaw, 0);
+/** Stands and turns to face a point, so the guns aren't stuck at the end of their twist. */
+export const standFacing = (course: Course, m: MechState, to: Readonly<Vec3>): void =>
+  goAlong(course, headingTo(m.pose.position, to), 0);
 
-/** Walks to a spot and stops there, backward if it's close behind. */
-export const goTo = (course: Course, m: MechState, to: Readonly<Vec3>, pace: number): void => {
+/** Walks to a spot and stops there facing `watching`. Walks backward if it's close behind. */
+export const goTo = (course: Course, m: MechState, to: Readonly<Vec3>, pace: number, watching: Readonly<Vec3>): void => {
   const away = flatDistance(to, m.pose.position);
   if (away < STEERING.arrive) {
-    stay(course, m);
+    standFacing(course, m, watching);
     return;
   }
   const heading = headingTo(m.pose.position, to);
@@ -112,12 +117,16 @@ const peekAt = vec();
  */
 export const pickCover = (w: World, m: MechState, p: Pilot, threat: Readonly<Vec3>, near: number, far: number, spec: ChassisSpec): void => {
   const { boxes } = w.config.scene;
+  const { torsoHeight, boxes: parts } = LAYOUTS[m.chassis];
+  const hullHeight = torsoHeight + parts.hull.center.y;
   let best = -1;
   let bestDistance: number = COVER.search;
   for (let i = 0; i < boxes.length; i++) {
     const box = boxes[i];
     if (!box || coverTaken(w, m, i)) continue;
     placesAt(box, threat, spec.radius, 1, spot, peekAt);
+    const ground = terrainHeight(w.config.scene.terrain, spot.x, spot.z);
+    if (box.center.y + box.half.y < ground + hullHeight + COVER.overHull) continue;
     const range = flatDistance(spot, threat);
     if (range < near || range > far || Math.hypot(spot.x, spot.z) > COVER.arena) continue;
     const away = flatDistance(spot, m.pose.position);
@@ -156,7 +165,7 @@ export const useCover = (
   const { seenAt } = p.senses;
   if (looked) pickCover(w, m, p, seenAt, near, far, spec);
   if (!coverPlaces(w, p, seenAt, spec.radius, hidingPlace, steppingOut)) return false;
-  goTo(course, m, step ? steppingOut : hidingPlace, pace);
+  goTo(course, m, step ? steppingOut : hidingPlace, pace, seenAt);
   return true;
 };
 
@@ -171,6 +180,7 @@ export const retreat = (w: World, m: MechState, p: Pilot, spec: ChassisSpec, loo
 
 /** What sets one kind of enemy apart. The rest is in enemy.ts. */
 export interface Role {
+  rhythm(m: MechState): RhythmSpec;
   /** Unit id it goes for, or -1. */
   target(w: World, m: MechState, p: Pilot): number;
   /** Holds its fire beyond this. */

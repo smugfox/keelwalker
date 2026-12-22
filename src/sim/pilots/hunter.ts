@@ -9,7 +9,7 @@ import { type Role, goAlong, nearestFoe, useCover } from './tactics';
 
 /** Time to step out: a gun is about to be ready, or a lock is on its way. */
 const wantsShot = (m: MechState, p: Pilot): boolean => {
-  if (p.hot) return false;
+  if (p.hot || p.rhythm.rest > TUNING.peekSeconds) return false;
   for (let i = 0; i < m.weapons.length; i++) {
     const weapon = m.weapons[i];
     if (weapon && canFire(m, weapon) && weapon.cooldown < TUNING.peekSeconds) return true;
@@ -19,6 +19,7 @@ const wantsShot = (m: MechState, p: Pilot): boolean => {
 
 /** Keeps its distance. Reloads behind cover and steps out to shoot. In the open it walks sideways instead. */
 export const hunter: Role = {
+  rhythm: () => TUNING,
   target: nearestFoe,
   openFire: () => TUNING.openFire,
   walk(w, m, p, stance, spec, looked, course) {

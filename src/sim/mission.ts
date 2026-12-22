@@ -1,5 +1,6 @@
 import { ENEMY_CHASSIS } from '../data/enemies';
 import { OBJECTIVE_SKIN } from '../data/combat';
+import { GUN_HABITS } from '../data/pilots';
 import { STEP_SECONDS } from '../data/sim';
 import { terrainHeight } from '../data/terrain';
 import { WEAPONS } from '../data/weapons';
@@ -82,7 +83,14 @@ const startWave = (w: World, spec: MissionSpec): void => {
     findSpawn(w, spec);
     const loadout = spec.loadouts[kind];
     if (loadout.chassis !== ENEMY_CHASSIS[kind]) throw new Error(`A ${kind} needs the ${ENEMY_CHASSIS[kind]} chassis`);
-    greet(w, addMech(w, { team: 'enemy', loadout, spawn: at, yaw: facing(), pilot: kind }).id);
+    const { id } = addMech(w, { team: 'enemy', loadout, spawn: at, yaw: facing(), pilot: kind });
+    const pilot = w.pilots[id];
+    if (pilot) {
+      // At odds, so that a wave doesn't open with all of its guns at once.
+      pilot.rhythm.rest = w.rng.range(GUN_HABITS.settleSeconds / 2, GUN_HABITS.settleSeconds);
+      pilot.flareTime = w.rng.range(GUN_HABITS.flareSeconds / 4, GUN_HABITS.flareSeconds);
+    }
+    greet(w, id);
   }
   for (const kind of wave.drones) {
     findSpawn(w, spec);

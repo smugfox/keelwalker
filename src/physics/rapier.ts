@@ -97,12 +97,13 @@ class RapierPhysics implements PhysicsPort {
       RAPIER.ColliderDesc.capsule(halfHeight - radius, radius).setCollisionGroups(MOVER_GROUPS),
     );
     const lift = radius * (1 / Math.cos((MAX_SLOPE_DEG * Math.PI) / 180) - 1) + SKIN * 2;
-    const sweepHalf = (height - lift) / 2;
+    // Something squat has no room for that inside its height, so its sweep shape reaches over the top.
+    const straight = Math.max(0, (height - lift) / 2 - radius);
     this.movers.set(owner, {
       collider,
-      shape: new RAPIER.Capsule(sweepHalf - radius, radius),
+      shape: new RAPIER.Capsule(straight, radius),
       halfHeight,
-      sweepCenter: lift + sweepHalf,
+      sweepCenter: lift + radius + straight,
       feet: { x: 0, y: 0, z: 0 },
     });
     this.teleportMover(owner, position);
