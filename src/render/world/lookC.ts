@@ -29,8 +29,8 @@ export const PALETTE_C = {
   streak: 0xcfc5b0,
   saltShade: 0xb5aebe,
   ochre: 0xc9973f,
-  rock: 0x5a5262,
-  rockDark: 0x463f50,
+  rock: 0xd9cdb4,
+  rockDark: 0xb29f86,
   tar: 0x46342a,
   timber: 0x7a5c42,
   redLead: 0x8f4a3a,
@@ -43,6 +43,8 @@ export const PALETTE_C = {
 const P = PALETTE_C;
 
 /** Low, from behind the start and to the left. */
+/** How much brighter than a painted surface the salt is under this low sun. */
+const GLARE = 1.9;
 const SUN = { x: -105, y: 60, z: 80 };
 const INK = 0.07;
 
@@ -67,8 +69,8 @@ const skyTexture = () =>
       // A pale band of far weather under the front, and rain hanging from it ahead.
       const band = smoothstep(0.11, 0.0, up);
       color = mix(color, P.horizon, band * 0.9);
-      const rain = smoothstep(0.55, 0.75, noise(u * 60, 0.5, 5, 60)) * smoothstep(0.5, 0.9, away) * smoothstep(0.3, 0.05, up);
-      return mix(color, P.storm, rain * 0.45);
+      const rain = smoothstep(0.45, 0.8, fbm(u * 24 + up * 3, 0.5, 2, 5, 24)) * smoothstep(0.5, 0.9, away) * smoothstep(0.3, 0.05, up);
+      return mix(color, P.storm, rain * 0.4);
     });
   });
 
@@ -233,11 +235,14 @@ export const createLookC = (ctx: LookContext): Look => {
       const r = Math.hypot(x, z);
       const patch = fbm(x / 70, z / 70, 3, 31);
       out.setHex(mix(P.salt, P.saltShade, smoothstep(-1, -3.8, height) * 0.55 + smoothstep(0.5, 0.8, patch) * 0.3));
-      out.lerp(tone.setHex(P.ochre), smoothstep(4, 16, height) * smoothstep(340, 300, r) * 0.55);
+      out.lerp(tone.setHex(P.ochre), smoothstep(4, 16, height) * smoothstep(340, 300, r) * 0.3);
       const band = noise(height / 8 + patch, 0.5, 3);
       tone.setHex(mix(P.rock, P.rockDark, smoothstep(0.4, 0.5, band)));
-      out.lerp(tone, Math.max(smoothstep(352, 366, r), smoothstep(0.93, 0.8, level)));
-      out.lerp(tone.setHex(P.fog), smoothstep(30, 160, height) * 0.7);
+      const cliff = Math.max(smoothstep(352, 366, r), smoothstep(0.93, 0.8, level));
+      out.lerp(tone, cliff);
+      out.lerp(tone.setHex(P.fog), smoothstep(40, 200, height) * 0.5);
+      // The sun is low, so flat ground catches little of it. Salt throws back more than paint does.
+      out.multiplyScalar(GLARE - (GLARE - 1.15) * cliff);
     }),
     new MeshLambertMaterial({ map, vertexColors: true }),
   );
@@ -258,9 +263,7 @@ export const createLookC = (ctx: LookContext): Look => {
     sun: SUN,
     design(unit, index) {
       const layout = LAYOUTS[unit.loadout.chassis];
-      const design = shipDesign(trawlerC(layout, unit.loadout, unit.team !== 'player', INK), style, layout);
-      if (index === 0) stage.player = design;
-      return design;
+      return stage.adopt(index, shipDesign(trawlerC(layout, unit.loadout, unit.team !== 'player', INK), style, layout));
     },
     frame: (camera, mechs, cockpit) => stage.frame(camera, mechs, cockpit),
   };

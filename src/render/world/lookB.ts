@@ -152,7 +152,7 @@ export const createLookB = (ctx: LookContext): Look => {
   const stage = new Stage(scene);
   scene.background = new Color(P.fog);
   // Mist, thin enough that a mech at 300 m still stands out against the bright strip of sky.
-  scene.fog = new Fog(P.fog, 140, 1100);
+  scene.fog = new Fog(P.fog, 30, 760);
   stage.world.add(new HemisphereLight(0xa9a6c0, 0x4a4450, 1.1));
   sun.color.setHex(P.sun);
   sun.intensity = 2.2;
@@ -233,9 +233,7 @@ export const createLookB = (ctx: LookContext): Look => {
     sun: SUN,
     design(unit, index) {
       const layout = LAYOUTS[unit.loadout.chassis];
-      const design = shipDesign(trawlerB(layout, unit.loadout, unit.team !== 'player'), style, layout);
-      if (index === 0) stage.player = design;
-      return design;
+      return stage.adopt(index, shipDesign(trawlerB(layout, unit.loadout, unit.team !== 'player'), style, layout));
     },
     frame: (camera, mechs, cockpit) => stage.frame(camera, mechs, cockpit),
   };

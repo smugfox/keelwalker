@@ -1,0 +1,20 @@
+/* Shared by the three HUD sketches. Each sketch styles these under its own root class. */
+.cells {
+  display: grid;
+  grid-template-columns: repeat(6, 30px);
+  grid-template-areas: 'la la hu hu ra ra' '. ll ll rl rl .';
+  gap: 4px;
+}
+.cell {
+  position: relative;
+}
+.cell-nums {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+.cell-bar {
+  position: absolute;
+  left: 0;
+  height: 3px;
+}

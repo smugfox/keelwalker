@@ -1,0 +1,386 @@
+/* Direction A: enamel signs. Chalk-white plates, ink lettering, bolts in the corners.
+   Type: Bahnschrift, then DIN Alternate, Arial Narrow. All system fonts. */
+.ska {
+  --enamel: #f4efe2;
+  --ink: #1e1c1a;
+  --red: #b5392b;
+  --green: #2f7d6b;
+  --mustard: #e0b33a;
+  --dim: #cfc8b8;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font: 700 15px/1.25 Bahnschrift, 'DIN Alternate', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+  font-stretch: 85%;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+.ska .notice:not(:empty) {
+  background: var(--enamel);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 5px;
+  padding: 8px 16px;
+  text-transform: none;
+}
+.ska-plate {
+  position: relative;
+  background:
+    radial-gradient(circle at 9px 9px, var(--ink) 0 2.5px, transparent 3px),
+    radial-gradient(circle at calc(100% - 9px) 9px, var(--ink) 0 2.5px, transparent 3px),
+    radial-gradient(circle at 9px calc(100% - 9px), var(--ink) 0 2.5px, transparent 3px),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), var(--ink) 0 2.5px, transparent 3px),
+    var(--enamel);
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 2px var(--enamel),
+    inset 0 0 0 3px rgb(30 28 26 / 35%),
+    0 2px 0 rgb(30 28 26 / 45%);
+  padding: 12px 18px;
+}
+.ska h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  letter-spacing: 0.12em;
+  border-bottom: 2px solid var(--ink);
+}
+.ska b {
+  font-weight: 700;
+}
+.ska-small {
+  font-size: 13px;
+  color: #55504a;
+}
+.ska-corner {
+  position: absolute;
+  bottom: 14px;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.ska-left {
+  left: 14px;
+}
+.ska-right {
+  right: 14px;
+}
+.ska-goal {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  width: 230px;
+}
+.ska-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ska-meter {
+  flex: 1;
+  height: 12px;
+  border: 2px solid var(--ink);
+  background: repeating-linear-gradient(45deg, var(--dim) 0 3px, var(--enamel) 3px 6px);
+}
+.ska-meter i {
+  display: block;
+  height: 100%;
+  background: var(--green);
+}
+.ska-scope {
+  position: absolute;
+  top: 122px;
+  left: 14px;
+  width: 150px;
+  padding: 10px;
+}
+.ska-radar {
+  position: relative;
+  width: 126px;
+  height: 126px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--ink), var(--ink)) 50% 50% / 100% 1px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 50% 50% / 1px 100% no-repeat,
+    #e6dfcd;
+}
+.ska-ring {
+  position: absolute;
+  inset: 25%;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+}
+.ska-you {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border: 6px solid transparent;
+  border-bottom: 11px solid var(--ink);
+  transform: translate(-50%, -75%);
+}
+.ska .blip {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  background: var(--red);
+  border: 2px solid var(--ink);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.ska .blip[data-far='yes'] {
+  background: var(--enamel);
+}
+.ska .blip[data-picked='yes'] {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.ska-caption {
+  text-align: center;
+  font-size: 13px;
+}
+
+.ska-drive {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  width: 392px;
+}
+.ska-dial {
+  width: 128px;
+  height: 128px;
+  flex: none;
+}
+.ska-dial-face {
+  fill: #e6dfcd;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.ska-dial-view {
+  fill: var(--mustard);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.ska-port {
+  fill: var(--red);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.ska-starboard {
+  fill: var(--green);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.ska-foot {
+  fill: var(--ink);
+}
+.ska-drive-text {
+  flex: 1;
+}
+.ska-telegraph {
+  position: relative;
+  height: 34px;
+  margin: 12px 22px 2px 24px;
+  border-top: 4px solid var(--ink);
+  font-size: 13px;
+}
+.ska-telegraph span:not(.ska-pointer) {
+  position: absolute;
+  top: 0;
+  padding-top: 9px;
+  transform: translateX(-50%);
+}
+.ska-telegraph span:not(.ska-pointer)::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 2px;
+  height: 8px;
+  background: var(--ink);
+}
+.ska-pointer {
+  position: absolute;
+  top: -15px;
+  left: calc((var(--throttle, 0) + 0.4) / 1.4 * 100%);
+  border: 8px solid transparent;
+  border-top: 12px solid var(--red);
+  transform: translateX(-50%);
+  filter: drop-shadow(0 0 0 var(--ink));
+}
+.ska-speed {
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+.ska .cells {
+  grid-template-columns: repeat(6, 31px);
+}
+.ska .cell {
+  position: relative;
+  border: 2px solid var(--ink);
+  padding: 1px 4px 7px;
+  font-size: 13px;
+  line-height: 1.2;
+  background: #e6dfcd;
+}
+.ska .cell-name {
+  display: block;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.ska .cell-nums b {
+  font-size: 15px;
+}
+.ska .cell-nums i {
+  font-style: normal;
+  color: #55504a;
+}
+.ska .cell-bar.plating {
+  bottom: 3px;
+  width: calc(var(--p) * 100%);
+  background: var(--ink);
+}
+.ska .cell-bar.frame {
+  bottom: 0;
+  width: calc(var(--f) * 100%);
+  background: var(--red);
+}
+
+.ska-heat {
+  width: 112px;
+  text-align: center;
+}
+.ska-draught {
+  position: relative;
+  height: 176px;
+  margin: 12px 8px 8px 38px;
+  border: 2px solid var(--ink);
+  background: #e6dfcd;
+}
+.ska-water {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--heat, 0) * 100%);
+  background: var(--red);
+  border-top: 2px solid var(--ink);
+}
+.ska-mark {
+  position: absolute;
+  right: calc(100% + 5px);
+  transform: translateY(50%);
+  font-size: 14px;
+  line-height: 1;
+}
+.ska-mark::after {
+  content: '';
+  position: absolute;
+  left: calc(100% + 1px);
+  top: 50%;
+  width: 9px;
+  height: 2px;
+  background: var(--ink);
+}
+/* The load line: past it the hull is overloaded. A bar with a ring through it, not just a color. */
+.ska-loadline {
+  position: absolute;
+  left: -4px;
+  right: -14px;
+  height: 3px;
+  background: var(--ink);
+  transform: translateY(50%);
+}
+.ska-loadline::after {
+  content: '';
+  position: absolute;
+  right: -2px;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--enamel);
+  transform: translateY(-50%);
+}
+.ska strong {
+  display: block;
+  min-height: 19px;
+  color: var(--enamel);
+}
+.ska strong:not(:empty) {
+  background: var(--red);
+  padding: 0 4px;
+}
+
+.ska-arms {
+  width: 356px;
+}
+.ska-coolant {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 5px;
+  margin-bottom: 5px;
+  border-bottom: 2px solid var(--ink);
+}
+.ska-cans {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.ska-cans i {
+  width: 14px;
+  height: 20px;
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  background: var(--green);
+}
+.ska[data-coolant='2'] .ska-cans i:nth-child(n + 3),
+.ska[data-coolant='1'] .ska-cans i:nth-child(n + 2),
+.ska[data-coolant='0'] .ska-cans i {
+  background: repeating-linear-gradient(45deg, var(--dim) 0 3px, var(--enamel) 3px 6px);
+}
+.ska .weapon {
+  display: grid;
+  grid-template-columns: 54px 1fr 16px 62px 58px;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+}
+.ska-key {
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  padding: 0 3px;
+  font-size: 13px;
+  text-align: center;
+}
+.ska-lamp {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--ink);
+  background: linear-gradient(var(--green), var(--green)) left / calc(var(--ready, 1) * 100%) 100% no-repeat, var(--enamel);
+}
+.weapon[data-state='firing'] .ska-lamp {
+  background: var(--mustard);
+}
+.weapon[data-state='lost'] .ska-lamp,
+.weapon[data-state='empty'] .ska-lamp {
+  background: repeating-linear-gradient(45deg, var(--ink) 0 2px, var(--enamel) 2px 5px);
+}
+.ska-ammo {
+  text-align: right;
+}
+
+.ska-target {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+.ska-lock {
+  font-size: 13px;
+  color: #55504a;
+  margin-bottom: 4px;
+}

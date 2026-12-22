@@ -1,13 +1,19 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Game } from '../game';
+import { readLook } from '../render/world/lookId';
 import { DebugOverlay } from './DebugOverlay';
 import { TuningPanel } from './TuningPanel';
 import { Hud } from './Hud';
+import { SKETCHES } from './sketches';
 
 const HELP = [
   'W/S throttle', 'A/D turn', 'X stop', 'C center legs', 'mouse aim', 'LMB/1 and RMB/2 fire', 'F flush',
   'O override', 'V camera', 'R restart', 'M sound', 'Esc free mouse', 'P pause', 'F3 stats', 'F4 tuning',
 ];
+
+/** With `?look=`, the HUD sketch of that art direction stands in for the real one. */
+const look = readLook();
+const Sketch = look ? SKETCHES[look] : null;
 
 export const App = ({ game }: { game: Game }) => {
   const [debug, setDebug] = useState(false);
@@ -30,7 +36,7 @@ export const App = ({ game }: { game: Game }) => {
 
   return (
     <>
-      <Hud game={game} />
+      {Sketch ? <Sketch game={game} /> : <Hud game={game} />}
       {debug && <DebugOverlay stats={game.stats} />}
       <TuningPanel game={game} />
       {paused && (
@@ -38,11 +44,13 @@ export const App = ({ game }: { game: Game }) => {
           Paused, and your mouse is free. Click the game to resume.
         </div>
       )}
-      <div className="help">
-        {HELP.map((item) => (
-          <span key={item}>{item}</span>
-        ))}
-      </div>
+      {(!Sketch || paused) && (
+        <div className="help">
+          {HELP.map((item) => (
+            <span key={item}>{item}</span>
+          ))}
+        </div>
+      )}
     </>
   );
 };

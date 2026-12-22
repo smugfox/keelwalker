@@ -57,7 +57,8 @@ const torso = (d: Draft, p: PaintC, enemy: boolean): void => {
   k.tint(p.iron).box(2.5, 1.35, 3.7, { y: 0.98, z: -0.1 });
   k.tint(p.iron).box(0.5, 0.3, 4.2, { y: 0.3, z: -0.1 });
   for (const z of [-1.9, -0.7, 0.5, 1.7]) {
-    for (const side of [-1, 1]) k.tint(p.rib).beam([side * 1.88, 1.25, z], [side * 0.3, 0.22, z], 0.2, 0.24);
+    for (const side of [-1, 1]) k.tint(p.rib).beam([side * 1.88, 1.3, z], [side * 1.45, 0.3, z], 0.2, 0.24);
+    k.tint(p.rib).box(3.1, 0.2, 0.24, { y: 0.26, z });
   }
 
   const rings = SHELL.map(([z, beam, gunwale, keel]) => shellRing(z, beam, gunwale, keel));
@@ -177,6 +178,25 @@ const arm = (d: Draft, p: PaintC, side: -1 | 1, weapon: WeaponId | null): void =
   }
 };
 
+/**
+ * What the pilot sees: the slot sawn through the planking, a strake above and below and a rib
+ * either side. Nothing crosses the middle of the view at any aim.
+ */
+const cockpit = (k: Kit, p: PaintC, eye: ChassisLayout['eye']): void => {
+  const z = eye.z - 0.9;
+  k.tint(p.strakeDark).box(3.6, 0.5, 0.3, { y: eye.y + 0.95, z });
+  k.tint(p.strake).box(3.6, 0.22, 0.34, { y: eye.y + 0.72, z });
+  k.tint(p.strakeDark).box(3.6, 0.5, 0.3, { y: eye.y - 1.05, z });
+  k.tint(p.strake).box(3.6, 0.22, 0.34, { y: eye.y - 0.8, z });
+  for (const side of [-1, 1] as const) {
+    k.tint(p.rib).box(0.2, 1.5, 0.24, { x: side * 1.14, y: eye.y, z: z + 0.04, rz: side * 0.1 });
+    k.tint(p.iron).box(0.1, 0.1, 0.3, { x: side * 1.14, y: eye.y + 0.45, z });
+    k.tint(p.iron).box(0.1, 0.1, 0.3, { x: side * 1.14, y: eye.y - 0.45, z });
+  }
+  // The inside of the shell is in its own shade.
+  k.wash((_, __, color) => color.multiplyScalar(0.45));
+};
+
 export const trawlerC = (layout: ChassisLayout, loadout: Readonly<Loadout>, enemy: boolean, ink: number): ShipParts => {
   const p = enemy ? ENEMY_C : PLAYER_C;
   const d = new Draft();
@@ -187,5 +207,6 @@ export const trawlerC = (layout: ChassisLayout, loadout: Readonly<Loadout>, enem
     leg(d, p, side, layout.thigh, layout.shin);
     arm(d, p, side, loadout.mounts[side < 0 ? 'leftArm' : 'rightArm']?.weapon ?? null);
   }
+  if (!enemy) cockpit(d.cockpit, p, layout.eye);
   return d.finish(0, ink);
 };

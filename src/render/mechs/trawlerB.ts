@@ -201,6 +201,23 @@ const arm = (d: Draft, p: PaintB, side: -1 | 1, weapon: WeaponId | null): void =
   }
 };
 
+/**
+ * What the pilot sees of the wheelhouse: a round-headed window with a brass rim, wide enough that
+ * nothing crosses the middle of the view at any aim.
+ */
+const cockpit = (k: Kit, p: PaintB, eye: ChassisLayout['eye']): void => {
+  const z = eye.z - 0.9;
+  const steps = 9;
+  for (let i = 0; i < steps; i++) {
+    const a = Math.PI * (0.06 + (0.88 * (i + 0.5)) / steps);
+    const place = { x: Math.cos(a) * 1.3, y: eye.y - 0.25 + Math.sin(a) * 1.12, z, rz: a - Math.PI / 2 };
+    k.tint(p.black).box(0.52, 0.34, 0.3, { ...place, x: Math.cos(a) * 1.44, y: eye.y - 0.25 + Math.sin(a) * 1.26 });
+    k.tint(p.brass).box(0.5, 0.07, 0.36, place);
+  }
+  k.tint(p.black).box(3.6, 0.5, 0.5, { y: eye.y - 0.88, z });
+  k.tint(p.brass).box(3.6, 0.07, 0.56, { y: eye.y - 0.61, z });
+};
+
 export const trawlerB = (layout: ChassisLayout, loadout: Readonly<Loadout>, enemy: boolean): ShipParts => {
   const p = enemy ? ENEMY_B : PLAYER_B;
   const d = new Draft();
@@ -211,5 +228,6 @@ export const trawlerB = (layout: ChassisLayout, loadout: Readonly<Loadout>, enem
     leg(d, p, side, layout.thigh, layout.shin);
     arm(d, p, side, loadout.mounts[side < 0 ? 'leftArm' : 'rightArm']?.weapon ?? null);
   }
+  if (!enemy) cockpit(d.cockpit, p, layout.eye);
   return d.finish(0.5);
 };

@@ -55,6 +55,8 @@ export interface PhotoSpec {
 declare global {
   interface Window {
     kwPhoto?: PhotoSpec | null;
+    /** Draw calls and triangles of each mech as built, without its shadow. */
+    kwMechs?: { drawCalls: number; triangles: number }[];
   }
 }
 
@@ -218,6 +220,16 @@ export class Stage {
   sky: Mesh | null = null;
   /** The player's mech, for its cockpit frame. */
   player: ShipDesign | null = null;
+
+  /** Takes note of a mech as it is built. */
+  adopt(index: number, design: ShipDesign): ShipDesign {
+    if (index === 0) {
+      this.player = design;
+      window.kwMechs = [];
+    }
+    (window.kwMechs ??= [])[index] = { drawCalls: design.drawCalls, triangles: design.triangles };
+    return design;
+  }
   private black = false;
   private background: Scene['background'] = null;
   private fog: Scene['fog'] = null;

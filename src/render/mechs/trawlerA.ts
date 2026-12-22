@@ -192,6 +192,23 @@ const arm = (d: Draft, p: PaintA, side: -1 | 1, weapon: WeaponId | null): void =
   }
 };
 
+/**
+ * What the pilot sees of the wheelhouse: the sill, two corner posts and the head of the window.
+ * Nothing crosses the middle of the view, at any aim.
+ */
+const cockpit = (k: Kit, p: PaintA, eye: ChassisLayout['eye']): void => {
+  const z = eye.z - 0.9;
+  k.tint(p.house).box(3.4, 0.5, 0.5, { y: eye.y - 0.86, z });
+  k.tint(p.wood).box(3.4, 0.07, 0.1, { y: eye.y - 0.59, z: z - 0.26 });
+  k.tint(p.house).box(3.4, 0.3, 0.4, { y: eye.y + 0.86, z });
+  k.tint(p.trim).box(3.4, 0.06, 0.44, { y: eye.y + 0.69, z });
+  for (const side of [-1, 1] as const) {
+    k.tint(p.house).box(0.16, 1.5, 0.16, { x: side * 1.12, y: eye.y + 0.05, z, rz: side * -0.07 });
+  }
+  // Indoors, out of the noon sun.
+  k.wash((_, __, color) => color.multiplyScalar(0.62));
+};
+
 export const trawlerA = (layout: ChassisLayout, loadout: Readonly<Loadout>, enemy: boolean): ShipParts => {
   const p = enemy ? ENEMY_A : PLAYER_A;
   const d = new Draft();
@@ -208,5 +225,6 @@ export const trawlerA = (layout: ChassisLayout, loadout: Readonly<Loadout>, enem
       if (normal.y < -0.5) color.multiplyScalar(0.82);
     });
   }
+  if (!enemy) cockpit(d.cockpit, p, layout.eye);
   return d.finish();
 };

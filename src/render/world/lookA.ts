@@ -278,9 +278,7 @@ export const createLookA = (ctx: LookContext): Look => {
     sun: SUN,
     design(unit, index) {
       const layout = LAYOUTS[unit.loadout.chassis];
-      const design = shipDesign(trawlerA(layout, unit.loadout, unit.team !== 'player'), style, layout);
-      if (index === 0) stage.player = design;
-      return design;
+      return stage.adopt(index, shipDesign(trawlerA(layout, unit.loadout, unit.team !== 'player'), style, layout));
     },
     frame: (camera, mechs, cockpit) => stage.frame(camera, mechs, cockpit),
   };

@@ -36,6 +36,9 @@ export interface ShipStyle {
 
 /** The design, plus what only a look needs. */
 export interface ShipDesign extends MechDesign {
+  /** Meshes drawn in the chase view, and their triangles. For checking the budget. */
+  readonly drawCalls: number;
+  readonly triangles: number;
   /** Shown in place of the torso when the camera is inside it. */
   readonly cockpit: Object3D | null;
 }
@@ -64,6 +67,18 @@ export const shipDesign = (parts: ShipParts, style: ShipStyle, layout: ChassisLa
   const glow = new MeshBasicMaterial({ vertexColors: true });
   const ink = new MeshBasicMaterial({ color: style.ink ?? 0x000000, side: BackSide });
   const slots = {} as Record<Slot, Group>;
+  let drawCalls = 0;
+  let triangles = 0;
+  const count = (geometry: BufferGeometry): void => {
+    drawCalls++;
+    triangles += (geometry.getAttribute('position')?.count ?? 0) / 3;
+  };
+  for (const layer of [parts.paint, parts.glow, parts.ink ?? {}]) {
+    for (const slot of SLOTS) {
+      const geometry = layer[slot];
+      if (geometry) count(geometry);
+    }
+  }
   for (const slot of SLOTS) {
     const group = new Group();
     const painted = parts.paint[slot];
@@ -101,6 +116,8 @@ export const shipDesign = (parts: ShipParts, style: ShipStyle, layout: ChassisLa
     arms: [slots.armL, slots.armR],
     legs,
     cockpit,
+    drawCalls,
+    triangles,
     shade(part, wear, flash) {
       const material = paints[part];
       material.color.setScalar(1).lerp(WRECKED, wear);
