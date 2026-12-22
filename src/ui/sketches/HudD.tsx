@@ -117,7 +117,7 @@ export const HudD = ({ game }: { game: Game }) => {
           <Figure side="self" />
         </div>
         <div className="skd-nav">
-          <div className="skd-radar" data-radar="600">
+          <div className="skd-radar" data-radar="300">
             <span className="skd-ring" />
             <svg className="skd-own" viewBox="-20 -20 40 40" aria-hidden="true">
               <path d="M-14 -20 L0 0 L14 -20" className="skd-cone" />
@@ -126,7 +126,7 @@ export const HudD = ({ game }: { game: Game }) => {
               </g>
             </svg>
             <Blips />
-            <em>600 M</em>
+            <em>300 M</em>
           </div>
           <div className="skd-drive">
             <div className="skd-bar skd-throttle">
