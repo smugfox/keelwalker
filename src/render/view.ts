@@ -4,15 +4,18 @@ import {
   SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
 import { CAMERA } from '../data/controls';
+import { DRONES } from '../data/drones';
 import { type FeelSpec, HAZE } from '../data/feel';
 import { LAYOUTS } from '../data/layout';
 import { terrainHeight } from '../data/terrain';
 import { direction } from '../sim/frames';
-import type { EventReader, SimConfig, SimEvent, SimView, Vec3 } from '../types';
+import { DRONE_ID, type EventReader, type SimConfig, type SimEvent, type SimView, type Vec3 } from '../types';
 import { CameraRig } from './camera';
 import { Effects } from './effects';
 import { GreyMech } from './mechs/greyMech';
 import { falloff } from './shake';
+import { Drones } from './world/drones';
+import { Site, type SitePaint } from './world/site';
 import { createLook } from './world/look';
 import { readLook } from './world/lookId';
 import type { Look } from './world/stage';
@@ -30,11 +33,19 @@ export interface ScreenPoint {
 
 /** The two crosshair marks. */
 export interface AimMarks {
+  /** The middle of the player's target, and how tall it stands on screen in pixels. */
+  readonly target: ScreenPoint & { size: number };
   /** Where shots go. */
   readonly dot: ScreenPoint;
   /** Where the mouse wants the aim, ahead of the torso while it catches up. */
   readonly ring: ScreenPoint;
 }
+
+const greyPaint = (): SitePaint => {
+  const solid = (): MeshLambertMaterial => new MeshLambertMaterial({ vertexColors: true });
+  const ground = new MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  return { concrete: solid(), sheet: solid(), plain: solid(), ground, water: new MeshLambertMaterial({ vertexColors: true }) };
+};
 
 /** Grey box view: terrain, solid boxes and mechs made of boxes. */
 export class View {
@@ -42,13 +53,19 @@ export class View {
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(60, 1, 0.5, 1200);
   private readonly sun = new DirectionalLight(0xfff1d8, 2.4);
-  private mechs: readonly GreyMech[] = [];
+  /** One for each mech in the state, made as it appears. */
+  private readonly mechs: GreyMech[] = [];
+  private readonly drones: Drones;
+  private readonly site: Site;
+  private seconds = 0;
   private readonly rig: CameraRig;
   private readonly effects = new Effects(readLook() !== null);
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   private width = 1;
   private height = 1;
-  readonly marks: AimMarks = { dot: { x: 0, y: 0, visible: false }, ring: { x: 0, y: 0, visible: false } };
+  readonly marks: AimMarks = {
+    dot: { x: 0, y: 0, visible: false }, ring: { x: 0, y: 0, visible: false }, target: { x: 0, y: 0, visible: false, size: 0 },
+  };
   private readonly point = new Vector3();
   private readonly aim = new Vector3();
   private readonly eye = new Vector3();
@@ -83,9 +100,15 @@ export class View {
 
     if (!this.look) this.greyBox(sceneSpec);
 
-    this.rig = new CameraRig(this.camera, sceneSpec, feel);
-    this.scene.add(this.effects.group);
-    this.resetMechs();
+    const heightAt = (x: number, z: number): number => terrainHeight(sceneSpec.terrain, x, z);
+    const objective = config.mission?.objective.box;
+    // The camera keeps out of the pumphouse as it does out of anything else solid.
+    this.rig = new CameraRig(this.camera, objective ? { ...sceneSpec, boxes: [...sceneSpec.boxes, objective] } : sceneSpec, feel);
+    this.site = new Site({ mission: config.mission, pools: sceneSpec.pools }, heightAt, this.look?.sitePaint() ?? greyPaint());
+    this.drones = new Drones(this.look?.dronePaint() ?? new MeshLambertMaterial({ vertexColors: true }), heightAt);
+    this.effects.setGround(heightAt);
+    this.effects.setSite(objective ?? null, sceneSpec.pools);
+    this.scene.add(this.site.group, this.drones.group, this.effects.group);
   }
 
   /** The phase 1 ground and boxes. */
@@ -131,31 +154,41 @@ export class View {
     this.rig.toggle();
   }
 
-  /** Fresh mechs, for the start and for a restart. */
+  /** Forgets every mech, drone and effect, for a restart. The next frame draws what is there. */
   resetMechs(): void {
     for (const mech of this.mechs) mech.dispose();
+    this.mechs.length = 0;
+    this.shell.length = 0;
+    this.drones.reset();
+    this.rig.reset();
+    this.effects.reset();
+    this.marks.dot.visible = this.marks.ring.visible = this.marks.target.visible = false;
+  }
+
+  /** Makes a drawn mech for every one in the state that hasn't one yet. Waves add them mid-fight. */
+  private sync(state: SimView): void {
     const { config, feel } = this;
-    const heightAt = (x: number, z: number): number => terrainHeight(config.scene.terrain, x, z);
-    this.effects.setGround(heightAt);
-    this.mechs = config.units.map((unit, index) => {
-      const id = unit.loadout.chassis;
+    while (this.mechs.length < state.mechs.length) {
+      const index = this.mechs.length;
+      const unit = state.mechs[index];
+      if (!unit) return;
+      const id = unit.chassis;
+      const heightAt = (x: number, z: number): number => terrainHeight(config.scene.terrain, x, z);
       const color = unit.team === 'player' ? 0x6f9a92 : 0xa8705c;
       const mech = new GreyMech(config.chassis[id], LAYOUTS[id], feel, heightAt, color, this.look?.design(unit, index));
       this.scene.add(mech.group);
-      return mech;
-    });
-    this.shell = [];
-    this.mechs[0]?.torso.traverse((o) => {
-      if (o instanceof Mesh && !o.userData['cockpit']) this.shell.push(o.material as MeshLambertMaterial);
-    });
-    this.rig.reset();
-    this.effects.reset();
-    this.marks.dot.visible = this.marks.ring.visible = false;
+      this.mechs.push(mech);
+      if (index !== 0) continue;
+      mech.torso.traverse((o) => {
+        if (o instanceof Mesh && !o.userData['cockpit']) this.shell.push(o.material as MeshLambertMaterial);
+      });
+    }
   }
 
   /** Effects and camera shake for this frame's events. Call before they are cleared. */
   handleEvents(events: EventReader, state: SimView): void {
-    this.effects.handle(events);
+    this.sync(state);
+    this.effects.handle(events, state, this.mechs);
     for (let i = 0; i < events.length; i++) this.jolt(events.at(i), state);
   }
 
@@ -177,6 +210,10 @@ export class View {
   }
 
   render(state: SimView, alpha: number, dt: number): void {
+    this.sync(state);
+    this.seconds += dt;
+    this.drones.update(state, alpha, dt);
+    this.site.update(state, this.seconds);
     for (let i = 0; i < state.mechs.length; i++) {
       const mech = state.mechs[i];
       if (mech) this.mechs[i]?.update(mech, alpha, dt);
@@ -202,15 +239,54 @@ export class View {
     this.renderer.render(this.scene, this.camera);
   }
 
+  /** Where the player's target is on screen, for the lock marker. */
+  private markTarget(state: SimView): void {
+    const out = this.marks.target;
+    const id = state.mechs[0]?.target ?? -1;
+    let x = 0;
+    let y = 0;
+    let z = 0;
+    let tall = 0;
+    if (id >= DRONE_ID) {
+      const drone = state.drones[id - DRONE_ID];
+      if (drone?.alive) {
+        const spec = DRONES[drone.kind];
+        x = drone.position.x;
+        y = drone.position.y + spec.box.center.y;
+        z = drone.position.z;
+        tall = spec.box.half.y * 2.4;
+      }
+    } else {
+      const mech = id >= 0 ? state.mechs[id] : undefined;
+      const drawn = id >= 0 ? this.mechs[id] : undefined;
+      if (mech?.alive && drawn) {
+        const layout = LAYOUTS[mech.chassis];
+        x = drawn.shown.x;
+        y = drawn.shown.y + layout.torsoHeight + layout.boxes.hull.center.y * 0.5;
+        z = drawn.shown.z;
+        tall = layout.torsoHeight + layout.boxes.hull.half.y;
+      }
+    }
+    if (tall === 0) {
+      out.visible = false;
+      return;
+    }
+    const to = this.aim.set(x, y, z);
+    const far = this.camera.position.distanceTo(to);
+    this.project(to, out);
+    out.size = (tall / Math.max(1, far)) * (this.height / 2) * (this.camera.projectionMatrix.elements[5] ?? 1);
+  }
+
   /** Call after `render`. `prevAim` is the player's aim point one step before the latest. */
   markAim(state: SimView, prevAim: Readonly<Vec3>, alpha: number): void {
     const { dot, ring } = this.marks;
     const mech = state.mechs[0];
     const player = this.mechs[0];
     if (!mech?.alive || !player) {
-      dot.visible = ring.visible = false;
+      dot.visible = ring.visible = this.marks.target.visible = false;
       return;
     }
+    this.markTarget(state);
     const to = mech.aimPoint;
     this.aim.set(
       prevAim.x + (to.x - prevAim.x) * alpha,

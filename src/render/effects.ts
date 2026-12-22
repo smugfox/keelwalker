@@ -4,7 +4,7 @@ import {
 } from 'three';
 import { LAYOUTS } from '../data/layout';
 import { STEP_SECONDS } from '../data/sim';
-import type { EventReader, MountId, SimEvent, SimView } from '../types';
+import type { BoxShape, BrinePool, EventReader, MountId, SimEvent, SimView } from '../types';
 import type { GreyMech } from './mechs/greyMech';
 import { muzzleWorld } from './muzzle';
 import { WarEffects } from './world/warEffects';
@@ -171,7 +171,13 @@ export class Effects {
     for (const end of this.ends) end.on = false;
   }
 
-  handle(events: EventReader): void {
+  /** The pumphouse and the brine pools, which some effects mark. */
+  setSite(objective: BoxShape | null, pools: readonly BrinePool[]): void {
+    if (this.war) this.war.site = { objective, pools };
+  }
+
+  handle(events: EventReader, state: SimView, mechs: readonly GreyMech[]): void {
+    this.war?.see(state, mechs);
     if (this.war) for (let i = 0; i < events.length; i++) this.war.react(events.at(i));
     else for (let i = 0; i < events.length; i++) this.react(events.at(i));
   }
@@ -201,8 +207,25 @@ export class Effects {
         } else this.flash(x, y, z, 1.4, 0.08);
         break;
       case 'impact':
-        this.flash(x, y, z, 4.5, 0.14);
-        this.burst(x, y, z, 14, 13, 0.9, 2.4, 0x4a423a, 0.7);
+        if (e.weapon === 'depthMortar') {
+          this.flash(x, y + 1, z, 14, 0.3);
+          this.burst(x, y, z, 50, 18, 1.4, 3.6, 0x4a423a, 0.9);
+        } else if (e.weapon === 'rivetGun' || e.weapon === 'lightRivetGun') {
+          this.flash(x, y, z, 1, 0.06);
+        } else {
+          this.flash(x, y, z, 4.5, 0.14);
+          this.burst(x, y, z, 14, 13, 0.9, 2.4, 0x4a423a, 0.7);
+        }
+        break;
+      case 'droneDamaged':
+        this.flash(x, y + 2, z, 1.6, 0.08);
+        break;
+      case 'droneDestroyed':
+        this.flash(x, y + 2, z, 6, 0.2);
+        this.burst(x, y + 2, z, 24, 12, 1.4, 2.2, 0x2b2724, 0.9);
+        break;
+      case 'objectiveDamaged':
+        this.burst(x, y, z, 4, 8, 0.8, 1.4, 0x8f8b82, 0.6);
         break;
       case 'platingBroken':
         this.burst(x, y, z, 10, 10, 0.9, 0.9, 0x3b3631, 0.8);

@@ -4,10 +4,11 @@ import {
 } from 'three';
 import { LAYOUTS } from '../../data/layout';
 import { terrainHeight } from '../../data/terrain';
-import type { StaticBox } from '../../types';
-import { shipDesign } from '../mechs/ship';
+import type { Loadout, StaticBox } from '../../types';
+import { type ShipParts, shipDesign } from '../mechs/ship';
 import { trawlerD } from '../mechs/trawlerD';
 import { Kit } from './kit';
+import { type SitePlan, clearOfSite } from './site';
 import {
   type Look, type LookContext, Stage, canvasTexture, fbm, hash, mix, noise, paintPixels, skyDome, skyU, smoothstep,
   solidMesh, terrainGeometry,
@@ -336,6 +337,8 @@ const dress = (ctx: LookContext): Kits => {
   const { boxes, terrain } = ctx.config.scene;
   const heightAt = (x: number, z: number): number => terrainHeight(terrain, x, z);
   const builders = [building, containers, bunker, outcrop];
+  const plan: SitePlan = { mission: ctx.config.mission, pools: ctx.config.scene.pools };
+  const clear = (x: number, z: number, margin = 1): boolean => clearOfSite(plan, x, z, margin);
   boxes.forEach((box, index) => {
     const build = builders[index % builders.length] ?? outcrop;
     for (const kit of Object.values(ks)) kit.push({ x: box.center.x, y: box.center.y - box.half.y, z: box.center.z, ry: box.yaw });
@@ -355,6 +358,7 @@ const dress = (ctx: LookContext): Kits => {
     for (let i = 0; i < 26; i++) {
       const [x, z] = beside(office, 3 + ks.concrete.random() * 12, (ks.concrete.random() < 0.5 ? 0.3 : -2 * office.half.z - 2.2) + ks.concrete.random() * 1.8);
       const s = 0.25 + ks.concrete.random() * 0.5;
+      if (!clear(x, z)) continue;
       ks.concrete.tint(mix(P.concrete, P.concreteDark, ks.concrete.random())).box(s * 1.8, s, s * 1.3, {
         x, y: heightAt(x, z) + s * 0.3, z, ry: ks.concrete.random() * 3, rz: (ks.concrete.random() - 0.5) * 0.6,
       });
@@ -372,7 +376,7 @@ const dress = (ctx: LookContext): Kits => {
     const r = 8 + Math.sqrt(k.random()) * 165;
     const x = Math.cos(a) * r;
     const z = -35 + Math.sin(a) * r;
-    if (fbm(x / 40, z / 40, 3, 21) < 0.42 || Math.hypot(x, z) > 345) continue;
+    if (fbm(x / 40, z / 40, 3, 21) < 0.42 || Math.hypot(x, z) > 345 || !clear(x, z, 1.5)) continue;
     const y = heightAt(x, z);
     const size = 0.3 + k.random() * 0.45;
     const green = mix(P.scrub, P.dry, k.random());
@@ -395,6 +399,7 @@ const dress = (ctx: LookContext): Kits => {
     const x = Math.cos(a) * r;
     const z = -35 + Math.sin(a) * r;
     const s = 0.15 + ks.rock.random() * ks.rock.random() * 0.75;
+    if (!clear(x, z, 1.5)) continue;
     ks.rock.tint(mix(P.rock, P.rockPale, ks.rock.random())).ball(s, {
       x, y: heightAt(x, z) + s * 0.25, z, sx: 1 + ks.rock.random() * 0.8, sy: 0.6 + ks.rock.random() * 0.4, ry: ks.rock.random() * 3, rz: (ks.rock.random() - 0.5) * 0.6,
     }, 5, 20);
@@ -404,6 +409,7 @@ const dress = (ctx: LookContext): Kits => {
     const z = -36 - i * 0.9;
     const y = heightAt(x, z);
     const lean = (k.random() - 0.5) * 0.3;
+    if (!clear(x, z)) continue;
     k.tint(P.wood).box(0.1, 1.3, 0.1, { x, y: y + 0.6, z, rz: lean, rx: (k.random() - 0.5) * 0.2 });
     if (i > 0 && i % 5 !== 0) {
       const y0 = heightAt(x - 3.2, z + 0.9);
@@ -462,6 +468,7 @@ const dress = (ctx: LookContext): Kits => {
       for (const wheel of [-1.05, 1.05]) {
         const px = x + Math.cos(heading) * wheel;
         const pz = z - Math.sin(heading) * wheel;
+        if (!clear(px, pz, 2)) continue;
         m.tint(0x2a241d).box(0.5, 0.03, 4.4, { x: px, y: heightAt(px, pz) + 0.05, z: pz, ry: heading });
       }
     }
@@ -470,6 +477,7 @@ const dress = (ctx: LookContext): Kits => {
     const z = 4 + i * 5.2;
     const x = (i % 2 ? 1.5 : -1.5) + Math.sin(i * 0.3) * 3;
     for (const [px, pz, w, l] of [[x, z, 1.5, 1.9], [x - 0.5, z - 1.65, 0.6, 0.9], [x + 0.5, z - 1.65, 0.6, 0.9], [x, z + 1.3, 0.9, 0.6]] as const) {
+      if (!clear(px, pz)) continue;
       m.tint(0x2a241d).box(w, 0.03, l, { x: px, y: heightAt(px, pz) + 0.05, z: pz });
     }
   }
@@ -558,6 +566,21 @@ export const createLookD = (ctx: LookContext): Look => {
   const styles = paints.map((maps) => ({
     paint: () => new MeshStandardMaterial({ ...maps, bumpScale: 1.6, roughness: 1, metalness: 0.2, vertexColors: true }),
   }));
+  // Mech geometry is built once for each kind and fit, and shared by every mech drawn from it.
+  const built = new Map<string, ShipParts>();
+  const parts = (loadout: Readonly<Loadout>, enemy: boolean): ShipParts => {
+    const { chassis, mounts } = loadout;
+    const key = `${enemy} ${chassis} ${mounts.leftArm?.weapon} ${mounts.rightArm?.weapon} ${mounts.shoulder?.weapon}`;
+    let found = built.get(key);
+    if (!found) {
+      found = trawlerD(LAYOUTS[chassis], loadout, enemy);
+      found.shared = true;
+      built.set(key, found);
+    }
+    return found;
+  };
+  // The mission's enemies are built now, so that a wave arriving doesn't stall the fight.
+  if (config.mission) for (const loadout of Object.values(config.mission.loadouts)) parts(loadout, true);
   SPRITE_LIGHT.sun.value.set(SUN.x, SUN.y, SUN.z).normalize();
   window.kwMemory = () => ({
     geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length ?? 0,
@@ -571,8 +594,16 @@ export const createLookD = (ctx: LookContext): Look => {
       const enemy = unit.team !== 'player';
       const style = styles[enemy ? 1 : 0] ?? styles[0];
       if (!style) throw new Error('no paint');
-      return stage.adopt(index, shipDesign(trawlerD(layout, unit.loadout, enemy), style, layout));
+      return stage.adopt(index, shipDesign(parts(unit.loadout, enemy), style, layout));
     },
+    dronePaint: () => new MeshStandardMaterial({ ...paints[1], bumpScale: 1.6, roughness: 1, metalness: 0.2, vertexColors: true }),
+    sitePaint: () => ({
+      concrete: new MeshStandardMaterial({ ...concrete, bumpScale: 1.5, roughness: 1, metalness: 0, vertexColors: true }),
+      sheet: new MeshStandardMaterial({ ...sheet, bumpScale: 1, roughness: 1, metalness: 0.1, vertexColors: true }),
+      plain: new MeshStandardMaterial({ roughness: 0.85, metalness: 0.05, vertexColors: true }),
+      ground: new MeshStandardMaterial({ roughness: 0.95, metalness: 0, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+      water: new MeshStandardMaterial({ roughness: 0.08, metalness: 0.4, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false }),
+    }),
     frame(camera, mechs, cockpit) {
       stage.frame(camera, mechs, cockpit);
       smoke(camera, performance.now() / 1000);

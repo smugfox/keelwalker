@@ -22,6 +22,8 @@ export interface ShipParts {
   ink?: Layer;
   /** Seen only from the cockpit camera, in the torso's frame. */
   cockpit?: BufferGeometry;
+  /** Other mechs draw from the same geometry, so a mech that goes leaves it be. */
+  shared?: boolean;
 }
 
 /** A material that can be tinted for damage. */
@@ -151,8 +153,10 @@ export const shipDesign = (parts: ShipParts, style: ShipStyle, layout: ChassisLa
       }
     },
     dispose() {
-      for (const group of Object.values(slots)) {
-        for (const child of group.children) if (child instanceof Mesh) child.geometry.dispose();
+      if (!parts.shared) {
+        for (const group of Object.values(slots)) {
+          for (const child of group.children) if (child instanceof Mesh) child.geometry.dispose();
+        }
       }
       for (const material of Object.values(paints)) material.dispose();
       glow.dispose();

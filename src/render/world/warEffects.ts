@@ -2,9 +2,11 @@ import {
   type Camera, Color, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, Matrix4, MeshBasicMaterial,
   MeshLambertMaterial, PlaneGeometry, PointLight, Quaternion, Vector3,
 } from 'three';
+import { DARTS, EFFECT_LIMITS, EFFECT_POOLS, EFFECT_TIMES, SHELLS } from '../../data/effects';
 import { LAYOUTS } from '../../data/layout';
 import { STEP_SECONDS } from '../../data/sim';
-import type { SimEvent, SimView } from '../../types';
+import { WEAPONS } from '../../data/weapons';
+import { type BoxShape, type BrinePool, DRONE_ID, OBJECTIVE_ID, type SimEvent, type SimView } from '../../types';
 import type { GreyMech } from '../mechs/greyMech';
 import { muzzleWorld } from '../muzzle';
 import { SpriteBatch, StreakBatch } from './sprites';
@@ -16,27 +18,25 @@ import { canvasTexture, fbm, paintPixels, smoothstep } from './stage';
  * fixed size and made once. The lights always exist, so nothing recompiles in a fight.
  */
 
-const SMOKE = 320;
-const GLOWS = 64;
-const SPARKS = 192;
-const CHUNKS = 56;
-const SCORCHES = 24;
-const LIGHTS = 3;
-const BEAMS = 12;
-const SLUGS = 48;
+const SMOKE = EFFECT_POOLS.smoke;
+const GLOWS = EFFECT_POOLS.glows;
+const SPARKS = EFFECT_POOLS.sparks;
+const CHUNKS = EFFECT_POOLS.chunks;
+const SCORCHES = EFFECT_POOLS.scorches;
+const LIGHTS = EFFECT_POOLS.lights;
+const BEAMS = EFFECT_POOLS.beams;
+const DARTS_MAX = EFFECT_POOLS.darts;
 /** Beam ends are remembered for this many mechs, with this many weapons each. */
 const MECHS = 16;
 const MOUNTS = 3;
-/** Seconds between sparks where a beam burns, and between puffs from a burning mech. */
-const SPARK_EVERY = 0.05;
-const SMOKE_EVERY = 0.09;
-/** A mech smokes once its hull plating is down to this share. */
-const BADLY_HURT = 0.35;
-/** Longest streak behind a shell, meters, and how far out it starts. */
-const STREAK = 18;
-const CLEAR_OF_GUN = 2.5;
-const GRAVITY = 24;
+const SPARK_EVERY = EFFECT_TIMES.sparkEvery;
+const SMOKE_EVERY = EFFECT_TIMES.smokeEvery;
+const BADLY_HURT = EFFECT_LIMITS.badlyHurt;
+const CLEAR_OF_GUN = EFFECT_LIMITS.clearOfGun;
+const GRAVITY = EFFECT_LIMITS.gravity;
 const NO_FLOOR = -1e5;
+/** Numbers kept for each dart: from, to, age. */
+const D = 7;
 
 type Tone = readonly [number, number, number];
 const tone = (hex: number): Tone => {
@@ -54,7 +54,9 @@ const BEAM_FLARE: Tone = [0.45, 0.75, 1.0];
 const MOLTEN: Tone = [1.0, 0.78, 0.45];
 const EMBER: Tone = [1.0, 0.36, 0.08];
 const FLASH: Tone = [1.0, 0.86, 0.6];
-const TRACER: Tone = [1.0, 0.55, 0.18];
+const WATER = tone(0x9fb0a4);
+const CONCRETE = tone(0x8f8b82);
+const NOBODY = -1;
 
 const P = 21;
 
@@ -297,9 +299,23 @@ export class WarEffects {
   /** Height of the ground, for telling a hit on the ground from a hit on a wall. */
   ground: ((x: number, z: number) => number) | null = null;
 
+  /** The pumphouse and the brine, for what happens to them. Set by the view. */
+  site: { objective: BoxShape | null; pools: readonly BrinePool[] } = { objective: null, pools: [] };
+
   private readonly smokeBatch = new SpriteBatch(SMOKE, 'smoke', 2);
-  private readonly glowBatch = new SpriteBatch(GLOWS + 64, 'glow', 4);
-  private readonly streaks = new StreakBatch(BEAMS * 2 + SLUGS + SPARKS, 3);
+  private readonly glowBatch = new SpriteBatch(EFFECT_POOLS.glowCards, 'glow', 4);
+  private readonly streaks = new StreakBatch(BEAMS * 2 + EFFECT_POOLS.shells + SPARKS + DARTS_MAX, 3);
+  private readonly darts = new Float32Array(DARTS_MAX * D);
+  /** Whose dart each is, for moving its end when the hit is reported. */
+  private readonly dartOwner = new Int16Array(DARTS_MAX).fill(NOBODY);
+  private nextDart = 0;
+  /** Where dead drones lie smoking: x, y, z, seconds left. */
+  private readonly embers = new Float32Array(EFFECT_POOLS.embers * 4);
+  private nextEmber = 0;
+  private trailClock = 0;
+  private dustClock = 0;
+  private objectiveClock = 0;
+  private blown = false;
   private readonly smoke = new Drift(SMOKE, false);
   private readonly glows = new Drift(GLOWS, true);
   private readonly sparks = new Sparks();
@@ -317,6 +333,8 @@ export class WarEffects {
   private state: SimView | null = null;
   private mechs: readonly GreyMech[] | null = null;
 
+  private readonly from = new Vector3();
+  private readonly to = new Vector3();
   private readonly a = new Vector3();
   private readonly b = new Vector3();
   private readonly dir = new Vector3();
@@ -363,8 +381,19 @@ export class WarEffects {
     this.smokeClock = 0;
     this.seenTick = -1;
     for (const end of this.ends) end.on = false;
+    this.darts.fill(0);
+    this.dartOwner.fill(NOBODY);
+    this.embers.fill(0);
+    this.trailClock = this.dustClock = this.objectiveClock = 0;
+    this.blown = false;
     this.state = null;
     this.mechs = null;
+  }
+
+  /** Before `react`, so that the first events have someone to have come from. */
+  see(state: SimView, mechs: readonly GreyMech[]): void {
+    this.state = state;
+    this.mechs = mechs;
   }
 
   update(state: SimView, mechs: readonly GreyMech[], alpha: number, dt: number, camera: Camera): void {
@@ -375,8 +404,10 @@ export class WarEffects {
     this.streaks.clear();
     this.trackBeams(state);
     this.drawBeams(state, mechs, alpha, dt);
-    this.drawShells(state, alpha);
+    this.drawShells(state, alpha, dt);
+    this.drawDarts(dt);
     this.smoulder(state, mechs, dt);
+    this.smallThings(state, dt);
     this.smoke.update(dt, this.smokeBatch);
     this.glows.update(dt, this.glowBatch);
     this.sparks.update(dt, this.streaks);
@@ -403,9 +434,13 @@ export class WarEffects {
     const lx = x + this.away.x * 3;
     const lz = z + this.away.z * 3;
     switch (e.kind) {
-      case 'footfall':
-        this.step(x, y, z, Math.min(1.3, Math.max(0.4, e.value)));
+      case 'footfall': {
+        const force = Math.min(1.3, Math.max(0.4, e.value));
+        const level = this.waterAt(x, z);
+        if (level !== null && y < level) this.splash(x, level, z, force);
+        else this.step(x, y, z, force);
         break;
+      }
       case 'fire':
         this.fire(e);
         break;
@@ -429,6 +464,21 @@ export class WarEffects {
         break;
       case 'mechDestroyed':
         this.kill(x, y, z);
+        break;
+      case 'droneDamaged':
+        this.spray(x, y + 2, z, 4, 16, 0.8);
+        break;
+      case 'droneDestroyed':
+        this.wreck(x, y, z);
+        break;
+      case 'objectiveDamaged':
+        if (this.objectiveClock > 0) break;
+        this.objectiveClock = EFFECT_TIMES.objectiveEvery;
+        this.debris(x, y, z, 5, 9, 0.34, 0.22);
+        this.puffs(x, y, z, 3, 2.5, 1.6, 1.2, 4.2, CONCRETE, 0.7, NO_FLOOR, 1.2);
+        break;
+      case 'spawn':
+        this.arrive(x, y, z);
         break;
       default:
         break;
@@ -478,8 +528,8 @@ export class WarEffects {
 
   /** Points `away` from a hit back toward whoever made it, or up if nobody did. */
   private bounce(e: Readonly<SimEvent>): void {
-    const from = e.other >= 0 ? this.state?.mechs[e.other] : undefined;
-    if (from) this.away.set(from.pose.position.x - e.position.x, 0, from.pose.position.z - e.position.z);
+    const from = this.where(e.other);
+    if (from) this.away.set(from.x - e.position.x, 0, from.z - e.position.z);
     else this.away.set(0, 0, 0);
     if (this.away.lengthSq() > 1e-6) this.away.normalize();
   }
@@ -558,18 +608,71 @@ export class WarEffects {
     }
   }
 
+  /** Where a mech, a drone or the pumphouse stands, by unit id. */
+  private where(id: number): { x: number; y: number; z: number } | undefined {
+    if (id < 0) return undefined;
+    if (id === OBJECTIVE_ID) return this.site.objective?.center;
+    if (id >= DRONE_ID) return this.state?.drones[id - DRONE_ID]?.position;
+    return this.state?.mechs[id]?.pose.position;
+  }
+
+  /** The level of the brine over a spot, or null on dry ground. */
+  private waterAt(x: number, z: number): number | null {
+    for (let i = 0; i < this.site.pools.length; i++) {
+      const pool = this.site.pools[i];
+      if (pool && (x - pool.x) ** 2 + (z - pool.z) ** 2 < pool.radius ** 2) return pool.level;
+    }
+    return null;
+  }
+
   private fire(e: Readonly<SimEvent>): void {
     const { x, y, z } = e.position;
-    const shooter = this.state?.mechs[e.mech];
+    const shooter = e.mech < DRONE_ID ? this.state?.mechs[e.mech] : undefined;
+    const drone = e.mech >= DRONE_ID ? this.state?.drones[e.mech - DRONE_ID] : undefined;
     const drawn = this.mechs?.[e.mech];
     const { dir, u, v } = this;
     if (shooter) dir.set(shooter.aimPoint.x - x, shooter.aimPoint.y - y, shooter.aimPoint.z - z);
-    else dir.set(0, 0, -1);
-    if (dir.lengthSq() < 1e-6) dir.set(0, 0, -1);
+    else if (drone) {
+      const level = Math.cos(drone.aimPitch);
+      dir.set(-Math.sin(drone.aimYaw) * level, Math.sin(drone.aimPitch), -Math.cos(drone.aimYaw) * level);
+    } else dir.set(0, 0, -1);
+    const reach = dir.length();
+    if (reach < 1e-3) dir.set(0, 0, -1);
     dir.normalize();
-    if (e.weapon !== 'deckGun') {
-      this.flash(x, y, z, e.weapon === 'arcCutter' || e.weapon === 'needleArray' ? 2.6 : 2.2, 0.07, e.weapon === 'arcCutter' ? BEAM_FLARE : FLASH, 1);
-      return;
+    // Whichever arm's gun it was is thrown back.
+    if (drawn && (e.part === 'leftArm' || e.part === 'rightArm') && (e.weapon === 'deckGun' || e.weapon === 'needleArray')) {
+      drawn.kick(e.part === 'leftArm' ? 0 : 1);
+    }
+    switch (e.weapon) {
+      case 'arcCutter':
+        this.flash(x, y, z, 2.6, 0.07, BEAM_FLARE, 1);
+        return;
+      case 'needleArray':
+        this.flash(x, y, z, 2.6, 0.07, BEAM_FLARE, 0.9);
+        this.volley(e.mech, x, y, z, Math.min(reach > 1e-3 ? reach : WEAPONS.needleArray.range, WEAPONS.needleArray.range));
+        return;
+      // A stream fires many times a second, so it gets a flicker and nothing that lasts.
+      case 'rivetGun':
+        this.glows.spawn(x, y, z, 0, 0, 0, 0.05, 1.3, 1.7, FLASH, 0.9, NO_FLOOR, 0, 0, 0, 0, 0);
+        return;
+      case 'lightRivetGun':
+        this.glows.spawn(x, y, z, 0, 0, 0, 0.05, 0.9, 1.1, EMBER, 1.1, NO_FLOOR, 0, 0, 0, 0, 0);
+        return;
+      case 'lightDeckGun':
+        this.flash(x, y, z, 3.6, 0.09, FLASH, 1.2);
+        this.puffs(x, y, z, 3, 3, 1.0, 0.8, 2.6, GUN_SMOKE, 0.5, NO_FLOOR, 0.6);
+        return;
+      case 'flareRack':
+        this.flash(x, y, z, 2.6, 0.08, EMBER, 1.1);
+        this.puffs(x, y, z, 2, 3, 1.1, 0.9, 3.4, GUN_SMOKE, 0.55, NO_FLOOR, 1.4);
+        return;
+      case 'depthMortar':
+        this.flash(x, y + 0.5, z, 7, 0.14, FLASH, 1.4);
+        this.puffs(x, y + 0.6, z, 8, 5, 1.8, 1.4, 5, GUN_SMOKE, 0.6, NO_FLOOR, 1.8);
+        this.light(x, y + 2, z, 60, 0.15);
+        return;
+      default:
+        break;
     }
     // The big gun: a flash out of the muzzle and to its sides, a jet of smoke along the shot,
     // a ring of it round the muzzle, and the gun thrown back in its mount.
@@ -597,18 +700,35 @@ export class WarEffects {
       );
     }
     this.light(x + dir.x * 3, y + dir.y * 3 + 1, z + dir.z * 3, 60, 0.13);
-    if (shooter && drawn) {
-      // Whichever arm's muzzle the shot left from.
-      const layout = LAYOUTS[shooter.chassis];
-      const left = muzzleWorld(drawn, layout, 'leftArm', this.a).sub(e.position).lengthSq();
-      const right = muzzleWorld(drawn, layout, 'rightArm', this.b).sub(e.position).lengthSq();
-      drawn.kick(left < right ? 0 : 1);
-    }
   }
 
   private hit(e: Readonly<SimEvent>): void {
     const { x, y, z } = e.position;
     const weight = Math.min(1.4, Math.max(0.45, Math.sqrt(e.value / 30)));
+    if (e.weapon === 'needleArray') this.retarget(e.other, x, y, z);
+    if (e.weapon === 'depthMortar') {
+      this.blast(x, y, z);
+      return;
+    }
+    // A rivet: a couple of sparks, or a spit of dirt, and no more.
+    if (e.weapon === 'rivetGun' || e.weapon === 'lightRivetGun') {
+      this.spray(x, y, z, 3, 16, 0.8);
+      if (e.part === null) this.puffs(x, y, z, 1, 1.5, 0.6, 0.5, 1.8, DIRT, 0.6, NO_FLOOR, 0.8);
+      return;
+    }
+    const water = this.waterAt(x, z);
+    if (e.part === null && water !== null && y < water + 0.6) {
+      this.splash(x, water, z, weight * 1.3);
+      return;
+    }
+    if (e.mech === OBJECTIVE_ID) {
+      this.flash(x, y, z, 4 * weight, 0.09, FLASH, 1.3);
+      this.spray(x, y, z, Math.round(6 * weight), 20, 0.9);
+      this.debris(x, y, z, Math.round(6 * weight), 11, 0.34, 0.3);
+      this.puffs(x, y, z, 4, 3, 1.3, 1.1 * weight, 4 * weight, CONCRETE, 0.75, NO_FLOOR, 1.2);
+      this.light(x + this.away.x * 3, y + 1, z + this.away.z * 3, 40 * weight, 0.12);
+      return;
+    }
     if (e.part !== null) {
       // Armor: the flash, then sparks and fragments that fall, then a little smoke that clears.
       this.flash(x, y, z, 5.5 * weight, 0.09, FLASH, 1.5);
@@ -652,6 +772,199 @@ export class WarEffects {
     this.light(x, y + 1.6, z, 60 * weight, 0.12);
   }
 
+  /** A spread of darts from the gun toward the aim. */
+  private volley(owner: number, x: number, y: number, z: number, reach: number): void {
+    const { dir, u, v } = this;
+    u.crossVectors(dir, UP).normalize();
+    v.crossVectors(dir, u);
+    for (let i = 0; i < DARTS.count; i++) {
+      const n = this.nextDart;
+      this.nextDart = (n + 1) % DARTS_MAX;
+      const a = (this.random() - 0.5) * 2 * DARTS.scatter;
+      const b = (this.random() - 0.5) * 2 * DARTS.scatter;
+      const d = this.darts;
+      d[n * D] = x;
+      d[n * D + 1] = y;
+      d[n * D + 2] = z;
+      d[n * D + 3] = x + dir.x * reach + u.x * a + v.x * b;
+      d[n * D + 4] = y + dir.y * reach + u.y * a + v.y * b;
+      d[n * D + 5] = z + dir.z * reach + u.z * a + v.z * b;
+      // Negative age waits its turn. Zero marks a free slot, so the first starts just after.
+      d[n * D + 6] = -i * DARTS.spacing - 1e-6;
+      this.dartOwner[n] = owner;
+    }
+  }
+
+  /** The hit was reported: darts just fired by `owner` end there. */
+  private retarget(owner: number, x: number, y: number, z: number): void {
+    const d = this.darts;
+    for (let n = 0; n < DARTS_MAX; n++) {
+      const age = d[n * D + 6] ?? 0;
+      if (this.dartOwner[n] !== owner || age === 0 || age > DARTS.spacing) continue;
+      d[n * D + 3] = x + (this.random() - 0.5) * DARTS.scatter;
+      d[n * D + 4] = y + (this.random() - 0.5) * DARTS.scatter;
+      d[n * D + 5] = z + (this.random() - 0.5) * DARTS.scatter;
+    }
+  }
+
+  private drawDarts(dt: number): void {
+    const d = this.darts;
+    const [r, g, b] = DARTS.color;
+    for (let n = 0; n < DARTS_MAX; n++) {
+      const i = n * D;
+      let age = d[i + 6] ?? 0;
+      if (age === 0) continue;
+      age += dt;
+      if (age === 0) age = 1e-6;
+      d[i + 6] = age;
+      if (age < 0) continue;
+      this.from.set(d[i] ?? 0, d[i + 1] ?? 0, d[i + 2] ?? 0);
+      this.to.set(d[i + 3] ?? 0, d[i + 4] ?? 0, d[i + 5] ?? 0);
+      const length = this.from.distanceTo(this.to) || 1;
+      const head = age * DARTS.speed;
+      if (head - DARTS.length > length) {
+        d[i + 6] = 0;
+        continue;
+      }
+      const at = this.a.lerpVectors(this.from, this.to, Math.min(1, head / length));
+      const tail = this.b.lerpVectors(this.from, this.to, Math.max(0, head - DARTS.length) / length);
+      this.streaks.add(tail.x, tail.y, tail.z, at.x, at.y, at.z, DARTS.width, 0.8, DARTS.pin, r, g, b, 1.8);
+      if (head < length) this.glowBatch.add(at.x, at.y, at.z, 0.7, 0, 0, NO_FLOOR, r, g, b, 1.2);
+    }
+  }
+
+  /** A mortar shell landing: a tall fireball, and dust thrown out to the edge of the splash. */
+  private blast(x: number, y: number, z: number): void {
+    const reach = WEAPONS.depthMortar.kind === 'arc' ? WEAPONS.depthMortar.splashRadius : 12;
+    const ground = this.ground?.(x, z) ?? y;
+    this.flash(x, y + 2, z, reach * 2.2, 0.2, FLASH, 1.7);
+    this.flash(x, y + 1.5, z, reach, 0.45, EMBER, 1.4);
+    this.fireball(x, y + 2, z, 9, 3.5, 8, 0.8);
+    this.spray(x, y + 0.5, z, 40, 34, 1.1);
+    this.debris(x, y + 0.5, z, 20, 20, 0.55, 0.12);
+    this.puffs(x, y + 1, z, 10, 7, 3.2, 2.6, 9, BLACK_SMOKE, 0.85, NO_FLOOR, 3);
+    // A ring that runs out to about the splash radius and stops there.
+    for (let i = 0; i < 20; i++) {
+      const angle = (i / 20) * Math.PI * 2 + this.random() * 0.25;
+      const out = reach * (2.2 + 0.5 * this.random());
+      this.smoke.spawn(
+        x + Math.cos(angle) * 1.5, ground + 0.7, z + Math.sin(angle) * 1.5, Math.cos(angle) * out, 0.7, Math.sin(angle) * out,
+        1.7 + 0.6 * this.random(), 2.6, 6.5, SAND, 0.7, ground - 0.1, 0.25, 2.4,
+        (this.random() - 0.5) * 0.5, (this.random() - 0.5) * 0.15, Math.floor(this.random() * 4), 0.5,
+      );
+    }
+    this.burn(x, z, reach * 1.4);
+    this.light(x, y + 4, z, 300, 0.4);
+  }
+
+  /** A drone going up: a small kill, and a heap that smokes for a while. */
+  private wreck(x: number, y: number, z: number): void {
+    const cy = y + 2;
+    this.flash(x, cy, z, 11, 0.16, FLASH, 1.6);
+    this.flash(x, cy, z, 5, 0.35, EMBER, 1.2);
+    this.fireball(x, cy, z, 6, 2, 5, 0.7);
+    this.spray(x, cy, z, 26, 26, 1);
+    this.debris(x, cy, z, 12, 15, 0.45, 0.09);
+    this.puffs(x, cy, z, 7, 4, 2.4, 1.6, 6, BLACK_SMOKE, 0.85, NO_FLOOR, 3);
+    this.burn(x, z, 7);
+    this.light(x, cy + 1, z, 110, 0.3);
+    const n = this.nextEmber;
+    this.nextEmber = (n + 1) % EFFECT_POOLS.embers;
+    this.embers[n * 4] = x;
+    this.embers[n * 4 + 1] = y + 1.2;
+    this.embers[n * 4 + 2] = z;
+    this.embers[n * 4 + 3] = EFFECT_TIMES.emberSeconds;
+  }
+
+  /** Something joining the fight kicks up dust. */
+  private arrive(x: number, y: number, z: number): void {
+    this.puffs(x, y + 1, z, 8, 5, 2.4, 3, 9, SAND, 0.6, y - 0.1, 0.4);
+  }
+
+  /** Water thrown up out of a pool. */
+  private splash(x: number, level: number, z: number, force: number): void {
+    for (let i = 0; i < 8; i++) {
+      const angle = this.random() * Math.PI * 2;
+      const out = (2 + 4 * this.random()) * force;
+      this.smoke.spawn(
+        x + Math.cos(angle), level + 0.3, z + Math.sin(angle), Math.cos(angle) * out, (3 + 7 * this.random()) * force, Math.sin(angle) * out,
+        0.6 + 0.4 * this.random(), 0.8 * force, 3.2 * force, WATER, 0.7, level, -4, 3,
+        this.random() * 6.3, (this.random() - 0.5), Math.floor(this.random() * 4),
+      );
+    }
+  }
+
+  /** Dust under the sleds, smoke off hurt drones, wrecks and a hurt pumphouse, and its end. */
+  private smallThings(state: SimView, dt: number): void {
+    this.objectiveClock = Math.max(0, this.objectiveClock - dt);
+    this.dustClock += dt;
+    const dust = dt > 0 && this.dustClock >= EFFECT_TIMES.dustEvery;
+    if (dust) this.dustClock %= EFFECT_TIMES.dustEvery;
+    for (let i = 0; i < state.drones.length; i++) {
+      const drone = state.drones[i];
+      if (!drone?.alive || !dust) continue;
+      const { x, y, z } = drone.position;
+      if (drone.kind === 'skimmer') {
+        const fast = Math.min(1, Math.abs(drone.speed) / 20);
+        const water = this.waterAt(x, z);
+        const floor = water !== null && y < water ? water : y;
+        this.smoke.spawn(
+          x + (this.random() - 0.5) * 2.5, floor + 0.4, z + (this.random() - 0.5) * 2.5,
+          (this.random() - 0.5) * 6, 0.6, (this.random() - 0.5) * 6, 0.9 + this.random() * 0.6, 1.6, 4 + 3 * fast,
+          floor > y ? WATER : SAND, 0.3 + 0.25 * fast, floor - 0.1, 0.2, 2.5, this.random() * 6.3, 0.3, Math.floor(this.random() * 4), 0.45,
+        );
+      }
+      if (drone.health < drone.maxHealth * EFFECT_LIMITS.droneHurt) {
+        this.smoke.spawn(x, y + 2.6, z, (this.random() - 0.5), 2.5, (this.random() - 0.5), 1.4, 0.6, 2.6, BLACK_SMOKE, 0.6, NO_FLOOR, 2, 1.6, this.random() * 6.3, 0.4, Math.floor(this.random() * 4));
+      }
+    }
+    for (let n = 0; n < EFFECT_POOLS.embers; n++) {
+      const left = this.embers[n * 4 + 3] ?? 0;
+      if (left <= 0) continue;
+      this.embers[n * 4 + 3] = left - dt;
+      const x = this.embers[n * 4] ?? 0;
+      const y = this.embers[n * 4 + 1] ?? 0;
+      const z = this.embers[n * 4 + 2] ?? 0;
+      const flicker = 0.6 + 0.4 * this.random();
+      this.glowBatch.add(x, y - 0.4, z, 2.2 * flicker, 0, 0, NO_FLOOR, EMBER[0], EMBER[1], EMBER[2], 0.5 * flicker * Math.min(1, left / 2));
+      if (dust) {
+        this.smoke.spawn(x, y, z, (this.random() - 0.5), 2.5 + this.random() * 2, (this.random() - 0.5), 2.2, 0.8, 3.6, BLACK_SMOKE, 0.7, NO_FLOOR, 2.6, 1.6, this.random() * 6.3, 0.4, Math.floor(this.random() * 4));
+      }
+    }
+    this.objective(state, dust);
+  }
+
+  private objective(state: SimView, puff: boolean): void {
+    const box = this.site.objective;
+    const { objectiveHealth: health, objectiveMaxHealth: max } = state.mission;
+    if (!box || max <= 0) return;
+    const share = health / max;
+    const top = box.center.y + box.half.y;
+    if (share <= 0 && !this.blown) {
+      this.blown = true;
+      for (let i = 0; i < 5; i++) {
+        const x = box.center.x + (i - 2) * box.half.x * 0.42;
+        const z = box.center.z + (this.random() - 0.5) * box.half.z;
+        const y = box.center.y + this.random() * box.half.y * 0.6;
+        this.away.set(0, 0, 0);
+        this.flash(x, y + 3, z, 20, 0.3 + i * 0.06, FLASH, 1.5);
+        this.fireball(x, y + 3, z, 7, 4, 11, 1.2 + i * 0.1);
+        this.spray(x, y + 3, z, 30, 34, 1.1);
+        this.debris(x, y + 3, z, 12, 22, 0.8, 0.2);
+        this.puffs(x, y + 4, z, 8, 7, 5, 4, 14, BLACK_SMOKE, 0.9, NO_FLOOR, 4.5);
+      }
+      this.light(box.center.x, top + 4, box.center.z, 500, 0.7);
+    }
+    if (!puff || share >= EFFECT_LIMITS.objectiveHurt) return;
+    const heavy = share <= 0 ? 3 : 1;
+    for (let i = 0; i < heavy; i++) {
+      const x = box.center.x + (this.random() - 0.5) * box.half.x * (share <= 0 ? 1.6 : 0.5);
+      const z = box.center.z + (this.random() - 0.5) * box.half.z;
+      this.smoke.spawn(x, top - 0.5, z, 0, 4 + this.random() * 2, 0, 4 + this.random(), 2.2, 9, this.random() < 0.6 ? BLACK_SMOKE : SOOT_SMOKE, 0.75, NO_FLOOR, 3.5, 1.4, this.random() * 6.3, 0.3, Math.floor(this.random() * 4));
+      if (share <= 0) this.glowBatch.add(x, top, z, 5 * (0.6 + 0.4 * this.random()), 0, 0, NO_FLOOR, EMBER[0], EMBER[1], EMBER[2], 0.5);
+    }
+  }
+
   /** A mech going up. The position is where it stands. */
   private kill(x: number, y: number, z: number): void {
     const cy = y + 6.5;
@@ -692,7 +1005,8 @@ export class WarEffects {
       const hull = mech.parts.hull;
       if (mech.alive && hull.plating / hull.maxPlating > BADLY_HURT) continue;
       // From the engine deck, behind the hunch.
-      this.a.set((this.random() - 0.5) * 1.6, 4.3, 1.9 + (this.random() - 0.5)).applyMatrix4(drawn.torso.matrixWorld);
+      const s = LAYOUTS[mech.chassis].eye.y / LAYOUTS.trawler.eye.y;
+      this.a.set((this.random() - 0.5) * 1.6 * s, 4.3 * s, (1.9 + (this.random() - 0.5)) * s).applyMatrix4(drawn.torso.matrixWorld);
       if (!mech.alive) {
         const flicker = 0.6 + 0.4 * this.random();
         this.glowBatch.add(this.a.x, this.a.y - 0.6, this.a.z, 3.4 * flicker, 0, 0, NO_FLOOR, EMBER[0], EMBER[1], EMBER[2], 0.5 * flicker);
@@ -772,11 +1086,16 @@ export class WarEffects {
     }
   }
 
-  private drawShells(state: SimView, alpha: number): void {
+  private drawShells(state: SimView, alpha: number, dt: number): void {
+    this.trailClock += dt;
+    const trail = dt > 0 && this.trailClock >= EFFECT_TIMES.trailEvery;
+    if (trail) this.trailClock %= EFFECT_TIMES.trailEvery;
     let n = 0;
-    for (let i = 0; i < state.projectiles.length && n < SLUGS; i++) {
+    for (let i = 0; i < state.projectiles.length && n < EFFECT_POOLS.shells; i++) {
       const p = state.projectiles[i];
       if (!p?.active) continue;
+      const look = SHELLS[p.weapon];
+      if (!look) continue;
       const { position: to, prevPosition: from, velocity } = p;
       const x = from.x + (to.x - from.x) * alpha;
       const y = from.y + (to.y - from.y) * alpha;
@@ -788,11 +1107,19 @@ export class WarEffects {
       const ax = velocity.x / speed;
       const ay = velocity.y / speed;
       const az = velocity.z / speed;
-      const tail = Math.min(STREAK, flown - CLEAR_OF_GUN * 0.5);
+      const tail = Math.min(look.streak, flown - CLEAR_OF_GUN * 0.5);
+      const [r, g, b] = look.color;
       // A hot streak that narrows and cools behind the shell, and the shell itself glowing.
-      this.streaks.add(x - ax * tail, y - ay * tail, z - az * tail, x + ax * 0.5, y + ay * 0.5, z + az * 0.5, 0.34, 0.99, 0.007, TRACER[0], TRACER[1], TRACER[2], 1.5);
-      this.glowBatch.add(x, y, z, 1.7, 0, 0, NO_FLOOR, TRACER[0], TRACER[1], TRACER[2], 1.6);
+      this.streaks.add(x - ax * tail, y - ay * tail, z - az * tail, x + ax * 0.5, y + ay * 0.5, z + az * 0.5, look.width, 0.99, look.pin, r, g, b, look.gain);
+      this.glowBatch.add(x, y, z, look.glow, 0, 0, NO_FLOOR, r, g, b, 1.6);
       n++;
+      if (!trail || look.trail === 'none') continue;
+      const flare = look.trail === 'flare';
+      this.smoke.spawn(
+        x - ax * 1.2, y - ay * 1.2, z - az * 1.2, (this.random() - 0.5) * 1.5, (this.random() - 0.5) * 1.5, (this.random() - 0.5) * 1.5,
+        flare ? 0.9 + this.random() * 0.5 : 1.5, flare ? 0.55 : 0.9, flare ? 2.6 : 3.6, flare ? GUN_SMOKE : HIT_SMOKE, flare ? 0.6 : 0.5,
+        NO_FLOOR, 0.7, 1.5, this.random() * 6.3, (this.random() - 0.5), Math.floor(this.random() * 4),
+      );
     }
   }
 }

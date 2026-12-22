@@ -1,6 +1,7 @@
+import { LAYOUTS } from '../../data/layout';
 import type { ChassisLayout, Loadout, WeaponId } from '../../types';
 import type { Kit, P2, Place } from '../world/kit';
-import { ALONG_X, ALONG_Z, Draft, type ShipParts } from './ship';
+import { ALONG_X, ALONG_Z, Draft, SLOTS, type ShipParts } from './ship';
 
 /**
  * The Trawler as a 55 ton war machine: a hunched hull between wide shoulders, a small armored
@@ -259,6 +260,33 @@ const torso = (d: Draft, p: PaintD, enemy: boolean): void => {
   glow.tint(p.light).box(0.17, 0.13, 0.04, { x: -0.74, y: 2.22, z: -4.12 }).box(0.17, 0.13, 0.04, { x: -0.5, y: 2.22, z: -4.12 });
 };
 
+/** What rides the hardpoint on the deck. Its mouth is where the shoulder's shots start. */
+const shoulder = (d: Draft, p: PaintD, weapon: WeaponId, muzzle: ChassisLayout['muzzles']['shoulder']): void => {
+  const k = d.paint.torso;
+  const { y, z } = muzzle;
+  if (weapon === 'flareRack') {
+    // A squat box of tubes, open at the front, on a short post.
+    k.tint(p.metal).cyl(0.26, 0.32, 0.3, { y: y - 0.34, z: z + 0.6 }, 8);
+    plate(k.tint(p.alt), 1.7, 0.66, 1.25, 0.07, { y: y + 0.05, z: z + 0.66 });
+    plate(k.tint(p.base), 1.8, 0.1, 1.3, 0.03, { y: y + 0.42, z: z + 0.66 });
+    for (let i = 0; i < 5; i++) {
+      const x = (i - 2) * 0.31;
+      k.tint(p.dark).cyl(0.14, 0.14, 0.12, { x, y: y + (i % 2 ? -0.08 : 0.14), z: z + 0.02, ...ALONG_Z }, 8);
+      d.glow.torso.tint(0xff6a3a).cyl(0.06, 0.06, 0.02, { x, y: y + (i % 2 ? -0.08 : 0.14), z: z - 0.05, ...ALONG_Z }, 6);
+    }
+    return;
+  }
+  // The mortar: a fat short tube leaning up out of a cradle, with a recoil plate behind.
+  k.tint(p.dark).box(1.3, 0.3, 1.2, { y: y - 0.45, z: z + 0.75 });
+  for (const side of [-1, 1]) plate(k.tint(p.alt), 0.18, 0.66, 0.9, 0.05, { x: side * 0.6, y: y - 0.12, z: z + 0.7 });
+  const lean = 0.55;
+  const along = (t: number): { y: number; z: number; rx: number } => ({ y: y + Math.sin(lean) * t, z: z - Math.cos(lean) * t, rx: -Math.PI / 2 + lean });
+  k.tint(p.base).cyl(0.42, 0.46, 1.6, along(-0.55), 12);
+  k.tint(p.steel).cyl(0.5, 0.5, 0.2, along(0.2), 12);
+  k.tint(SOOT).cyl(0.3, 0.3, 0.04, along(0.31), 12);
+  k.tint(p.metal).cyl(0.52, 0.52, 0.26, along(-1.4), 12);
+};
+
 const pelvis = (k: Kit, p: PaintD): void => {
   slab(k.tint(p.dark), [[-1.0, -0.72], [-1.3, 0.1], [-0.8, 0.7], [0.8, 0.7], [1.3, 0.1], [1.0, -0.72]], 2.3, 0.08);
   slab(k.tint(p.alt), [[-1.25, -1.15], [-1.56, -0.2], [-1.32, 0.55], [-1.1, 0.48], [-1.05, -1.05]], 1.2, 0.06);
@@ -348,7 +376,35 @@ const arm = (d: Draft, p: PaintD, side: -1 | 1, weapon: WeaponId | null): void =
     return;
   }
 
-  if (weapon === 'arcCutter' || weapon === 'needleArray') {
+  if (weapon === 'needleArray') {
+    // A slab-sided magazine and a fan of thin barrels in an open frame, their tips lit.
+    slab(k.tint(p.base), [[1.6, -0.6], [1.6, 0.5], [1.1, 0.72], [-0.3, 0.72], [-0.7, 0.3], [-0.7, -0.6], [-0.2, -0.82], [1.1, -0.82]], 1.1, 0.09, x);
+    plate(k.tint(p.alt), 1.2, 0.5, 0.9, 0.06, { x, y: -0.1, z: 0.5 });
+    for (const [nx, ny] of [[-0.3, 0.2], [0, 0.2], [0.3, 0.2], [-0.3, -0.34], [0, -0.34], [0.3, -0.34]] as const) {
+      k.tint(p.steel).cyl(0.075, 0.09, 1.45, { x: x + nx, y: ny, z: -1.35, ...ALONG_Z }, 6);
+      glow.tint(p.lens).cyl(0.06, 0.06, 0.05, { x: x + nx, y: ny, z: -2.09, ...ALONG_Z }, 6);
+    }
+    for (const z of [-1.0, -1.75]) plate(k.tint(p.dark), 0.9, 0.16, 0.14, 0.03, { x, y: -0.07, z });
+    for (const rail of [-1, 1]) k.tint(p.dark).strut([x + rail * 0.52, -0.07, -0.6], [x + rail * 0.42, -0.07, -1.8], 0.05, 5);
+    return;
+  }
+
+  if (weapon === 'rivetGun') {
+    // Four barrels in a turning cluster, and a drum of rivets slung on the outside.
+    slab(k.tint(p.base), [[1.7, -0.6], [1.7, 0.45], [1.2, 0.68], [-0.4, 0.68], [-0.75, 0.35], [-0.75, -0.65], [1.2, -0.85]], 1.05, 0.09, x);
+    k.tint(p.alt).cyl(0.62, 0.62, 0.5, { x: x + side * 0.72, y: -0.15, z: 0.55, ...ALONG_X }, 14);
+    k.tint(p.dark).cyl(0.3, 0.3, 0.56, { x: x + side * 0.72, y: -0.15, z: 0.55, ...ALONG_X }, 10);
+    k.tint(p.dark).strut([x + side * 0.72, 0.35, 0.4], [x + side * 0.25, 0.5, -0.55], 0.11, 6);
+    k.tint(p.dark).cyl(0.42, 0.45, 0.45, { x, y: -0.1, z: -0.95, ...ALONG_Z }, 12);
+    for (const [nx, ny] of [[-0.19, 0.19], [0.19, 0.19], [-0.19, -0.19], [0.19, -0.19]] as const) {
+      k.tint(p.metal).cyl(0.09, 0.09, 1.3, { x: x + nx, y: -0.1 + ny, z: -1.4, ...ALONG_Z }, 7);
+      k.tint(SOOT).cyl(0.05, 0.05, 0.02, { x: x + nx, y: -0.1 + ny, z: -2.06, ...ALONG_Z }, 7);
+    }
+    k.tint(p.steel).cyl(0.34, 0.34, 0.1, { x, y: -0.1, z: -1.85, ...ALONG_Z }, 10);
+    return;
+  }
+
+  if (weapon === 'arcCutter') {
     // Energy weapon: a finned capacitor housing, and a short emitter between two focusing rails.
     slab(k.tint(p.base), [
       [1.75, -0.75], [1.85, 0.2], [1.5, 0.72], [-0.45, 0.72], [-0.95, 0.35], [-0.95, -0.7], [-0.2, -0.92], [1.2, -0.92],
@@ -441,17 +497,36 @@ const weather = (d: Draft): void => {
   });
 };
 
+/**
+ * The one design serves every chassis until the other two are drawn. It is built to the Trawler's
+ * size with this chassis's leg bones, then each moving piece is stretched to the chassis's frame,
+ * so joints and hitboxes stay where the layout puts them.
+ */
 export const trawlerD = (layout: ChassisLayout, loadout: Readonly<Loadout>, enemy: boolean): ShipParts => {
   const p = enemy ? ENEMY_D : PLAYER_D;
   const d = new Draft();
+  const own = LAYOUTS.trawler.boxes.hull.half;
+  const tall = layout.boxes.hull.half.y / own.y;
+  const wide = layout.boxes.hull.half.x / own.x / tall;
+  const muzzle = layout.muzzles.shoulder;
   for (const kit of Object.values(d.paint)) kit.vary = 0.035;
   torso(d, p, enemy);
+  if (loadout.mounts.shoulder) shoulder(d, p, loadout.mounts.shoulder.weapon, { x: 0, y: muzzle.y / tall, z: muzzle.z / tall });
   pelvis(d.paint.pelvis, p);
   for (const side of [-1, 1] as const) {
-    leg(d, p, side, layout.thigh, layout.shin);
+    leg(d, p, side, layout.thigh / tall, layout.shin / tall);
     arm(d, p, side, loadout.mounts[side < 0 ? 'leftArm' : 'rightArm']?.weapon ?? null);
   }
   weather(d);
-  if (!enemy) cockpit(d.cockpit, p, layout.eye);
-  return d.finish(0.25);
+  if (!enemy) cockpit(d.cockpit, p, { x: 0, y: layout.eye.y / tall, z: layout.eye.z / tall });
+  const parts = d.finish(0.25);
+  if (tall === 1 && wide === 1) return parts;
+  for (const layer of [parts.paint, parts.glow]) {
+    for (const slot of SLOTS) {
+      const hips = slot !== 'armL' && slot !== 'armR' && slot !== 'footL' && slot !== 'footR';
+      layer[slot]?.scale(hips ? tall * wide : tall, tall, tall);
+    }
+  }
+  parts.cockpit?.scale(tall * wide, tall, tall);
+  return parts;
 };

@@ -7,6 +7,7 @@ import type { SimConfig, StaticBox, TerrainSpec, UnitSpec, Vec3 } from '../../ty
 import type { MechDesign } from '../mechs/greyMech';
 import type { ShipDesign } from '../mechs/ship';
 import type { Kit } from './kit';
+import type { SitePaint } from './site';
 
 export interface LookContext {
   scene: Scene;
@@ -25,7 +26,11 @@ export interface Drawn {
 export interface Look {
   /** From the player to the sun, meters. */
   readonly sun: Readonly<Vec3>;
-  design(unit: Readonly<UnitSpec>, index: number): MechDesign;
+  design(unit: Pick<UnitSpec, 'team' | 'loadout'>, index: number): MechDesign;
+  /** A material for the drones, in the enemy's paint. */
+  dronePaint(): Material;
+  /** Materials for the pumphouse, the pad and the pools. */
+  sitePaint(): SitePaint;
   /** Every frame, after the camera rig has placed the camera and before drawing. */
   frame(camera: PerspectiveCamera, mechs: readonly Drawn[], cockpit: boolean): void;
 }
