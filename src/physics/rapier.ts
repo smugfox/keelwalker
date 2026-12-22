@@ -39,7 +39,9 @@ interface HitboxInfo {
   collider: RAPIER.Collider;
   owner: number;
   part: PartId;
+  half: Vec3;
 }
+type Hitboxes = { [P in PartId]?: HitboxInfo | undefined };
 
 const setYaw = (q: { x: number; y: number; z: number; w: number }, yaw: number): void => {
   q.y = Math.sin(yaw / 2);
@@ -49,7 +51,7 @@ const setYaw = (q: { x: number; y: number; z: number; w: number }, yaw: number):
 class RapierPhysics implements PhysicsPort {
   private readonly world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   private readonly movers = new Map<number, Mover>();
-  private readonly hitboxes = new Map<string, HitboxInfo>();
+  private readonly hitboxes = new Map<number, Hitboxes>();
   private readonly hitboxByHandle = new Map<number, HitboxInfo>();
   private readonly ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
   private readonly downRay = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
@@ -163,31 +165,37 @@ class RapierPhysics implements PhysicsPort {
   removeMover(owner: number): void {
     this.world.removeCollider(this.mover(owner).collider, false);
     this.movers.delete(owner);
-    for (const h of [...this.hitboxes.values()]) if (h.owner === owner) this.removeHitbox(owner, h.part);
+    for (const h of Object.values(this.hitboxes.get(owner) ?? {})) if (h) this.removeHitbox(owner, h.part);
   }
 
   setHitbox(owner: number, part: PartId, half: Readonly<Vec3>, center: Readonly<Vec3>, yaw: number): void {
-    const key = `${owner}:${part}`;
-    let h = this.hitboxes.get(key);
+    let own = this.hitboxes.get(owner);
+    if (!own) this.hitboxes.set(owner, (own = {}));
+    let h = own[part];
     if (!h) {
       const collider = this.world.createCollider(
         RAPIER.ColliderDesc.cuboid(half.x, half.y, half.z).setCollisionGroups(HITBOX_GROUPS),
       );
-      h = { collider, owner, part };
-      this.hitboxes.set(key, h);
+      h = { collider, owner, part, half: { x: half.x, y: half.y, z: half.z } };
+      own[part] = h;
       this.hitboxByHandle.set(collider.handle, h);
     }
-    h.collider.setHalfExtents(half);
+    if (h.half.x !== half.x || h.half.y !== half.y || h.half.z !== half.z) {
+      h.half.x = half.x;
+      h.half.y = half.y;
+      h.half.z = half.z;
+      h.collider.setHalfExtents(half);
+    }
     h.collider.setTranslation(center);
     setYaw(this.q, yaw);
     h.collider.setRotation(this.q);
   }
 
   removeHitbox(owner: number, part: PartId): void {
-    const key = `${owner}:${part}`;
-    const h = this.hitboxes.get(key);
-    if (!h) return;
-    this.hitboxes.delete(key);
+    const own = this.hitboxes.get(owner);
+    const h = own?.[part];
+    if (!own || !h) return;
+    own[part] = undefined;
     this.hitboxByHandle.delete(h.collider.handle);
     this.world.removeCollider(h.collider, false);
   }
