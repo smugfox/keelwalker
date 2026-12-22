@@ -13,16 +13,14 @@ Newest first. Keep each entry short.
 ## 2026-12-22, look D fixes and zoom
 
 - **Phase:** 2, art. On the art branch, with main's new weapon numbers merged in. Not merged back to main yet.
-- **Done:** Look D has soft smoke and dust, new beam, cannon, hit and explosion effects, and new side profiles for both hulls. Holding Shift magnifies 3x, in both cameras. The mouse and the camera shake slow down to match.
-- **From the human:** the new weapon numbers feel good. Zoom goes on Shift for now.
+- **Done:** The hull hitbox is refitted to the drawn hulls. A hit now shows as a flash where it lands, with only a hint of tint on the part. Look D's radar reaches 600 m. Look D has soft smoke and dust, new beam, cannon, hit and explosion effects, and new side profiles for both hulls. Holding Shift magnifies 3x, in both cameras. The mouse and the camera shake slow down to match.
+- **From the human:** the new weapon numbers feel good. Zoom goes on Shift for now. Look D is good enough for now, but they still want it closer to the feel of MechWarrior 4, later. 240 fps on their machine.
 - **Broken or unfinished:**
-  - The hulls in look D stick out past the hull hitbox, by about 1.5 m in front and up to 2.1 m behind. Shots pass through those parts. Fix the box before the look goes into main.
-  - A hit tints the whole part tan. It looks crude next to the new effects.
+  - One box can't match a wedge. From the side it still misses about 20% of the drawn hull and has about 15% empty corners. The player's shoulder guards have no hitbox.
   - Smoke cuts off sharply where it meets a mech or a building, and the muzzle smoke is a grey blob from the cockpit.
-  - The radar in look D reaches 300 m, but fights now start at up to 500 m.
   - Effect numbers sit in `src/render/world/warEffects.ts`, against rule 5.
-  - Frame rate with the new effects hasn't been checked on real hardware.
-- **Next step:** Human judges look D. Then `docs/ART.md` and the street-sized slice.
+- **Decisions, and why:** The bigger hull made the enemy hit more often, so its aim error went from 1.6 to 1.9 degrees. In 20 fights per case it now hits a walking player 29% of the time (31% before) and a weaving one 32% (36% before).
+- **Next step:** Human decides whether look D goes into main and gameplay comes next, with the visual work (`docs/ART.md`, the street) later.
 
 ## 2026-12-22, tuning step 1
 

@@ -94,7 +94,7 @@ Enemies follow the same heat, ammo and damage rules as the player. Difficulty ch
 | Difficulty | Largest aim error (deg) | Reaction (s) |
 |---|---|---|
 | Easy | 3.0 | 0.9 |
-| Normal | 1.6 | 0.6 |
+| Normal | 1.9 | 0.6 |
 | Hard | 0.9 | 0.35 |
 
 ### Nerve

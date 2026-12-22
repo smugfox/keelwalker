@@ -11,7 +11,8 @@ const layout = (s: number, w: number, l = s): ChassisLayout => ({
   shin: 3.1 * l,
   torsoHeight: 5.3 * l + 0.5 * s,
   boxes: {
-    hull: { center: { x: 0, y: 2.4 * s, z: 0 }, half: { x: 1.9 * s * w, y: 2 * s, z: 2.3 * s } },
+    // Fitted to the drawn Trawler hulls, player and enemy, seen from the side.
+    hull: { center: { x: 0, y: 2.8 * s, z: 0 }, half: { x: 1.9 * s * w, y: 2.4 * s, z: 3.1 * s } },
     leftArm: { center: { x: -2.75 * s * w, y: 2.2 * s, z: -0.3 * s }, half: { x: 0.7 * s, y: s, z: 1.9 * s } },
     rightArm: { center: { x: 2.75 * s * w, y: 2.2 * s, z: -0.3 * s }, half: { x: 0.7 * s, y: s, z: 1.9 * s } },
     leftLeg: { center: { x: -1.5 * s * w, y: 2.7 * l, z: 0 }, half: { x: 0.8 * s, y: 2.7 * l, z: s } },

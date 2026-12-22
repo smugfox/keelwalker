@@ -65,7 +65,7 @@ If every shot hits the hull, three weapons kill a Trawler in about 4 to 5 s, now
 | Difficulty | Largest aim error (deg) | Miss at 300 m | Reaction (s) |
 |---|---|---|---|
 | Easy | 3.0 | up to 16 m | 0.9 |
-| Normal | 1.6 | up to 8 m | 0.6 |
+| Normal | 1.9 | up to 8 m | 0.6 |
 | Hard | 0.9 | up to 5 m | 0.35 |
 
 **Nerve.** Each enemy has a nerve score from 0 to 10, starting at 6 and slowly returning there.

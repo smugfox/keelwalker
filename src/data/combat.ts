@@ -46,7 +46,7 @@ export const SLOW_GUNNER = {
   /** Each look comes up to this share earlier or later than reactionSeconds, at random. */
   reactionJitter: 0.25,
   /** Largest aim error, re-rolled at each look. Small errors are more likely than large ones. */
-  aimErrorDeg: 1.6,
+  aimErrorDeg: 1.9,
   /** Shoots when the guns are this close to where it wants them. */
   aimToleranceDeg: 0.8,
   /** Distance band it likes. It comes this far back inside before it stops correcting. */
