@@ -8,6 +8,7 @@ import {
 } from 'three';
 import type { BrinePool, MissionSpec, ReadonlyDeep, SimView, StaticBox } from '../../types';
 import { Kit, type P2 } from './kit';
+import { fbm } from './stage';
 
 type HeightAt = (x: number, z: number) => number;
 type Tinted = MeshStandardMaterial | MeshLambertMaterial;
@@ -160,6 +161,9 @@ export const pumphouseShape = (w: number, h: number, d: number): Kits => {
   return ks;
 };
 
+const SALT = new Color(0xbdb39c);
+const DAMP_EARTH = new Color(0x6b563c);
+
 /** Flat shapes laid on the ground, a little above it. */
 class Decal {
   private readonly pos: number[] = [];
@@ -198,6 +202,35 @@ class Decal {
         p(r0, a0);
         p(r0, a1);
         p(r1, a1);
+      }
+    }
+  }
+
+  /** Dried salt round a pool: uneven in width, pale at the water and fading to the color of the ground. */
+  crust(cx: number, cz: number, radius: number): void {
+    const STEPS = 96;
+    const shares = [0, 0.3, 0.65, 1];
+    const p = (step: number, ring: number): void => {
+      const a = (step / STEPS) * Math.PI * 2;
+      const x = Math.cos(a);
+      const z = Math.sin(a);
+      const inner = radius * 0.93;
+      const width = radius * (0.09 + 0.3 * fbm(cx + x * 5, cz + z * 5, 3, 31));
+      const share = shares[ring] ?? 1;
+      const out = inner + width * share;
+      const px = cx + x * out;
+      const pz = cz + z * out;
+      this.color.copy(SALT).lerp(DAMP_EARTH, Math.min(1, share * share + 0.5 * fbm(px / 1.6, pz / 1.6, 3, 7) * (ring > 0 ? 1 : 0.4)));
+      this.point(px, pz, 0.06);
+    };
+    for (let s = 0; s < STEPS; s++) {
+      for (let r = 0; r + 1 < shares.length; r++) {
+        p(s, r);
+        p(s + 1, r + 1);
+        p(s, r + 1);
+        p(s, r);
+        p(s + 1, r);
+        p(s + 1, r + 1);
       }
     }
   }
@@ -327,11 +360,7 @@ export class Site {
         at(1, a1);
         at(1, a0);
       }
-      // The crust of salt left round the edge, ragged on the outside.
-      ground.sector(pool.x, pool.z, pool.radius * 0.93, pool.radius * 1.05, 0, Math.PI * 2, 64, 2, 0.06, (r, s) =>
-        (s * 7 + r * 3) % 5 < 3 ? 0xd4cdb8 : 0xbcb39c);
-      ground.sector(pool.x, pool.z, pool.radius * 1.05, pool.radius * 1.14, 0, Math.PI * 2, 64, 1, 0.05, (_, s) =>
-        (s * 11) % 7 < 3 ? 0xa89d85 : 0x8d8370);
+      ground.crust(pool.x, pool.z, pool.radius);
     }
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(new Float32Array(water), 3));
