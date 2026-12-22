@@ -10,13 +10,27 @@ Newest first. Keep each entry short.
 - **Decisions, and why:**
 - **Next step:**
 
+## 2026-12-22, look D fixes and zoom
+
+- **Phase:** 2, art. On the art branch, with main's new weapon numbers merged in. Not merged back to main yet.
+- **Done:** Look D has soft smoke and dust, new beam, cannon, hit and explosion effects, and new side profiles for both hulls. Holding Shift magnifies 3x, in both cameras. The mouse and the camera shake slow down to match.
+- **From the human:** the new weapon numbers feel good. Zoom goes on Shift for now.
+- **Broken or unfinished:**
+  - The hulls in look D stick out past the hull hitbox, by about 1.5 m in front and up to 2.1 m behind. Shots pass through those parts. Fix the box before the look goes into main.
+  - A hit tints the whole part tan. It looks crude next to the new effects.
+  - Smoke cuts off sharply where it meets a mech or a building, and the muzzle smoke is a grey blob from the cockpit.
+  - The radar in look D reaches 300 m, but fights now start at up to 500 m.
+  - Effect numbers sit in `src/render/world/warEffects.ts`, against rule 5.
+  - Frame rate with the new effects hasn't been checked on real hardware.
+- **Next step:** Human judges look D. Then `docs/ART.md` and the street-sized slice.
+
 ## 2026-12-22, tuning step 1
 
 - **Phase:** 2, art, still running on its own branch. This is step 1 of `docs/TUNING-PLAN.md`, on main.
 - **Done:** All six weapons have their new range, damage, heat, reload and ammo. Only the arc cutter and deck gun are built. Haze moved to 350-1,100 m. The test enemy fights at 200 to 350 m and opens fire within 500 m. A second standing target is 340 m out. The spec has the new weapons, enemy distances, nerve, small enemies and waves.
 - **Measured:** 8 fights of up to 90 s per case. The enemy hits a walking player 36% of the time (34% before) and a weaving one 31% (33% before), with about a third fewer shots.
 - **Broken or unfinished:**
-  - At about 340 m the crosshair covers the whole mech it's aimed at. Needs a zoom key or a finer crosshair.
+  - At about 340 m the crosshair covers the whole mech it's aimed at. Fixed by the zoom key.
   - `PUMPHOUSE.waves` still has the old waves. The spec's need the small enemies from phase 3.
   - F4 has no weapon sliders.
 - **Decisions, and why:** The enemy's aim error went from 3.5 to 1.6 degrees, because it now shoots from twice as far. The test floor grew to 1,600 m, since targets at 450 m fell off the old one.

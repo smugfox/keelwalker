@@ -27,6 +27,8 @@ export interface HudFeed {
   readonly locked: boolean;
   readonly muted: boolean;
   readonly camera: 'chase' | 'cockpit';
+  /** Magnification, 1 when not zoomed. */
+  readonly zoom: number;
 }
 
 /** What the UI and the smoke test may touch. */
@@ -69,7 +71,8 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
       setPaused(false);
     },
     onLockLost: () => setPaused(true),
-    sensitivity: () => feel.mouseSensitivity,
+    // Magnified, the mouse slows to match, so the crosshair crosses the picture at the same speed.
+    sensitivity: () => feel.mouseSensitivity / view.zoom,
   });
   /** The player's aim point before the latest step, so the crosshair can be drawn in between. */
   const prevAim = { x: 0, y: 0, z: 0 };
@@ -101,6 +104,7 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
       view.handleEvents(sim.events, sim.state);
       audio.handle(sim.events, sim.state);
       sim.events.clear();
+      view.setZoom(input.zoom);
       view.render(sim.state, alpha, loop.running ? Math.min(dt, 0.1) : 0);
       view.markAim(sim.state, prevAim, alpha);
       audio.update(sim.state, tuning.chassis.topSpeed);
@@ -204,6 +208,9 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
     },
     get camera() {
       return view.cameraMode;
+    },
+    get zoom() {
+      return view.zoom;
     },
   };
 

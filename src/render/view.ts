@@ -117,6 +117,16 @@ export class View {
     return this.rig.mode;
   }
 
+  /** How much the view is magnified right now, 1 for not at all. */
+  get zoom(): number {
+    return this.rig.zoom;
+  }
+
+  /** Whether the zoom key is held. */
+  setZoom(on: boolean): void {
+    this.rig.zooming = on;
+  }
+
   toggleCamera(): void {
     this.rig.toggle();
   }

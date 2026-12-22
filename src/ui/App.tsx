@@ -7,7 +7,7 @@ import { Hud } from './Hud';
 import { SKETCHES } from './sketches';
 
 const HELP = [
-  'W/S throttle', 'A/D turn', 'X stop', 'C center legs', 'mouse aim', 'LMB/1 and RMB/2 fire', 'F flush',
+  'W/S throttle', 'A/D turn', 'X stop', 'C center legs', 'mouse aim', 'LMB/1 and RMB/2 fire', 'Shift zoom', 'F flush',
   'O override', 'V camera', 'R restart', 'M sound', 'Esc free mouse', 'P pause', 'F3 stats', 'F4 tuning',
 ];
 

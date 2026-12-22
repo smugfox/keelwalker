@@ -29,4 +29,7 @@ export const CAMERA = {
   terrainSeconds: 0.12,
   /** Seconds to ease back out after being pulled in. */
   releaseSeconds: 0.35,
+  /** Magnification while the zoom key is held, and the seconds to ease in and out of it. */
+  zoom: 3,
+  zoomSeconds: 0.06,
 } as const;

@@ -5,6 +5,9 @@ export const SIM_KEYS: ReadonlySet<string> = new Set([
   'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyX', 'KeyC', 'KeyF', 'KeyO', 'Digit1', 'Digit2',
 ]);
 
+/** Held to magnify the view. The sim never hears of it. */
+const ZOOM_KEYS: ReadonlySet<string> = new Set(['ShiftLeft', 'ShiftRight']);
+
 /** Physical key positions, so WASD stays in place on any layout. */
 export class KeyboardInput {
   private readonly held = new Set<string>();
@@ -17,7 +20,7 @@ export class KeyboardInput {
     target.addEventListener(
       'keydown',
       (e) => {
-        if (!SIM_KEYS.has(e.code) || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (!(SIM_KEYS.has(e.code) || ZOOM_KEYS.has(e.code)) || e.ctrlKey || e.metaKey || e.altKey) return;
         if (!e.repeat) this.tapped.add(e.code);
         this.held.add(e.code);
       },
@@ -26,6 +29,11 @@ export class KeyboardInput {
     target.addEventListener('keyup', (e) => this.held.delete(e.code), { signal });
     // No keyup arrives while another window has focus, so let go of everything.
     target.addEventListener('blur', () => this.release(), { signal });
+  }
+
+  get zoom(): boolean {
+    for (const code of ZOOM_KEYS) if (this.held.has(code)) return true;
+    return false;
   }
 
   release(): void {

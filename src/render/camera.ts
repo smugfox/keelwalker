@@ -96,6 +96,10 @@ export const clearShare = (scene: SceneSpec, from: Readonly<Vec3>, to: Readonly<
 /** The player's two views, and the shake on both. */
 export class CameraRig {
   mode: CameraMode = 'chase';
+  /** The zoom key is held. */
+  zooming = false;
+  /** Magnification drawn this frame. */
+  zoom = 1;
   readonly shake = new Shake();
   private readonly x = new Follow();
   private readonly y = new Follow();
@@ -146,15 +150,20 @@ export class CameraRig {
     const lag = this.feel.cameraLag;
     this.feet.set(this.x.step(shown.x, dt, lag), this.y.step(shown.y, dt, lag), this.z.step(shown.z, dt, lag));
     this.shake.update(dt);
-    const shaking = !calm && this.feel.cameraShake > 0 ? 1 : 0;
-
+    
     const { camera } = this;
-    const fov = this.mode === 'chase' ? CAMERA.chaseFov : CAMERA.cockpitFov;
+    const goal = this.zooming ? CAMERA.zoom : 1;
+    const eased = calm && dt > 0 ? goal : goal + (this.zoom - goal) * Math.exp(-dt / CAMERA.zoomSeconds);
+    this.zoom = Math.abs(eased - goal) < 1e-3 ? goal : eased;
+    const wide = this.mode === 'chase' ? CAMERA.chaseFov : CAMERA.cockpitFov;
+    const fov = this.zoom === 1 ? wide : (2 * Math.atan(Math.tan((wide * DEG) / 2) / this.zoom)) / DEG;
     if (camera.fov !== fov) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
 
+    // Magnified, the same angle would look that much bigger.
+    const shaking = !calm && this.feel.cameraShake > 0 ? 1 / this.zoom : 0;
     let viewPitch = pitch;
     let roll = 0;
     if (this.mode === 'cockpit') {
@@ -175,7 +184,8 @@ export class CameraRig {
       // camera out of the ground and a crest passing behind the mech would otherwise be a jump cut.
       this.pull = share < this.pull ? share : share + (this.pull - share) * Math.exp(-dt / CAMERA.releaseSeconds);
       camera.position.lerpVectors(this.anchor, this.spot, Math.min(this.pull, this.groundPull));
-      viewPitch = pitch - CAMERA.tiltDeg * DEG;
+      // Less tilt when magnified, so the crosshair stays where it was on screen.
+      viewPitch = pitch - (CAMERA.tiltDeg * DEG) / this.zoom;
     }
     // Also in the cockpit, which goes down with the wreck.
     const floor = terrainHeight(this.scene.terrain, camera.position.x, camera.position.z) + CAMERA.clearance;

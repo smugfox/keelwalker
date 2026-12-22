@@ -126,6 +126,17 @@ test('takes the mouse, shoots the standing target and switches cameras', async (
   // The beam alone is 34 and the slug 50, so this needs both to land.
   expect(before.health - after.health).toBeGreaterThan(60);
 
+  // Shift magnifies, and the mouse slows down to match.
+  await page.keyboard.down('Shift');
+  await page.waitForFunction(() => window.keelwalker?.hud.zoom === 3);
+  const wide = (await fight(page)).aimYaw;
+  await page.mouse.move(710, 367);
+  await page.waitForTimeout(500);
+  expect((await fight(page)).aimYaw - wide).toBeCloseTo((-30 * 0.0022) / 3, 3);
+  await page.screenshot({ path: 'test-results/zoom.png' });
+  await page.keyboard.up('Shift');
+  await page.waitForFunction(() => window.keelwalker?.hud.zoom === 1);
+
   await page.keyboard.press('KeyV');
   await expect(page.getByTestId('view')).toHaveText('Cockpit view');
   expect((await fight(page)).camera).toBe('cockpit');

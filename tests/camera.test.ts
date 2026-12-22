@@ -156,4 +156,28 @@ describe('CameraRig', () => {
       expect(camera.rotation.x).toBeCloseTo(shown.aimPitch - CAMERA.tiltDeg * DEGREE, 9);
     });
   });
+
+  it('magnifies by the set amount, leaves the crosshair where it was and comes back', () => {
+    const terrain = { size: 800, cells: 2, heights: new Float32Array(9) };
+    const camera = new PerspectiveCamera();
+    const rig = new CameraRig(camera, { terrain, boxes: [] }, FEEL);
+    const mech = { shown: { x: 0, y: 0, z: 0, legYaw: 0, torsoYaw: 0, aimPitch: 0 }, torso: new Group() };
+    const settle = (): { half: number; crosshair: number } => {
+      run(60, 1, () => rig.update(1 / 60, mech, LAYOUTS.trawler, false));
+      const half = Math.tan((camera.fov * DEGREE) / 2);
+      // Height on screen of a point far off along the aim, as a share of half the screen.
+      return { half, crosshair: Math.tan(-camera.rotation.x) / half };
+    };
+    const wide = settle();
+    expect(rig.zoom).toBe(1);
+    expect(camera.fov).toBe(CAMERA.chaseFov);
+    rig.zooming = true;
+    const close = settle();
+    expect(rig.zoom).toBe(CAMERA.zoom);
+    expect(wide.half / close.half).toBeCloseTo(CAMERA.zoom, 6);
+    expect(close.crosshair).toBeCloseTo(wide.crosshair, 2);
+    rig.zooming = false;
+    settle();
+    expect(camera.fov).toBe(CAMERA.chaseFov);
+  });
 });

@@ -142,7 +142,7 @@ describe('KeyboardInput', () => {
       keys.sample(c);
       return c;
     };
-    return { key, read };
+    return { input: keys, target, key, read };
   };
 
   it('registers a tap shorter than a frame for exactly one step', () => {
@@ -157,6 +157,21 @@ describe('KeyboardInput', () => {
     expect([next.recenter, next.flush, next.override, next.fire[0], next.fire[1]]).toEqual([
       false, false, false, false, false,
     ]);
+  });
+
+  it('zooms while either Shift is held, and still drives', () => {
+    const { input, key, read, target } = setup();
+    expect(input.zoom).toBe(false);
+    key('keydown', 'ShiftLeft', { shiftKey: true });
+    key('keydown', 'KeyW', { shiftKey: true });
+    expect(input.zoom).toBe(true);
+    expect(read().throttle).toBe(1);
+    key('keyup', 'ShiftLeft');
+    expect(input.zoom).toBe(false);
+    key('keydown', 'ShiftRight', { shiftKey: true });
+    expect(input.zoom).toBe(true);
+    target.dispatchEvent(new Event('blur'));
+    expect(input.zoom).toBe(false);
   });
 
   it('leaves browser shortcuts alone', () => {
