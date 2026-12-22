@@ -11,7 +11,7 @@ const HELP = [
   'O override', 'V camera', 'R restart', 'M sound', 'Esc free mouse', 'P pause', 'F3 stats', 'F4 tuning',
 ];
 
-/** With `?look=`, the HUD sketch of that art direction stands in for the real one. */
+/** The look's own HUD stands in for the plain one, which `?look=grey` brings back. */
 const look = readLook();
 const Sketch = look ? SKETCHES[look] : null;
 

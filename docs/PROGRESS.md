@@ -20,7 +20,8 @@ Newest first. Keep each entry short.
   - Smoke cuts off sharply where it meets a mech or a building, and the muzzle smoke is a grey blob from the cockpit.
   - Effect numbers sit in `src/render/world/warEffects.ts`, against rule 5.
 - **Decisions, and why:** The bigger hull made the enemy hit more often, so its aim error went from 1.6 to 1.9 degrees. In 20 fights per case it now hits a walking player 29% of the time (31% before) and a weaving one 32% (36% before).
-- **Next step:** Human decides whether look D goes into main and gameplay comes next, with the visual work (`docs/ART.md`, the street) later.
+- **Merged:** Look D is in main and is the default. `?look=grey` brings back the grey box. The human wants gameplay next and the visual work (`docs/ART.md`, the street, the other chassis, the full map) later.
+- **Next step:** `prompts/03-content.md`, with stand-in models where there is no art.
 
 ## 2026-12-22, tuning step 1
 

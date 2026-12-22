@@ -55,7 +55,7 @@ export class View {
   private readonly wanted = { x: 0, y: 0, z: 0 };
   /** Materials of the player's torso, hidden from the cockpit but still casting a shadow. */
   private shell: MeshLambertMaterial[] = [];
-  /** An art direction chosen with `?look=`. Without one this is the grey box. */
+  /** The art direction, or null for the grey box. */
   private readonly look: Look | null;
 
   constructor(canvas: HTMLCanvasElement, private readonly config: SimConfig, private readonly feel: Readonly<FeelSpec>) {
