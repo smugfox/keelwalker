@@ -6,6 +6,13 @@ import { createHudWriter } from '../hudWriter';
 
 const PARTS: readonly PartId[] = ['hull', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg'];
 const SIDES = ['self', 'target'] as const;
+/** Variable names, made once so the writer does not build strings as it runs. */
+const names = (side: string): Record<PartId, { plating: string; frame: string }> => {
+  const out = {} as Record<PartId, { plating: string; frame: string }>;
+  for (const part of PARTS) out[part] = { plating: `--${side}-${part}-p`, frame: `--${side}-${part}-f` };
+  return out;
+};
+const NAMES = { self: names('self'), target: names('target') };
 /** Milliseconds between updates. */
 const EVERY = 100;
 
@@ -51,8 +58,8 @@ export const createLive = (root: HTMLElement, game: Game): (() => void) => {
       if (!of) continue;
       for (const part of PARTS) {
         const p = of.parts[part];
-        put(root, `--${side}-${part}-p`, p.plating / p.maxPlating);
-        put(root, `--${side}-${part}-f`, p.frame / p.maxFrame);
+        put(root, NAMES[side][part].plating, p.plating / p.maxPlating);
+        put(root, NAMES[side][part].frame, p.frame / p.maxFrame);
       }
     }
     for (let i = 0; i < weapons.length; i++) {
