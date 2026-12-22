@@ -126,6 +126,8 @@ Defend a pumping station through three waves.
 
 The pumphouse has 400 health. Its pad slowly repairs plating and reloads ammo, but not frames or lost arms. Win by clearing wave three. Lose if you or the pumphouse go down. Between waves there are 15 seconds to repair.
 
+The mission is the default scene. `?scene=range` opens the test range: two standing targets, one slow enemy, no waves. The shared contracts for all of this are in `src/types.ts`, and the numbers in `src/data/mission.ts`, `enemies.ts` and `drones.ts`.
+
 ## HUD
 
 Must show: throttle and speed, torso angle against leg direction, heat, coolant charges, weapon status and ammo, part damage for you and your target, radar, target range and lock, objective and pumphouse health.

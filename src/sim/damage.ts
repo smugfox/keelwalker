@@ -1,5 +1,5 @@
 import { DAMAGE } from '../data/rules';
-import type { MechState, PartId, SimEventKind, Vec3, WeaponId } from '../types';
+import type { GunId, MechState, PartId, SimEventKind, Vec3 } from '../types';
 import type { Hit } from './hits';
 import { DEG, copyVec } from './math';
 import { mountPart } from './mech';
@@ -36,7 +36,7 @@ const report = (
   m: MechState,
   part: PartId | null,
   shooter: number,
-  weapon: WeaponId | null,
+  weapon: GunId | null,
   at: Readonly<Vec3>,
   value: number,
 ): void => {
@@ -58,7 +58,7 @@ const damagePart = (
   part: PartId,
   amount: number,
   shooter: number,
-  weapon: WeaponId | null,
+  weapon: GunId | null,
   at: Readonly<Vec3>,
 ): void => {
   if (!m.alive || amount <= 0) return;
@@ -85,7 +85,7 @@ const loseFrame = (
   part: PartId,
   amount: number,
   shooter: number,
-  weapon: WeaponId | null,
+  weapon: GunId | null,
   at: Readonly<Vec3>,
 ): void => {
   const p = m.parts[part];
@@ -108,7 +108,7 @@ export const damageHullFrame = (w: World, m: MechState, amount: number): void =>
   loseFrame(w, m, 'hull', dealt, -1, null, m.pose.position);
 };
 
-const destroy = (w: World, m: MechState, shooter: number, weapon: WeaponId | null): void => {
+const destroy = (w: World, m: MechState, shooter: number, weapon: GunId | null): void => {
   m.alive = false;
   m.throttle = m.speed = m.verticalSpeed = m.legTurnRate = 0;
   m.overrideTime = m.flushTime = 0;

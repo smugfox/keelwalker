@@ -1,5 +1,6 @@
 import { GameAudio } from './audio/audio';
 import { FEEL, type FeelSpec } from './data/feel';
+import { pumphouse } from './data/mission';
 import { greyBox } from './data/testScene';
 import { KeyboardInput, SIM_KEYS } from './input/keyboard';
 import { MouseInput } from './input/mouse';
@@ -16,7 +17,7 @@ export interface Tuning {
   /** The player's chassis. */
   readonly chassis: ChassisSpec;
   readonly feel: FeelSpec;
-  /** Whether the enemy moves and shoots. */
+  /** Whether enemies move and shoot, and waves come. */
   enemyActive: boolean;
 }
 
@@ -58,7 +59,10 @@ const readSeed = (): number => {
 };
 
 export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
-  const config = greyBox(readSeed());
+  // `?scene=range` is the test range: two standing targets and one slow enemy, with no mission.
+  const query = new URLSearchParams(location.search);
+  const autopilot = query.get('autopilot') === '1';
+  const config = query.get('scene') === 'range' ? greyBox(readSeed()) : pumphouse(readSeed(), autopilot);
   const feel = { ...FEEL };
   let physics = await createPhysics();
   let sim = new Sim(physics, config);
@@ -136,13 +140,12 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
   requestAnimationFrame(tick);
 
   const playerUnit = config.units[0];
-  const enemy = config.units.find((u) => u.pilot === 'slowGunner');
   if (!playerUnit) throw new Error('No player unit');
   // The enemy waits until someone has taken the controls.
   let enemyOn = true;
-  let engaged = false;
+  let engaged = autopilot;
   const orderEnemy = (): void => {
-    if (enemy) enemy.pilot = enemyOn && engaged ? 'slowGunner' : 'none';
+    config.enemiesActive = enemyOn && engaged;
   };
   orderEnemy();
   const engage = (): void => {

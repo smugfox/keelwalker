@@ -71,7 +71,7 @@ const pickTarget = (w: World, m: MechState): void => {
 export const updateAimPoint = (w: World, m: MechState): void => {
   torsoPoint(m, LAYOUTS[m.chassis].eye, eye);
   aimDirection(m.pose, aim);
-  if (w.config.units[m.id]?.pilot === 'commands') pickTarget(w, m);
+  if (m.pilot === 'commands') pickTarget(w, m);
   let reach: number = SHOTS.aimDistance;
   if (w.physics.castRay(eye, aim, reach, m.id, hit)) reach = hit.distance;
   const target = w.state.mechs[m.target];

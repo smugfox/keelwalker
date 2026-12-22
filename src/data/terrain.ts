@@ -29,6 +29,28 @@ const build = (size: number, cells: number, height: (x: number, z: number) => nu
 
 export const GREY_BOX_TERRAIN = build(800, 200, greyBoxHeight);
 
+/** Where brine collects. One close to the pumphouse, two out where the fighting is, all in the open. */
+export const POOL_SITES = [
+  { x: -78, z: -22, radius: 15 },
+  { x: 62, z: -122, radius: 17 },
+  { x: -72, z: -178, radius: 18 },
+] as const;
+const POOL_DEPTH = 1.3;
+
+/** The test ground with a hollow for each pool, deepest in the middle and level round the edge. */
+const pumphouseHeight = (x: number, z: number): number => {
+  let h = greyBoxHeight(x, z);
+  for (const pool of POOL_SITES) {
+    const r = Math.hypot(x - pool.x, z - pool.z) / pool.radius;
+    if (r >= 2) continue;
+    const bowl = greyBoxHeight(pool.x, pool.z) - POOL_DEPTH * (1 - Math.min(1.2, r) ** 2);
+    h += (bowl - h) * (1 - smooth(r - 1));
+  }
+  return h;
+};
+
+export const PUMPHOUSE_TERRAIN = build(800, 200, pumphouseHeight);
+
 /** Height on the same triangles Rapier collides with. Outside the terrain it uses the nearest edge. */
 export const terrainHeight = (t: TerrainSpec, x: number, z: number): number => {
   const n = t.cells + 1;

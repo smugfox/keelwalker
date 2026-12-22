@@ -1,7 +1,7 @@
 import { SHOTS } from '../data/combat';
 import { STEP_SECONDS } from '../data/sim';
-import { WEAPONS } from '../data/weapons';
-import type { ProjectileState, RayHit, Vec3, WeaponId } from '../types';
+import { GUNS } from '../data/weapons';
+import type { ProjectileState, RayHit, GunId, Vec3 } from '../types';
 import { copyVec, vec } from './math';
 import type { World } from './world';
 
@@ -35,7 +35,7 @@ const slot = (pool: ProjectileState[]): ProjectileState | undefined => {
 export const launch = (
   w: World,
   owner: number,
-  weapon: WeaponId,
+  weapon: GunId,
   speed: number,
   from: Readonly<Vec3>,
   direction: Readonly<Vec3>,
@@ -64,7 +64,7 @@ export const updateProjectiles = (w: World): void => {
 };
 
 const fly = (w: World, p: ProjectileState): void => {
-  const spec = WEAPONS[p.weapon];
+  const spec = GUNS[p.weapon];
   const speed = Math.hypot(p.velocity.x, p.velocity.y, p.velocity.z);
   const left = spec.range - speed * p.age;
   const reach = Math.min(speed * STEP_SECONDS, left);

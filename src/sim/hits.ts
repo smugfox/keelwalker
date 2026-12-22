@@ -1,4 +1,4 @@
-import type { PartId, Vec3, WeaponId } from '../types';
+import type { GunId, PartId, Vec3 } from '../types';
 import { copyVec, vec } from './math';
 
 export interface Hit {
@@ -6,7 +6,7 @@ export interface Hit {
   part: PartId;
   damage: number;
   shooter: number;
-  weapon: WeaponId;
+  weapon: GunId;
   point: Vec3;
   /** Direction the shot was travelling. */
   direction: Vec3;
@@ -32,7 +32,7 @@ export class HitQueue {
     part: PartId,
     damage: number,
     shooter: number,
-    weapon: WeaponId,
+    weapon: GunId,
     point: Readonly<Vec3>,
     direction: Readonly<Vec3>,
   ): void {

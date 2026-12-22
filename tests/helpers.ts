@@ -4,7 +4,7 @@ import { createPhysics } from '../src/physics/rapier';
 import { createCommands } from '../src/sim/commands';
 import { Sim } from '../src/sim/sim';
 import type {
-  ChassisId, ChassisSpec, Loadout, MechCommands, MechState, PhysicsPort, SceneSpec, SimEvent, StaticBox, TerrainSpec,
+  ChassisId, ChassisSpec, Loadout, MechCommands, MechState, PhysicsPort, SceneSpec, SimConfig, SimEvent, StaticBox, TerrainSpec,
   UnitSpec, WeaponId,
 } from '../src/types';
 
@@ -12,8 +12,8 @@ export const DT = 1 / 60;
 export const DEG = Math.PI / 180;
 
 const flat: TerrainSpec = { size: 1600, cells: 2, heights: new Float32Array(9) };
-export const open: SceneSpec = { terrain: flat, boxes: [] };
-export const withBoxes = (...boxes: StaticBox[]): SceneSpec => ({ terrain: flat, boxes });
+export const open: SceneSpec = { terrain: flat, boxes: [], pools: [] };
+export const withBoxes = (...boxes: StaticBox[]): SceneSpec => ({ terrain: flat, boxes, pools: [] });
 
 export const loadout = (left: WeaponId | null, right: WeaponId | null, chassis: ChassisId = 'trawler'): Loadout => ({
   chassis,
@@ -55,7 +55,11 @@ export const start = async (
 ) => {
   const physics = await createPhysics();
   running.push(physics);
-  const sim = new Sim(physics, { seed: options.seed ?? 1, scene, units, chassis: options.chassis ?? CHASSIS });
+  const config: SimConfig = {
+    seed: options.seed ?? 1, scene, units, chassis: options.chassis ?? CHASSIS,
+    mission: null, difficulty: 'normal', enemiesActive: true,
+  };
+  const sim = new Sim(physics, config);
   const mech = (id: number): MechState => {
     const m = sim.state.mechs[id];
     if (!m) throw new Error(`no mech ${id}`);
@@ -81,7 +85,7 @@ export const start = async (
     m.pose.aimPitch = m.aimTargetPitch = pitch;
     steps(1);
   };
-  return { sim, physics, mech, steps, run, events, lookAt };
+  return { sim, config, physics, mech, steps, run, events, lookAt };
 };
 
 export const weaponOf = (m: MechState, index = 0) => {

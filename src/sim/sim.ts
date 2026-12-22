@@ -49,6 +49,7 @@ export class Sim {
       tick: 0,
       seed,
       mechs,
+      drones: [],
       projectiles: createProjectiles(),
       mission: { phase: 'free', wave: 0, timer: 0, objectiveHealth: 0, objectiveMaxHealth: 0 },
     };
@@ -107,10 +108,10 @@ export class Sim {
   }
 
   private decide(m: MechState, commands: readonly MechCommands[]): MechCommands {
-    const pilot = this.config.units[m.id]?.pilot;
-    if (pilot === 'commands') return commands[m.id] ?? NO_COMMANDS;
+    if (m.pilot === 'commands') return commands[m.id] ?? NO_COMMANDS;
+    if (m.team === 'enemy' && !this.config.enemiesActive) return IDLE;
     const own = this.pilots[m.id];
-    return pilot === 'slowGunner' && own ? flySlowGunner(this.world, m, own) : IDLE;
+    return m.pilot === 'slowGunner' && own ? flySlowGunner(this.world, m, own) : IDLE;
   }
 
   /** Brings the physics world up to date, then everything that is read off it. */

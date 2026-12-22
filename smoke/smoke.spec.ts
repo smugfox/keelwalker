@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
     if (m.type() === 'error') seen.push(m.text());
   });
   page.on('pageerror', (e) => seen.push(String(e)));
-  await page.goto('/?seed=1');
+  await page.goto('/?seed=1&scene=range');
   await page.waitForFunction(() => (window.keelwalker?.state.tick ?? 0) > 5);
 });
 

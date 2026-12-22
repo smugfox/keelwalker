@@ -7,7 +7,13 @@
  * - Yaw 0 faces -Z and positive yaw turns left (same as a Three.js rotation.y).
  *   Forward is (-sin(yaw), 0, -cos(yaw)).
  * - A position is the point on the ground between the feet, not the body center.
+ * - Unit ids: a mech's id is its index in `state.mechs`. A drone's is DRONE_ID plus its index in
+ *   `state.drones`. The objective is OBJECTIVE_ID. Owners, targets and the `mech` and `other` of events
+ *   are unit ids, and -1 is the world or nobody. Drones and the objective have one hitbox, part 'hull'.
  */
+
+export const DRONE_ID = 100;
+export const OBJECTIVE_ID = 200;
 
 export interface Vec3 {
   x: number;
@@ -29,6 +35,12 @@ export type PartId = 'hull' | 'leftArm' | 'rightArm' | 'leftLeg' | 'rightLeg';
 export type MountId = 'leftArm' | 'rightArm' | 'shoulder';
 export type Team = 'player' | 'enemy';
 export type EnemyKind = 'runner' | 'hunter' | 'breaker';
+/** The small enemies. */
+export type DroneKind = 'skimmer' | 'crawler';
+export type DroneGunId = 'lightRivetGun' | 'lightDeckGun';
+/** Anything a shot can come from. */
+export type GunId = WeaponId | DroneGunId;
+export type Difficulty = 'easy' | 'normal' | 'hard';
 
 // ---------------------------------------------------------------- content (src/data)
 
@@ -128,10 +140,98 @@ export interface DamageSpec {
   platingPerSpareTon: number;
 }
 
+export interface DifficultySpec {
+  /** Largest aim error of enemy pilots and drones. */
+  aimErrorDeg: number;
+  reactionSeconds: number;
+}
+
+/** How enemy pilots' nerve moves, and where their behavior changes. */
+export interface NerveSpec {
+  start: number;
+  max: number;
+  /** Points per second back toward `start`. */
+  returnPerSecond: number;
+  platingLost: number;
+  shutdown: number;
+  allyDestroyed: number;
+  armLost: number;
+  secondArmLost: number;
+  legLost: number;
+  landedHit: number;
+  /** Hits on the player closer together than this count once, so a stream of rivets isn't worth a fortune. */
+  landedHitGap: number;
+  /** At or above: rushes. */
+  rushAt: number;
+  /** Below: backs into cover. */
+  cautiousBelow: number;
+  /** Below: retreats to cool down. */
+  retreatBelow: number;
+}
+
+/** A small enemy: one health pool, no heat, no limbs, no nerve. */
+export interface DroneSpec {
+  kind: DroneKind;
+  name: string;
+  speed: number;
+  acceleration: number;
+  turnDeg: number;
+  /** How fast the gun swings. */
+  aimDeg: number;
+  health: number;
+  gun: DroneGunId;
+  /** Distance band it fights in, and how near it must be to open fire. */
+  bandNear: number;
+  bandFar: number;
+  openFire: number;
+  /** It only shoots while standing still. */
+  stopsToFire: boolean;
+  /** Of the movement capsule. */
+  radius: number;
+  height: number;
+  /** The one hitbox, measured from the ground under it and turning with `yaw`. */
+  box: BoxShape;
+  /** Where shots start, measured the same way but turning with `aimYaw`. */
+  muzzle: Readonly<Vec3>;
+}
+
+export interface DroneGunSpec {
+  id: DroneGunId;
+  name: string;
+  kind: 'stream' | 'slug';
+  damage: number;
+  cycle: number;
+  range: number;
+  speed: number;
+  /** 0 for a slug. */
+  spreadDeg: number;
+}
+
+export interface WaveSpec {
+  mechs: readonly EnemyKind[];
+  drones: readonly DroneKind[];
+}
+
 export interface MissionSpec {
-  waves: readonly (readonly EnemyKind[])[];
+  waves: readonly WaveSpec[];
+  /** Between waves. */
   intermissionSeconds: number;
-  objectiveHealth: number;
+  /** From the start of the mission to the first wave. */
+  openingSeconds: number;
+  objective: { health: number; box: StaticBox };
+  /** Repairs plating and reloads ammo for a player standing on it. Not frames, and not lost arms. */
+  pad: {
+    x: number;
+    z: number;
+    radius: number;
+    /** Plating points per second for each part whose frame is left. */
+    platingPerSecond: number;
+    /** Share of a full magazine per second, for each weapon that works. */
+    ammoSharePerSecond: number;
+  };
+  /** Where enemies come in. Used in turn, spread out so that nobody spawns inside anybody. */
+  spawns: readonly { readonly x: number; readonly z: number }[];
+  loadouts: Record<EnemyKind, Loadout>;
 }
 
 interface WeaponBase {
@@ -191,13 +291,25 @@ export interface TerrainSpec {
   heights: Float32Array;
 }
 
+/** A round pool of brine. Its surface is flat at height `level`. A mech whose feet are inside cools faster. */
+export interface BrinePool {
+  x: number;
+  z: number;
+  radius: number;
+  level: number;
+}
+
 export interface SceneSpec {
   terrain: TerrainSpec;
   boxes: readonly StaticBox[];
+  pools: readonly BrinePool[];
 }
 
-/** Who flies a mech: the commands passed to `step`, nobody, or a slow enemy that shoots back. */
-export type PilotKind = 'commands' | 'none' | 'slowGunner';
+/**
+ * Who flies a mech: the commands passed to `step`, nobody, the slow enemy of the test range, one of the
+ * mission's three, or the autopilot that plays the mission for the player.
+ */
+export type PilotKind = 'commands' | 'none' | 'slowGunner' | EnemyKind | 'autopilot';
 
 export interface UnitSpec {
   team: Team;
@@ -212,9 +324,14 @@ export interface UnitSpec {
 export interface SimConfig {
   seed: number;
   scene: SceneSpec;
-  /** Unit 0 is the player. Mech ids are indexes into this list. */
+  /** The mechs there from the start. Unit 0 is the player. Waves add theirs after these. */
   units: readonly UnitSpec[];
   chassis: Record<ChassisId, ChassisSpec>;
+  /** null for the test range: no waves, no objective, and `mission.phase` stays 'free'. */
+  mission: MissionSpec | null;
+  difficulty: Difficulty;
+  /** False holds every enemy and the mission clock still. Read live. */
+  enemiesActive: boolean;
 }
 
 // ---------------------------------------------------------------- commands (into the sim)
@@ -287,6 +404,14 @@ export interface MechState {
   id: number;
   team: Team;
   chassis: ChassisId;
+  loadout: Loadout;
+  pilot: PilotKind;
+  /** 0 to 10, for the mission's enemy mechs. Others stay at the starting value. */
+  nerve: number;
+  /** Standing in brine. */
+  inBrine: boolean;
+  /** Standing on the repair pad while it has something to do. */
+  repairing: boolean;
   pose: Pose;
   /** The pose one step earlier. */
   prevPose: Pose;
@@ -317,17 +442,38 @@ export interface MechState {
   flushTime: number;
   parts: Record<PartId, PartState>;
   weapons: WeaponState[];
-  /** Mech id, or -1. For the player, the foe nearest the crosshair. */
+  /** Unit id of a mech or drone, or -1. For the player, the foe nearest the crosshair. */
   target: number;
   alive: boolean;
+}
+
+/** Added when a wave starts and never removed, so an id stays valid. Dead ones have `alive` false. */
+export interface DroneState {
+  id: number;
+  kind: DroneKind;
+  alive: boolean;
+  position: Vec3;
+  prevPosition: Vec3;
+  yaw: number;
+  prevYaw: number;
+  /** World angles of the gun. */
+  aimYaw: number;
+  aimPitch: number;
+  speed: number;
+  health: number;
+  maxHealth: number;
+  /** Seconds until it can fire again. */
+  cooldown: number;
+  /** Unit id it is after, or -1. */
+  target: number;
 }
 
 /** Projectiles are pooled. Skip entries that are not active. */
 export interface ProjectileState {
   active: boolean;
-  weapon: WeaponId;
+  weapon: GunId;
   owner: number;
-  /** Homing target mech id, or -1. */
+  /** Homing target unit id, or -1. */
   target: number;
   position: Vec3;
   prevPosition: Vec3;
@@ -339,7 +485,7 @@ export interface MissionState {
   phase: 'free' | 'wave' | 'intermission' | 'won' | 'lost';
   /** 1-based, 0 before the first wave. */
   wave: number;
-  /** Seconds left in the intermission. */
+  /** Seconds left in the intermission, which also runs before the first wave. */
   timer: number;
   objectiveHealth: number;
   objectiveMaxHealth: number;
@@ -350,6 +496,7 @@ export interface SimState {
   seed: number;
   /** Mech 0 is the player. */
   mechs: MechState[];
+  drones: DroneState[];
   projectiles: ProjectileState[];
   mission: MissionState;
 }
@@ -381,6 +528,11 @@ export type SimEventKind =
   | 'flush'
   | 'lock'
   | 'mechDestroyed'
+  /** `mech` is the drone's unit id. */
+  | 'droneDamaged'
+  | 'droneDestroyed'
+  /** A mech or drone has joined the fight. */
+  | 'spawn'
   | 'waveStart'
   | 'waveCleared'
   | 'objectiveDamaged'
@@ -395,14 +547,15 @@ export type SimEventKind =
 export interface SimEvent {
   kind: SimEventKind;
   tick: number;
-  /** The mech it happened to or that did it, or -1. */
+  /** Unit id it happened to or that did it, or -1. */
   mech: number;
-  /** The other mech involved, or -1. */
+  /** The other unit involved, or -1. */
   other: number;
+  /** For 'fire', the part that carries the gun. The shoulder mount is on the hull. */
   part: PartId | null;
-  weapon: WeaponId | null;
+  weapon: GunId | null;
   position: Vec3;
-  /** Damage, impact speed, footfall force, wave number, depending on kind. */
+  /** Damage, impact speed, footfall force, wave number, or 1 for won and 0 for lost, depending on kind. */
   value: number;
 }
 
@@ -427,7 +580,7 @@ export interface RayHit {
   distance: number;
   point: Vec3;
   normal: Vec3;
-  /** Mech id, or -1 for the world. */
+  /** Unit id, or -1 for the world. */
   owner: number;
   part: PartId | null;
 }

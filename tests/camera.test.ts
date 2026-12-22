@@ -124,6 +124,7 @@ describe('chase camera', () => {
   const flat: SceneSpec = {
     terrain: { size: 200, cells: 2, heights: new Float32Array(9) },
     boxes: [{ center: { x: 0, y: 8, z: 20 }, half: { x: 10, y: 8, z: 2 }, yaw: 0 }],
+    pools: [],
   };
 
   it('is pulled in front of a box in the way', () => {
@@ -143,7 +144,7 @@ describe('CameraRig', () => {
   it('points exactly along the aim while turning, so only the position trails', () => {
     const terrain = { size: 800, cells: 2, heights: new Float32Array(9) };
     const camera = new PerspectiveCamera();
-    const rig = new CameraRig(camera, { terrain, boxes: [] }, FEEL);
+    const rig = new CameraRig(camera, { terrain, boxes: [], pools: [] }, FEEL);
     const shown = { x: 0, y: 0, z: 0, legYaw: 0, torsoYaw: 0, aimPitch: 0 };
     const mech = { shown, torso: new Group() };
     run(60, 1, (t) => {
@@ -160,7 +161,7 @@ describe('CameraRig', () => {
   it('magnifies by the set amount, leaves the crosshair where it was and comes back', () => {
     const terrain = { size: 800, cells: 2, heights: new Float32Array(9) };
     const camera = new PerspectiveCamera();
-    const rig = new CameraRig(camera, { terrain, boxes: [] }, FEEL);
+    const rig = new CameraRig(camera, { terrain, boxes: [], pools: [] }, FEEL);
     const mech = { shown: { x: 0, y: 0, z: 0, legYaw: 0, torsoYaw: 0, aimPitch: 0 }, torso: new Group() };
     const settle = (): { half: number; crosshair: number } => {
       run(60, 1, () => rig.update(1 / 60, mech, LAYOUTS.trawler, false));

@@ -1,0 +1,41 @@
+import type { DroneKind, DroneSpec } from '../types';
+
+/** Small enemies, from docs/SPEC.md. Speed, health and gun are the spec's. The rest are starting points. */
+export const DRONES: Record<DroneKind, DroneSpec> = {
+  skimmer: {
+    kind: 'skimmer',
+    name: 'Skimmer',
+    speed: 25,
+    acceleration: 14,
+    turnDeg: 110,
+    aimDeg: 140,
+    health: 15,
+    gun: 'lightRivetGun',
+    bandNear: 50,
+    bandFar: 130,
+    openFire: 180,
+    stopsToFire: false,
+    radius: 1.8,
+    height: 3.6,
+    box: { center: { x: 0, y: 2.2, z: 0 }, half: { x: 1.8, y: 1, z: 2.8 } },
+    muzzle: { x: 0, y: 2.2, z: -2.9 },
+  },
+  crawler: {
+    kind: 'crawler',
+    name: 'Crawler',
+    speed: 8,
+    acceleration: 4,
+    turnDeg: 45,
+    aimDeg: 50,
+    health: 40,
+    gun: 'lightDeckGun',
+    bandNear: 150,
+    bandFar: 320,
+    openFire: 380,
+    stopsToFire: true,
+    radius: 2.4,
+    height: 4.8,
+    box: { center: { x: 0, y: 1.9, z: 0 }, half: { x: 2, y: 1.7, z: 3.2 } },
+    muzzle: { x: 0, y: 3.1, z: -3.4 },
+  },
+};

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { CHASSIS } from '../src/data/chassis';
-import { ENEMY_CHASSIS, PUMPHOUSE } from '../src/data/mission';
+import { DRONES } from '../src/data/drones';
+import { DIFFICULTY, ENEMY_CHASSIS, NERVE } from '../src/data/enemies';
+import { PUMPHOUSE, PUMPHOUSE_SCENE, pumphouse } from '../src/data/mission';
+import { terrainHeight } from '../src/data/terrain';
 import { DAMAGE, HEAT, PILOT } from '../src/data/rules';
 import { WEAPONS } from '../src/data/weapons';
 import type { ChassisId, ChassisSpec, WeaponSpec } from '../src/types';
@@ -191,17 +194,53 @@ describe('rules', () => {
 });
 
 describe('mission', () => {
-  it('waves are the ones from before the small enemies', () => {
-    expect(PUMPHOUSE.waves).toEqual([
-      ['runner', 'runner'],
-      ['hunter', 'hunter', 'runner'],
-      ['breaker', 'runner', 'runner'],
+  it('waves are the spec\'s', () => {
+    const count = (list: readonly string[], kind: string) => list.filter((k) => k === kind).length;
+    const waves = PUMPHOUSE.waves.map(({ mechs, drones }) => [
+      count(mechs, 'runner'), count(mechs, 'hunter'), count(mechs, 'breaker'), count(drones, 'skimmer'), count(drones, 'crawler'),
     ]);
+    expect(waves).toEqual([[1, 0, 0, 4, 0], [0, 2, 0, 0, 3], [2, 0, 1, 0, 2]]);
+  });
+
+  it('small enemies, difficulty and nerve are the spec\'s', () => {
+    expect([DRONES.skimmer.speed, DRONES.skimmer.health, DRONES.crawler.speed, DRONES.crawler.health]).toEqual([25, 15, 8, 40]);
+    expect(Object.values(DIFFICULTY).map((d) => [d.aimErrorDeg, d.reactionSeconds])).toEqual([[3, 0.9], [1.9, 0.6], [0.9, 0.35]]);
+    expect([NERVE.start, NERVE.rushAt, NERVE.cautiousBelow, NERVE.retreatBelow]).toEqual([6, 7, 4, 2]);
+  });
+
+  it('every loadout fits its chassis', () => {
+    const { chassis, units } = pumphouse(1);
+    for (const loadout of [...Object.values(PUMPHOUSE.loadouts), ...units.map((u) => u.loadout)]) {
+      const fits = Object.values(loadout.mounts).filter((m) => m !== null);
+      expect(fits.reduce((sum, m) => sum + WEAPONS[m.weapon].tons, 0)).toBeLessThanOrEqual(chassis[loadout.chassis].payload);
+    }
+  });
+
+  it('nobody starts in a box, a pool or the rim', () => {
+    const player = pumphouse(1).units[0]?.spawn ?? { x: 0, z: 0 };
+    const spots = [...PUMPHOUSE.spawns, player, PUMPHOUSE.pad];
+    for (const { x, z } of spots) {
+      expect(Math.hypot(x, z)).toBeLessThan(350);
+      for (const b of [...PUMPHOUSE_SCENE.boxes, PUMPHOUSE.objective.box]) {
+        expect(Math.hypot(b.center.x - x, b.center.z - z)).toBeGreaterThan(Math.hypot(b.half.x, b.half.z) + 3.1);
+      }
+      for (const p of PUMPHOUSE_SCENE.pools) expect(Math.hypot(p.x - x, p.z - z)).toBeGreaterThan(p.radius + 3.1);
+    }
+  });
+
+  it('pools are hollows that hold their brine', () => {
+    const { terrain, pools } = PUMPHOUSE_SCENE;
+    for (const p of pools) {
+      expect(p.level - terrainHeight(terrain, p.x, p.z)).toBeGreaterThan(0.8);
+      for (let a = 0; a < 6.28; a += 0.3) {
+        expect(terrainHeight(terrain, p.x + Math.cos(a) * p.radius * 1.1, p.z + Math.sin(a) * p.radius * 1.1)).toBeGreaterThan(p.level);
+      }
+    }
   });
 
   it('mission numbers are positive', () => {
     expect(PUMPHOUSE.intermissionSeconds).toBe(15);
-    expect(PUMPHOUSE.objectiveHealth).toBe(400);
+    expect(PUMPHOUSE.objective.health).toBe(400);
   });
 
   it('every enemy kind maps to a chassis', () => {

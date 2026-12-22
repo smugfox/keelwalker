@@ -14,7 +14,7 @@ import { DEG, FIRE_LEFT, FIRE_RIGHT, type Orders, dummy, health, loadout, start,
 /** Problems found in the phase 1 review, each measured the way it was found. */
 
 const ground = (x: number, z: number): number => terrainHeight(GREY_BOX_TERRAIN, x, z);
-const hills: SceneSpec = { terrain: GREY_BOX_TERRAIN, boxes: [] };
+const hills: SceneSpec = { terrain: GREY_BOX_TERRAIN, boxes: [], pools: [] };
 const at = (x: number, z: number, yaw = 0) => unit({ spawn: { x, y: ground(x, z), z }, yaw });
 const drawn = (heightAt = ground) => new GreyMech(CHASSIS.trawler, LAYOUTS.trawler, FEEL, heightAt, 0x808080);
 
@@ -81,12 +81,10 @@ describe('walls', () => {
 
 it('the enemy stops when it is switched off', async () => {
   const { scene, units } = greyBox(1);
-  const own = units.map((u) => ({ ...u }));
-  const { run, mech } = await start(own, scene);
+  const { run, mech, config } = await start([...units], scene);
   run(3);
   expect(Math.abs(mech(2).speed)).toBeGreaterThan(1);
-  const enemy = own[2];
-  if (enemy) enemy.pilot = 'none';
+  config.enemiesActive = false;
   run(3);
   expect(mech(2).speed).toBe(0);
 });

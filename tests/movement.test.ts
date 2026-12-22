@@ -134,7 +134,7 @@ describe('slopes', () => {
         heights[col * (n + 1) + row] = (0.5 - row / n) * 800 * Math.tan(degrees * DEG);
       }
     }
-    return { terrain: { size: 800, cells: n, heights }, boxes: [] };
+    return { terrain: { size: 800, cells: n, heights }, boxes: [], pools: [] };
   };
   const topSpeed = async (degrees: number, yaw: number, throttle = 1): Promise<number> => {
     const { run } = await start([unit({ yaw })], ramp(degrees));

@@ -17,6 +17,7 @@ export const TEST_SCENE: SceneSpec = {
     onGround(34, -30, { x: 5, y: 6, z: 5 }, -0.3),
     onGround(22, 35, { x: 9, y: 4, z: 3 }, 0.9),
   ],
+  pools: [],
 };
 
 const armed = {
@@ -64,4 +65,7 @@ export const greyBox = (seed: number): SimConfig => ({
   ],
   // A copy, because the tuning panel changes it.
   chassis: structuredClone(CHASSIS),
+  mission: null,
+  difficulty: 'normal',
+  enemiesActive: true,
 });

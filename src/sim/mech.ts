@@ -1,3 +1,4 @@
+import { NERVE } from '../data/enemies';
 import { DAMAGE, HEAT } from '../data/rules';
 import { WEAPONS } from '../data/weapons';
 import type {
@@ -71,6 +72,11 @@ export const createMech = (id: number, unit: UnitSpec, spec: ChassisSpec): MechS
     id,
     team: unit.team,
     chassis: spec.id,
+    loadout: unit.loadout,
+    pilot: unit.pilot,
+    nerve: NERVE.start,
+    inBrine: false,
+    repairing: false,
     pose: createPose(unit.spawn, unit.yaw),
     prevPose: createPose(unit.spawn, unit.yaw),
     aimTargetYaw: 0,

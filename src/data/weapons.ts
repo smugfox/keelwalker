@@ -1,4 +1,4 @@
-import type { WeaponId, WeaponSpec } from '../types';
+import type { DroneGunId, DroneGunSpec, GunId, WeaponId, WeaponSpec } from '../types';
 
 /**
  * Weapons, from the docs/SPEC.md weapon table.
@@ -96,3 +96,16 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     speed: 75,
   },
 };
+
+/** Lighter guns for the small enemies. Ranges are the spec's, the rest are starting points. */
+export const DRONE_GUNS: Record<DroneGunId, DroneGunSpec> = {
+  lightRivetGun: {
+    id: 'lightRivetGun', name: 'Light rivet gun', kind: 'stream', damage: 0.8, cycle: 0.25, range: 200, speed: 350, spreadDeg: 1.2,
+  },
+  lightDeckGun: {
+    id: 'lightDeckGun', name: 'Light deck gun', kind: 'slug', damage: 12, cycle: 4, range: 400, speed: 220, spreadDeg: 0,
+  },
+};
+
+/** Every gun a shot can come from. */
+export const GUNS: Record<GunId, WeaponSpec | DroneGunSpec> = { ...WEAPONS, ...DRONE_GUNS };
