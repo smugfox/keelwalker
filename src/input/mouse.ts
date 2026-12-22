@@ -6,6 +6,8 @@ export interface MouseHooks {
   onEngage(): void;
   /** The pointer lock went away, usually through Esc. */
   onLockLost(): void;
+  /** Read on every step, since it can be changed while playing. */
+  sensitivity(): number;
 }
 
 /** Mouse button to fire group: left is group 0, right is group 1. */
@@ -80,7 +82,7 @@ export class MouseInput {
 
   /** Call once per sim step, after the keyboard. */
   sample(out: MechCommands): void {
-    const s = CONTROLS.mouseRadiansPerPixel;
+    const s = CONTROLS.mouseRadiansPerPixel * this.hooks.sensitivity();
     // Right on screen is a turn to the right, which is negative yaw. Up is positive pitch.
     out.aimYaw = 0 - this.dx * s;
     out.aimPitch = 0 - this.dy * s;

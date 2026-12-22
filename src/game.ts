@@ -64,6 +64,7 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
   const mouse = new MouseInput(document, canvas, window, {
     onEngage: () => setPaused(false),
     onLockLost: () => setPaused(true),
+    sensitivity: () => feel.mouseSensitivity,
   });
   /** The player's aim point before the latest step, so the crosshair can be drawn in between. */
   const prevAim = { x: 0, y: 0, z: 0 };

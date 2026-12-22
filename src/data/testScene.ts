@@ -47,7 +47,8 @@ export const greyBox = (seed: number): SimConfig => ({
     },
     {
       team: 'enemy',
-      loadout: { chassis: 'trawler', mounts: armed, paint: 'grey' },
+      // Slugs only. They can be seen coming and dodged, unlike the cutter, which lands the moment it fires.
+      loadout: { chassis: 'trawler', mounts: { ...armed, leftArm: null }, paint: 'grey' },
       spawn: onFoot(-70, -260),
       yaw: Math.PI,
       pilot: 'slowGunner',

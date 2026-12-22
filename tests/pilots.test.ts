@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SLOW_GUNNER } from '../src/data/combat';
 import { CHASSIS } from '../src/data/chassis';
 import { HEAT } from '../src/data/rules';
-import { TEST_SCENE } from '../src/data/testScene';
+import { TEST_SCENE, greyBox } from '../src/data/testScene';
 import { terrainHeight } from '../src/data/terrain';
 import { WEAPONS } from '../src/data/weapons';
 import { PILOT_STATES } from '../src/sim/pilots';
@@ -26,6 +26,15 @@ describe('nobody at the controls', () => {
 });
 
 describe('slow gunner', () => {
+  it('fires only slugs in the grey box, so every shot can be dodged', async () => {
+    const { scene, units } = greyBox(1);
+    const { run, events } = await start([...units], scene);
+    run(60);
+    const shots = events('fire').filter((e) => e.mech === 2);
+    expect(shots.length).toBeGreaterThan(3);
+    for (const e of shots) expect(e.weapon).toBe('deckGun');
+  });
+
   it('turns round, and hits a target that stands still', async () => {
     const { run, events, mech } = await start([player, gunner(middle, { yaw: 0 })]);
     run(30);

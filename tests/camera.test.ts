@@ -1,11 +1,16 @@
+import { Group, PerspectiveCamera } from 'three';
 import { describe, expect, it } from 'vitest';
+import { CAMERA } from '../src/data/controls';
+import { FEEL } from '../src/data/feel';
 import { LAYOUTS } from '../src/data/layout';
 import { PILOT } from '../src/data/rules';
-import { chaseSpot, clearShare } from '../src/render/camera';
+import { CameraRig, chaseSpot, clearShare } from '../src/render/camera';
 import { Follow } from '../src/render/follow';
 import { Shake, falloff } from '../src/render/shake';
 import { direction } from '../src/sim/frames';
 import type { ChassisId, SceneSpec } from '../src/types';
+
+const DEGREE = Math.PI / 180;
 
 const run = (fps: number, seconds: number, at: (t: number) => void): void => {
   for (let i = 1; i <= Math.round(fps * seconds); i++) at(i / fps);
@@ -131,5 +136,24 @@ describe('chase camera', () => {
 
   it('stays above the ground', () => {
     expect(clearShare(flat, { x: 0, y: 12, z: 0 }, { x: 0, y: -12, z: -30 })).toBeLessThan(0.5);
+  });
+});
+
+describe('CameraRig', () => {
+  it('points exactly along the aim while turning, so only the position trails', () => {
+    const terrain = { size: 800, cells: 2, heights: new Float32Array(9) };
+    const camera = new PerspectiveCamera();
+    const rig = new CameraRig(camera, { terrain, boxes: [] }, FEEL);
+    const shown = { x: 0, y: 0, z: 0, legYaw: 0, torsoYaw: 0, aimPitch: 0 };
+    const mech = { shown, torso: new Group() };
+    run(60, 1, (t) => {
+      shown.z = -17 * t;
+      shown.legYaw = 0.9 * t;
+      shown.torsoYaw = -0.4 * t;
+      shown.aimPitch = 0.2 * Math.sin(5 * t);
+      rig.update(1 / 60, mech, LAYOUTS.trawler, false);
+      expect(camera.rotation.y).toBeCloseTo(shown.legYaw + shown.torsoYaw, 9);
+      expect(camera.rotation.x).toBeCloseTo(shown.aimPitch - CAMERA.tiltDeg * DEGREE, 9);
+    });
   });
 });

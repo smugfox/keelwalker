@@ -3,6 +3,7 @@ import {
   MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene,
   SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
+import { CAMERA } from '../data/controls';
 import type { FeelSpec } from '../data/feel';
 import { LAYOUTS } from '../data/layout';
 import { terrainHeight } from '../data/terrain';
@@ -216,7 +217,7 @@ export class View {
     const side = e.part === 'leftLeg' || e.part === 'leftArm' ? 1 : -1;
     if (e.kind === 'footfall') {
       const near = mine ? 1 : 0.6 * falloff(Math.hypot(e.position.x - own.x, e.position.z - own.z));
-      const kick = e.value * force * near;
+      const kick = e.value * force * near * CAMERA.footfallShake;
       this.rig.shake.kick(-kick, side * kick * 0.45);
     } else if (e.kind === 'partDamaged' && mine && e.weapon !== null) {
       const kick = Math.min(1, e.value / 25) * force * 2;

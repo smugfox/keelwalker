@@ -1,7 +1,7 @@
 /** Input and camera numbers for the player. None of this reaches the sim's rules. */
 
 export const CONTROLS = {
-  /** Aim change per pixel of mouse movement, radians. */
+  /** Aim change per pixel of mouse movement at sensitivity 1, radians. */
   mouseRadiansPerPixel: 0.0022,
 } as const;
 
@@ -23,6 +23,8 @@ export const CAMERA = {
   anchorUp: 3,
   /** Kept between the camera and terrain or boxes. */
   clearance: 1.2,
+  /** Footfalls shake the view this much as hard as hits and gunfire, so walking doesn't spoil the aim. */
+  footfallShake: 0.3,
   /** Seconds to ease back out after being pulled in. */
   releaseSeconds: 0.35,
 } as const;

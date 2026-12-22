@@ -104,7 +104,7 @@ export class GameAudio {
         if ((m.weapons[k]?.beam ?? 0) <= 0) continue;
         const { position } = m.pose;
         const d = Math.hypot(position.x - own.pose.position.x, position.z - own.pose.position.z);
-        hum = Math.max(hum, 0.16 * distanceGain(d));
+        hum = Math.max(hum, 0.22 * distanceGain(d));
       }
     }
     const t = g.ctx.currentTime;
@@ -189,7 +189,8 @@ export class GameAudio {
       master,
       voices,
       noise,
-      hum: loop([['sawtooth', 118], ['square', 121], ['sawtooth', 947]], 'bandpass', 900),
+      // Low, with a slow beat between two close notes. Nothing sharp, since it runs for as long as a beam does.
+      hum: loop([['sawtooth', 58], ['sawtooth', 61], ['triangle', 116]], 'lowpass', 280),
       engine: loop([['sawtooth', 36], ['triangle', 72]], 'lowpass', 190),
     };
   }
@@ -268,7 +269,7 @@ export class GameAudio {
           const loud = mine ? 1 : near;
           this.hiss('lowpass', 1100, 0.8 * loud, 0.55, 3);
           this.tone('sine', 110, 32, 0.9 * loud, 0.6, 3);
-        } else if (e.weapon === 'arcCutter') this.tone('square', 1400, 300, 0.12 * (mine ? 1 : near), 0.12, 2);
+        } else if (e.weapon === 'arcCutter') this.tone('triangle', 210, 90, 0.3 * (mine ? 1 : near), 0.16, 2);
         break;
       case 'impact':
         if (this.throttle.allow('impact', now, 0.05)) {
@@ -295,8 +296,8 @@ export class GameAudio {
       }
       case 'heatWarning':
         if (mine && this.throttle.allow('warning', now, 1)) {
-          this.tone('square', 880, 880, 0.14, 0.14, 5);
-          this.tone('square', 880, 880, 0.14, 0.14, 5, 0.22);
+          this.tone('triangle', 440, 440, 0.3, 0.16, 5);
+          this.tone('triangle', 440, 440, 0.3, 0.16, 5, 0.24);
         }
         break;
       case 'shutdown':

@@ -20,10 +20,11 @@ const setupMouse = (refuse = false) => {
     doc.dispatchEvent(event('pointerlockchange'));
   };
   const win = new EventTarget();
-  const seen = { engaged: 0, lost: 0 };
+  const seen = { engaged: 0, lost: 0, sensitivity: 1 };
   const mouse = new MouseInput(doc as unknown as Document, canvas as unknown as HTMLElement, win, {
     onEngage: () => seen.engaged++,
     onLockLost: () => seen.lost++,
+    sensitivity: () => seen.sensitivity,
   });
   const move = (movementX: number, movementY: number) =>
     doc.dispatchEvent(event('mousemove', { movementX, movementY }));
@@ -46,6 +47,14 @@ describe('MouseInput', () => {
     const c = sample(mouse);
     expect(c.aimYaw).toBeCloseTo(-10 * CONTROLS.mouseRadiansPerPixel);
     expect(c.aimPitch).toBeCloseTo(5 * CONTROLS.mouseRadiansPerPixel);
+  });
+
+  it('scales the aim with the live sensitivity', () => {
+    const { mouse, move, setLocked, seen } = setupMouse();
+    setLocked(true);
+    seen.sensitivity = 0.5;
+    move(10, 0);
+    expect(sample(mouse).aimYaw).toBeCloseTo(-5 * CONTROLS.mouseRadiansPerPixel);
   });
 
   it.each([24, 45, 60, 144, 240])('loses and doubles no movement at %i fps', (fps) => {

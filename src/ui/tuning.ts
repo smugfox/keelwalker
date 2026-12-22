@@ -15,7 +15,7 @@ export interface Slider {
 }
 
 type ChassisKey = 'acceleration' | 'braking' | 'legTurnDeg' | 'legTurnAccelDeg' | 'torsoTwistDeg' | 'stepLength';
-type FeelKey = 'bodyBob' | 'suspension' | 'cameraShake' | 'cameraLag';
+type FeelKey = 'bodyBob' | 'suspension' | 'cameraShake' | 'cameraLag' | 'mouseSensitivity';
 type Look = Pick<Slider, 'label' | 'unit' | 'hint' | 'min' | 'max' | 'step'>;
 
 const chassis = (key: ChassisKey, look: Look): Slider => ({
@@ -48,6 +48,7 @@ export const SLIDERS: readonly Slider[] = [
   feel('suspension', { label: 'Suspension', unit: '', hint: 'Lower sags and recovers slowly', min: 4, max: 30, step: 0.5 }),
   feel('cameraShake', { label: 'Camera shake', unit: '°', hint: '0 turns it off', min: 0, max: 3, step: 0.05 }),
   feel('cameraLag', { label: 'Camera lag', unit: 's', hint: 'How far the camera trails', min: 0, max: 0.6, step: 0.01 }),
+  feel('mouseSensitivity', { label: 'Mouse sensitivity', unit: '×', hint: 'Lower aims more finely', min: 0.2, max: 3, step: 0.05 }),
 ];
 
 /** The slider values as JSON, grouped by the data file they belong in. */

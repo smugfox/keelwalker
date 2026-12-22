@@ -1,4 +1,4 @@
-/** How the walk and the camera feel. Visual only: none of this reaches the sim. */
+/** How the walk, the camera and the mouse feel. The sim's rules never read these. */
 export interface FeelSpec {
   /** How far the body dips on each step at top speed, as a share of hip height. */
   bodyBob: number;
@@ -14,8 +14,10 @@ export interface FeelSpec {
   suspension: number;
   /** Camera kick on a full-force footfall at close range, in degrees. 0 turns shake off. */
   cameraShake: number;
-  /** Seconds the chase camera trails behind. */
+  /** Seconds the chase camera's position trails behind. Its direction always matches the aim exactly. */
   cameraLag: number;
+  /** Multiplies CONTROLS.mouseRadiansPerPixel. */
+  mouseSensitivity: number;
 }
 
 export const FEEL: FeelSpec = {
@@ -27,4 +29,5 @@ export const FEEL: FeelSpec = {
   suspension: 13,
   cameraShake: 0.5,
   cameraLag: 0.16,
+  mouseSensitivity: 1,
 };

@@ -85,8 +85,6 @@ export class CameraRig {
   private readonly x = new Follow();
   private readonly y = new Follow();
   private readonly z = new Follow();
-  private readonly yaw = new Follow();
-  private readonly pitch = new Follow();
   private readonly feet = new Vector3();
   private readonly anchor = new Vector3();
   private readonly spot = new Vector3();
@@ -127,14 +125,10 @@ export class CameraRig {
       this.x.snap(shown.x);
       this.y.snap(shown.y);
       this.z.snap(shown.z);
-      this.yaw.snap(yaw);
-      this.pitch.snap(pitch);
       this.pull = 1;
     }
     const lag = this.feel.cameraLag;
     this.feet.set(this.x.step(shown.x, dt, lag), this.y.step(shown.y, dt, lag), this.z.step(shown.z, dt, lag));
-    const laggedYaw = this.yaw.step(yaw, dt, lag);
-    const laggedPitch = this.pitch.step(pitch, dt, lag);
     this.shake.update(dt);
     const shaking = !calm && this.feel.cameraShake > 0 ? 1 : 0;
 
@@ -145,7 +139,6 @@ export class CameraRig {
       camera.updateProjectionMatrix();
     }
 
-    let viewYaw = yaw;
     let viewPitch = pitch;
     let roll = 0;
     if (this.mode === 'cockpit') {
@@ -155,7 +148,8 @@ export class CameraRig {
       camera.position.copy(this.eye);
       roll = torso.rotation.z;
     } else {
-      chaseSpot(layout, this.feet, laggedYaw, laggedPitch, this.spot);
+      // Only the position trails. If the direction did too, the crosshair would swim across the screen.
+      chaseSpot(layout, this.feet, yaw, pitch, this.spot);
       this.anchor.set(this.feet.x, this.feet.y + layout.torsoHeight + layout.eye.y + CAMERA.anchorUp, this.feet.z);
       const share = clearShare(this.scene, this.anchor, this.spot);
       // In at once, out gently.
@@ -163,12 +157,11 @@ export class CameraRig {
       camera.position.lerpVectors(this.anchor, this.spot, this.pull);
       const floor = terrainHeight(this.scene.terrain, camera.position.x, camera.position.z) + CAMERA.clearance;
       if (camera.position.y < floor) camera.position.y = floor;
-      viewYaw = laggedYaw;
-      viewPitch = laggedPitch - CAMERA.tiltDeg * DEG;
+      viewPitch = pitch - CAMERA.tiltDeg * DEG;
     }
     camera.rotation.set(
       viewPitch + this.shake.pitch.value * shaking,
-      viewYaw,
+      yaw,
       roll + this.shake.roll.value * shaking,
     );
   }
