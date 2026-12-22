@@ -1,22 +1,26 @@
 import {
-  BoxGeometry, CanvasTexture, Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh,
+  BoxGeometry, CanvasTexture, Color, DirectionalLight, Fog, HemisphereLight, Mesh,
   MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene,
   SRGBColorSpace, WebGLRenderer,
 } from 'three';
-import type { ChassisSpec, SceneSpec, SimView } from '../types';
+import type { FeelSpec } from '../data/feel';
+import { LAYOUTS } from '../data/layout';
+import { terrainHeight } from '../data/terrain';
+import type { SimConfig, SimView } from '../types';
+import { GreyMech } from './mechs/greyMech';
 
 const SKY = 0xd9d4c7;
-const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
-/** Phase 0 view: flat ground, solid boxes, and one box standing in for the mech. */
+/** Grey box view: terrain, solid boxes and mechs made of boxes. */
 export class View {
   readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(60, 1, 0.5, 1200);
   private readonly sun = new DirectionalLight(0xfff1d8, 2.4);
-  private readonly mech = new Group();
+  private readonly mechs: readonly GreyMech[];
 
-  constructor(canvas: HTMLCanvasElement, sceneSpec: SceneSpec, chassis: ChassisSpec) {
+  constructor(canvas: HTMLCanvasElement, config: SimConfig, feel: Readonly<FeelSpec>) {
+    const sceneSpec = config.scene;
     this.renderer = new WebGLRenderer({ canvas, antialias: true });
     // Reset by hand each frame. The automatic reset would drop the shadow pass from the counts.
     this.renderer.info.autoReset = false;
@@ -57,14 +61,14 @@ export class View {
       this.scene.add(mesh);
     }
 
-    const width = chassis.radius * 2;
-    const body = this.box(width, chassis.height, width, new MeshLambertMaterial({ color: 0x4f7f78 }));
-    body.position.y = chassis.height / 2;
-    // A block on top, jutting out over the front, so its facing is readable from behind.
-    const nose = this.box(width * 0.4, 1, width * 0.9, new MeshLambertMaterial({ color: 0xe8c15a }));
-    nose.position.set(0, chassis.height + 0.5, -chassis.radius);
-    this.mech.add(body, nose);
-    this.scene.add(this.mech);
+    const heightAt = (x: number, z: number): number => terrainHeight(config.scene.terrain, x, z);
+    this.mechs = config.units.map((unit) => {
+      const id = unit.loadout.chassis;
+      const color = unit.team === 'player' ? 0x6f9a92 : 0xa8705c;
+      const mech = new GreyMech(config.chassis[id], LAYOUTS[id], feel, heightAt, color);
+      this.scene.add(mech.group);
+      return mech;
+    });
   }
 
   resize(width: number, height: number, pixelRatio: number): void {
@@ -74,18 +78,12 @@ export class View {
     this.camera.updateProjectionMatrix();
   }
 
-  render(state: SimView, alpha: number): void {
-    const m = state.mechs[0];
-    if (!m) return;
-    const from = m.prevPose;
-    const to = m.pose;
-    const x = lerp(from.position.x, to.position.x, alpha);
-    const y = lerp(from.position.y, to.position.y, alpha);
-    const z = lerp(from.position.z, to.position.z, alpha);
-    // legYaw is never wrapped, so a plain lerp can't spin the long way round.
-    const yaw = lerp(from.legYaw, to.legYaw, alpha);
-    this.mech.position.set(x, y, z);
-    this.mech.rotation.y = yaw;
+  render(state: SimView, alpha: number, dt: number): void {
+    state.mechs.forEach((mech, i) => this.mechs[i]?.update(mech, alpha, dt));
+    const player = this.mechs[0];
+    if (!player) return;
+    const { x, y, z } = player.shown;
+    const yaw = player.shown.legYaw + player.shown.torsoYaw;
 
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);

@@ -1,4 +1,6 @@
-import { TEST_CHASSIS, TEST_SCENE } from './data/testScene';
+import { CHASSIS } from './data/chassis';
+import { FEEL } from './data/feel';
+import { TEST_SCENE } from './data/testScene';
 import { KeyboardInput } from './input/keyboard';
 import { FixedLoop } from './loop';
 import { createPhysics } from './physics/rapier';
@@ -37,13 +39,14 @@ const greyBox = (seed: number): SimConfig => ({
       pilot: 'commands',
     },
   ],
-  chassis: { skiff: TEST_CHASSIS, trawler: TEST_CHASSIS, icebreaker: TEST_CHASSIS },
+  chassis: structuredClone(CHASSIS),
 });
 
 export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
   const physics = await createPhysics();
-  const sim = new Sim(physics, greyBox(readSeed()));
-  const view = new View(canvas, TEST_SCENE, TEST_CHASSIS);
+  const config = greyBox(readSeed());
+  const sim = new Sim(physics, config);
+  const view = new View(canvas, config, { ...FEEL });
   const input = new KeyboardInput(window);
   const meter = new StatsMeter();
   const commands = [createCommands()];
@@ -57,8 +60,8 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
       sim.step(commands);
       meter.addStep(performance.now() - start);
     },
-    (alpha) => {
-      view.render(sim.state, alpha);
+    (alpha, dt) => {
+      view.render(sim.state, alpha, loop.running ? Math.min(dt, 0.1) : 0);
       // Sound and effects will read the events here, before they're cleared.
       sim.events.clear();
     },

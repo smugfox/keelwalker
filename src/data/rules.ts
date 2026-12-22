@@ -3,7 +3,7 @@ import type { DamageSpec, HeatSpec, PilotSpec } from '../types';
 /**
  * Shared rules, from docs/SPEC.md. Percentages are fractions.
  *
- * Not in the spec, placeholders: pitchUpDeg, pitchDownDeg, slopeSlowDeg, rearArcDeg.
+ * Not in the spec, placeholders: pitchUpDeg, pitchDownDeg, rearArcDeg.
  */
 export const PILOT: PilotSpec = {
   // Spec: torso twists up to 110 degrees either side of the legs.
@@ -12,7 +12,7 @@ export const PILOT: PilotSpec = {
   pitchUpDeg: 30,
   // placeholder
   pitchDownDeg: 25,
-  // placeholder
+  // Spec: slopes over 35 degrees slow you.
   slopeSlowDeg: 35,
 };
 
