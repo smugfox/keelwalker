@@ -10,6 +10,24 @@ Newest first. Keep each entry short.
 - **Decisions, and why:**
 - **Next step:**
 
+## 2026-12-22, phase 3
+
+- **Phase:** 3, content. Built, reviewed and fixed. Waiting for the human to play it.
+- **Done:** Pumphouse is the default scene and can be won and lost. All six weapons, lock-on, splash, brine cooling, repair pad, three waves, three enemy pilots with nerve, two small enemies. HUD with the real mission state, effects for every weapon, a full generated sound set. `?scene=range` is the old test range, and `?autopilot=1` plays the mission by itself.
+- **Measured:** The autopilot aims well but never dodges or uses cover. It wins 28 of 40 on normal, 17 of 20 on easy and 6 of 20 on hard. A mission takes about 2 to 4 minutes. Sim step 0.04 ms on average, 2.2 ms at worst. Wave 3 with earlier wrecks: 162 draw calls, 324k triangles.
+- **Review fixes:** hunters that waited behind cover for ever, mechs that walked into each other and stuck, locks lost to one blocked step, lock box shaking on fast targets. The HUD warns of flares on their way, not of every enemy lock, since hunters hold one most of the time. `tests/standoff.test.ts` covers the first two.
+- **Broken or unfinished:**
+  - Runner and Breaker are the Trawler design scaled to size. The real Skiff and Icebreaker art is still to do.
+  - The runner's rivets hit a player who doesn't dodge 62% of the time. If it feels like being hit every time, raise `RUNNER.restSeconds` in `src/data/pilots.ts` first.
+  - Nobody has listened to the new sounds. Frame rate with a full wave hasn't been checked on real hardware.
+  - Difficulty can't be chosen in the game yet. It's `normal` in `src/data/mission.ts`.
+  - The breaker rarely gets to use its mortar, and the player's mech carries no mortar.
+- **Decisions, and why:**
+  - Enemies carry nothing that hits at once. The human found being hit by the cutter unfair.
+  - The mortar leaves at 30 degrees with whatever speed reaches the spot. At full speed the low arc is too flat to clear cover and the high one takes 15 s.
+  - Restarting keeps held keys, as decided in phase 1.
+- **Next step:** Human plays and judges difficulty, fairness, weapons and sound.
+
 ## 2026-12-22, look D fixes and zoom
 
 - **Phase:** 2, art. On the art branch, with main's new weapon numbers merged in. Not merged back to main yet.

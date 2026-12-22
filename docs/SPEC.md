@@ -91,6 +91,8 @@ Shots come from the weapon's muzzle and travel to the point under the crosshair.
 
 Enemies follow the same heat, ammo and damage rules as the player. Difficulty changes their aim error and reaction time, not their health.
 
+They shoot in bursts with a rest in between, and carry only weapons whose shots can be seen coming. Crawlers back away from a target closer than 75 m.
+
 | Difficulty | Largest aim error (deg) | Reaction (s) |
 |---|---|---|
 | Easy | 3.0 | 0.9 |
