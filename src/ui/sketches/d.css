@@ -1,0 +1,366 @@
+/* Direction D: a targeting display on the canopy. Thin lines, small type, nothing solid.
+   Type: Consolas, then Lucida Console, DejaVu Sans Mono. All system fonts. */
+.skd {
+  --line: #cdeccb;
+  --dim: rgb(205 236 203 / 62%);
+  --warn: #ffc55e;
+  --bad: #ff6447;
+  --glass: rgb(8 14 11 / 38%);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--line);
+  font: 400 14px/1.3 Consolas, 'Lucida Console', 'DejaVu Sans Mono', monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 2px #000, 0 0 4px rgb(0 0 0 / 80%), 0 1px 1px #000;
+}
+.skd b,
+.skd strong {
+  font-weight: 700;
+}
+.skd h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--dim);
+}
+.skd h2 b {
+  color: var(--line);
+  font-size: 17px;
+}
+.skd-dim {
+  color: var(--dim);
+  font-size: 13px;
+}
+.skd .notice:not(:empty) {
+  background: var(--glass);
+  border: 1px solid var(--dim);
+  padding: 6px 14px;
+  text-transform: none;
+}
+.skd .ring {
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 55%);
+}
+.skd-panel {
+  background: var(--glass);
+  border-left: 1px solid var(--dim);
+  padding: 6px 10px 8px;
+}
+
+/* Twist tape: fixed scale for the torso, a chevron that slides to where the legs point. */
+.skd-twist {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  width: 340px;
+  margin-left: -170px;
+  text-align: center;
+}
+.skd-tape {
+  position: relative;
+  height: 34px;
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 50%);
+  margin-bottom: 4px;
+}
+.skd-tape span {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+  padding-bottom: 9px;
+  font-size: 13px;
+  color: var(--dim);
+}
+.skd-tape span::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 1px;
+  height: 7px;
+  background: var(--line);
+}
+.skd-tape .skd-zero::after {
+  height: 16px;
+  width: 2px;
+  margin-left: -1px;
+}
+.skd-legs-mark {
+  position: absolute;
+  left: 50%;
+  bottom: -13px;
+  border: 8px solid transparent;
+  border-bottom: 12px solid var(--warn);
+  transform: translateX(calc(-50% + var(--twist, 0) * 1.7px));
+  filter: drop-shadow(0 0 1px #000);
+}
+
+.skd-brief {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+}
+
+.skd-left,
+.skd-right {
+  position: absolute;
+  bottom: 16px;
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+}
+.skd-left {
+  left: 18px;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.skd-nav {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+}
+.skd-right {
+  right: 18px;
+}
+.skd-radar {
+  position: relative;
+  width: 170px;
+  height: 170px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--dim), var(--dim)) 50% 50% / 100% 1px no-repeat,
+    linear-gradient(var(--dim), var(--dim)) 50% 50% / 1px 100% no-repeat,
+    var(--glass);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 45%);
+}
+.skd-radar em {
+  position: absolute;
+  right: -4px;
+  bottom: -6px;
+  font-style: normal;
+  font-size: 13px;
+  color: var(--dim);
+}
+.skd-ring {
+  position: absolute;
+  inset: 25%;
+  border: 1px solid var(--dim);
+  border-radius: 50%;
+}
+.skd-own {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.6;
+  overflow: visible;
+}
+.skd-cone {
+  stroke: var(--dim);
+  stroke-width: 1;
+}
+.skd .blip {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--bad);
+  background: rgb(255 100 71 / 55%);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.skd .blip[data-far='yes'] {
+  background: none;
+}
+.skd .blip[data-picked='yes'] {
+  outline: 1px solid var(--line);
+  outline-offset: 3px;
+}
+
+.skd-bar {
+  position: relative;
+  width: 14px;
+  height: 170px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 45%);
+}
+.skd-fill {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 2px;
+  background: var(--line);
+  opacity: 0.85;
+}
+.skd-drive {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+/* Throttle runs from full astern at the foot to full ahead at the top, with a mark at stop. */
+.skd-throttle .skd-fill {
+  bottom: calc(0.4 / 1.4 * 100%);
+  height: calc(max(var(--throttle, 0), 0) / 1.4 * 100% - 2px);
+}
+.skd-stop {
+  position: absolute;
+  left: -5px;
+  right: -5px;
+  bottom: calc(0.4 / 1.4 * 100%);
+  height: 1px;
+  background: var(--line);
+}
+.skd-read {
+  display: flex;
+  flex-direction: column;
+  width: 96px;
+}
+.skd-read > b {
+  font-size: 22px;
+}
+
+.skd-figure {
+  position: relative;
+  width: 96px;
+  margin: 30px 64px 12px;
+}
+.skd-figure svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+/* Fill fades with the plating. The outline shortens into dashes as the frame goes. */
+.skd-figure polygon {
+  fill: color-mix(in srgb, var(--line) calc(var(--p) * 100%), var(--bad));
+  fill-opacity: calc(0.12 + var(--p) * 0.5);
+  stroke: color-mix(in srgb, var(--line) calc(var(--f) * 100%), var(--bad));
+  stroke-width: 1.4;
+  stroke-dasharray: calc(2 + var(--f) * 98) 3;
+}
+.skd-num {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 13px;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+}
+.skd-num em {
+  display: block;
+  font-style: normal;
+  color: var(--dim);
+}
+.skd-num i {
+  font-style: normal;
+  color: var(--dim);
+  margin-left: 5px;
+}
+
+.skd-weapons {
+  width: 400px;
+  background: var(--glass);
+  border-right: 1px solid var(--dim);
+  padding: 6px 10px;
+}
+.skd-row,
+.skd .weapon {
+  display: grid;
+  grid-template-columns: 58px 1fr 70px 64px 58px;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+.skd-head {
+  color: var(--dim);
+  font-size: 13px;
+  border-bottom: 1px solid var(--dim);
+}
+.skd-key {
+  border: 1px solid var(--dim);
+  text-align: center;
+  font-size: 13px;
+}
+/* Recycle bar: fills as the weapon comes ready. Crossed out when it is gone or dry. */
+.skd-cycle {
+  height: 8px;
+  border: 1px solid var(--line);
+  background: linear-gradient(var(--line), var(--line)) left / calc(var(--ready, 1) * 100%) 100% no-repeat;
+}
+.weapon[data-state='busy'] .skd-cycle {
+  border-color: var(--warn);
+  background-image: linear-gradient(var(--warn), var(--warn));
+}
+.weapon[data-state='lost'] .skd-cycle,
+.weapon[data-state='empty'] .skd-cycle {
+  border-color: var(--bad);
+  background: linear-gradient(to top right, transparent 44%, var(--bad) 44% 56%, transparent 56%);
+}
+.skd-ammo {
+  text-align: right;
+}
+.skd-coolant {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--dim);
+}
+.skd-pips {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.skd-pips i {
+  width: 16px;
+  height: 9px;
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+.skd[data-coolant='2'] .skd-pips i:nth-child(n + 3),
+.skd[data-coolant='1'] .skd-pips i:nth-child(n + 2),
+.skd[data-coolant='0'] .skd-pips i {
+  background: none;
+}
+.skd-heat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 86px;
+}
+.skd-heat .skd-fill {
+  height: calc(var(--heat, 0) * 100% - 4px);
+}
+.skd[data-heat='warn'] .skd-heat .skd-fill {
+  background: var(--warn);
+}
+.skd[data-heat='shut'] .skd-heat .skd-fill {
+  background: var(--bad);
+}
+/* The warning level is a notch with a wing each side, not only a color change. */
+.skd-limit {
+  position: absolute;
+  left: -7px;
+  right: -7px;
+  height: 2px;
+  background: var(--warn);
+}
+.skd strong {
+  min-height: 18px;
+  color: var(--bad);
+}
+
+.skd-target {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  border-left: 0;
+  border-right: 1px solid var(--dim);
+  text-align: right;
+}

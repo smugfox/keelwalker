@@ -121,7 +121,7 @@ export const shipDesign = (parts: ShipParts, style: ShipStyle, layout: ChassisLa
     shade(part, wear, flash) {
       const material = paints[part];
       material.color.setScalar(1).lerp(WRECKED, wear);
-      material.emissive.setScalar(flash * 0.45);
+      material.emissive.setRGB(flash * 0.1, flash * 0.065, flash * 0.035);
       // Lamps go out with the hull.
       if (part === 'hull') glow.color.setScalar(wear > 0.85 ? 0.08 : 1);
     },

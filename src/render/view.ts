@@ -14,6 +14,7 @@ import { Effects } from './effects';
 import { GreyMech } from './mechs/greyMech';
 import { falloff } from './shake';
 import { createLook } from './world/look';
+import { readLook } from './world/lookId';
 import type { Look } from './world/stage';
 
 const SKY = 0xd9d4c7;
@@ -43,7 +44,7 @@ export class View {
   private readonly sun = new DirectionalLight(0xfff1d8, 2.4);
   private mechs: readonly GreyMech[] = [];
   private readonly rig: CameraRig;
-  private readonly effects = new Effects();
+  private readonly effects = new Effects(readLook() !== null);
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   private width = 1;
   private height = 1;
