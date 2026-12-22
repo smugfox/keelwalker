@@ -1,6 +1,6 @@
 # Tuning plan: closer to the MechWarrior 4 feel
 
-**Status: proposed. Nothing here is in the game yet.** On approval, the numbers move into `docs/SPEC.md` and `src/data/`.
+**Status: approved.** Step 1 is in the game, waiting for a playtest. `docs/SPEC.md` has the numbers to build from; this file keeps the reasons. The tables show the values from before the change.
 
 Based on stats and enemy scripts read from the reference game. It guides ranges, rhythm and enemy behavior. Names, mechs, maps and story stay our own, and no reference files go in this repo.
 

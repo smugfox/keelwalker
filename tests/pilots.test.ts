@@ -64,6 +64,18 @@ describe('slow gunner', () => {
     expect(events('fire')).toHaveLength(1);
   });
 
+  it('holds its fire beyond its opening range, even though the gun reaches', async () => {
+    const { deckGun } = WEAPONS;
+    expect(deckGun.range).toBeGreaterThan(SLOW_GUNNER.openFire + 20);
+    const shots = async (distance: number) => {
+      const { run, events } = await start([player, gunner(distance)]);
+      run(3);
+      return events('fire').length;
+    };
+    expect(await shots(SLOW_GUNNER.openFire + 40)).toBe(0);
+    expect(await shots(SLOW_GUNNER.openFire - 20)).toBeGreaterThan(0);
+  });
+
   it('leads a target that walks across', async () => {
     const walker = unit({ spawn: { x: -150, y: 0, z: 0 }, yaw: -Math.PI / 2 });
     const { run, mech, events } = await start([walker, gunner(middle)]);

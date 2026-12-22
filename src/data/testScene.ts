@@ -26,7 +26,7 @@ const armed = {
 } as const;
 const onFoot = (x: number, z: number) => ({ x, y: terrainHeight(GREY_BOX_TERRAIN, x, z), z });
 
-/** Phase 1: the player, a target that stands still, and a slow enemy that shoots back. */
+/** Phase 1: the player, a near and a far target that stand still, and a slow enemy that shoots back. */
 export const greyBox = (seed: number): SimConfig => ({
   seed,
   scene: TEST_SCENE,
@@ -49,9 +49,17 @@ export const greyBox = (seed: number): SimConfig => ({
       team: 'enemy',
       // Slugs only. They can be seen coming and dodged, unlike the cutter, which lands the moment it fires.
       loadout: { chassis: 'trawler', mounts: { ...armed, leftArm: null }, paint: 'grey' },
-      spawn: onFoot(-70, -260),
+      spawn: onFoot(-110, -325),
       yaw: Math.PI,
       pilot: 'slowGunner',
+    },
+    {
+      // Far enough to judge the guns, the haze and the aim at long range.
+      team: 'enemy',
+      loadout: { chassis: 'trawler', mounts: { leftArm: null, rightArm: null, shoulder: null }, paint: 'grey' },
+      spawn: onFoot(60, -335),
+      yaw: Math.PI,
+      pilot: 'none',
     },
   ],
   // A copy, because the tuning panel changes it.

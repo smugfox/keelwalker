@@ -11,7 +11,7 @@ import type {
 export const DT = 1 / 60;
 export const DEG = Math.PI / 180;
 
-const flat: TerrainSpec = { size: 800, cells: 2, heights: new Float32Array(9) };
+const flat: TerrainSpec = { size: 1600, cells: 2, heights: new Float32Array(9) };
 export const open: SceneSpec = { terrain: flat, boxes: [] };
 export const withBoxes = (...boxes: StaticBox[]): SceneSpec => ({ terrain: flat, boxes });
 

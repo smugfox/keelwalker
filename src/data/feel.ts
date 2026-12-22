@@ -58,3 +58,6 @@ export const SHAKE = {
   /** Distance at which another mech's footfall shakes half as much, meters. */
   halfDistance: 25,
 } as const;
+
+/** Where the haze starts and where it hides everything, meters. The longest gun reaches 650. */
+export const HAZE = { near: 350, far: 1100 } as const;

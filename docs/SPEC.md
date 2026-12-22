@@ -14,7 +14,7 @@ You pilot a keelwalker: a walking machine built from salvaged ship hulls, crossi
 
 ## Prototype scope
 
-In: one map, three player chassis, six weapons, three enemy types, one three-wave mission, a mech lab, HUD, sound, keyboard and mouse.
+In: one map, three player chassis, six weapons, three enemy mechs, two small enemies, one three-wave mission, a mech lab, HUD, sound, keyboard and mouse.
 
 Out for now: multiplayer, campaign, saves beyond loadout, squadmates. Gamepad and touch come in phase 5 if there's time.
 
@@ -72,32 +72,57 @@ Three mounts: left arm, right arm, shoulder. Each is its own fire group by defau
 
 | Weapon | Mount | Tons | Damage | Heat | Cycle (s) | Range (m) | Ammo | Behavior |
 |---|---|---|---|---|---|---|---|---|
-| Arc cutter | Arm | 5 | 26 over 0.7 s | 17 | 3.3 | 300 | none | Beam. Must be held on target |
-| Needle array | Arm | 3 | 12 | 7 | 1.1 | 180 | none | Fast short pulse |
-| Rivet gun | Arm | 6 | 1.5 per round | 0.8 | 0.12 | 220 | 400 | Steady stream, slight spread |
-| Deck gun | Arm | 10 | 34 | 8 | 3.4 | 420 | 24 | Heavy slug. Lead your target |
-| Flare rack | Shoulder | 7 | 8 x 5 | 12 | 4.5 | 350 | 96 | Homes after a 1.2 s lock |
-| Depth mortar | Shoulder | 8 | 30, 12 m splash | 10 | 4.0 | 380 | 20 | Arcs over cover |
+| Arc cutter | Arm | 5 | 34 over 0.7 s | 24 | 4.5 | 450 | none | Beam. Must be held on target |
+| Needle array | Arm | 3 | 12 | 7 | 1.1 | 250 | none | Fast short pulse |
+| Rivet gun | Arm | 6 | 1.5 per round | 0.8 | 0.12 | 300 | 400 | Steady stream, slight spread |
+| Deck gun | Arm | 10 | 50 | 14 | 5.0 | 650 | 16 | Heavy slug. Lead your target |
+| Flare rack | Shoulder | 7 | 11 x 5 | 18 | 6.0 | 600 | 70 | Homes after a 1.2 s lock |
+| Depth mortar | Shoulder | 8 | 45, 12 m splash | 16 | 6.0 | 500 | 14 | Arcs over cover |
 
 Shots come from the weapon's muzzle and travel to the point under the crosshair.
 
 ## Enemies
 
-| Type | Behavior |
-|---|---|
-| Runner | Skiff frame. Circles, goes for your back |
-| Hunter | Trawler frame. Holds mid range, uses cover |
-| Breaker | Icebreaker frame. Walks at the objective, turns on you when hit |
+| Type | Behavior | Fights at (m) | Opens fire at (m) |
+|---|---|---|---|
+| Runner | Skiff frame. Circles, goes for your back | 60 to 150 | 250 |
+| Hunter | Trawler frame. Holds mid range, uses cover | 200 to 350 | 500 |
+| Breaker | Icebreaker frame. Walks at the objective, turns on you when hit | 100 to 250 | 400 |
 
 Enemies follow the same heat, ammo and damage rules as the player. Difficulty changes their aim error and reaction time, not their health.
+
+| Difficulty | Largest aim error (deg) | Reaction (s) |
+|---|---|---|
+| Easy | 3.0 | 0.9 |
+| Normal | 1.6 | 0.6 |
+| Hard | 0.9 | 0.35 |
+
+### Nerve
+
+Each enemy mech has a nerve score from 0 to 10. It starts at 6 and slowly returns there.
+
+- Plating gone on a part: -1. Shutdown: -1. Ally destroyed: -2.
+- Lost an arm: -2, second arm -3. Lost a leg: -3.
+- Landed a hit on you: +0.5.
+
+At 7 or more it rushes and fires hotter. From 4 to 7 it circles at its own distance. From 2 to 4 it backs into cover and fires less. Under 2 it retreats to cool down, then returns. Breakers keep walking at the pumphouse until nerve falls under 2.
+
+### Small enemies
+
+| Type | Behavior | Speed (m/s) | Health | Weapon |
+|---|---|---|---|---|
+| Skimmer | Hover sled, attacks in packs | 25 | 15 | Light rivet gun, 200 m |
+| Crawler | Tracked gun, stops to fire | 8 | 40 | Light deck gun, 400 m |
+
+One health pool, no heat, no limbs, no nerve. They share simple models to protect the draw call budget.
 
 ## Mission: Pumphouse
 
 Defend a pumping station through three waves.
 
-1. Two runners
-2. Two hunters and a runner
-3. One breaker and two runners
+1. One runner and four skimmers
+2. Two hunters and three crawlers
+3. One breaker, two runners and two crawlers
 
 The pumphouse has 400 health. Its pad slowly repairs plating and reloads ammo, but not frames or lost arms. Win by clearing wave three. Lose if you or the pumphouse go down. Between waves there are 15 seconds to repair.
 
