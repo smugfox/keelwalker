@@ -34,6 +34,40 @@ describe('aim point', () => {
     expect(steps(1).aimPoint.z).toBeCloseTo(hullFront, 3);
   });
 
+  it('converges at the range of a target that is being led, not far behind it', async () => {
+    const { eye } = LAYOUTS.trawler;
+    const { mech, lookAt } = await start([armed, dummy({ spawn: { x: 0, y: 0, z: -100 } })]);
+    lookAt(0, 8 * DEG, 0);
+    const m = mech(0);
+    expect(m.target).toBe(1);
+    // Abreast of the target, measured along the aim, so a little short of it in z.
+    expect(m.aimPoint.z).toBeCloseTo(eye.z - (100 + eye.z) * Math.cos(8 * DEG) ** 2, 1);
+    lookAt(0, 60 * DEG, 0);
+    expect(m.target).toBe(-1);
+    expect(Math.hypot(m.aimPoint.x, m.aimPoint.z)).toBeGreaterThan(SHOTS.aimDistance * 0.9);
+  });
+
+  it('lets an arm gun hit a crossing target with the right lead', async () => {
+    const walker = dummy({ spawn: { x: -30, y: 0, z: -140 }, yaw: -Math.PI / 2, pilot: 'commands' });
+    const { mech, run, lookAt, events } = await start([armed, walker]);
+    run(4, {}, { throttle: 1 });
+    const target = mech(1);
+    const { eye, muzzles, torsoHeight, boxes } = LAYOUTS.trawler;
+    const muzzleZ = muzzles.rightArm.z;
+    const time = (muzzleZ - target.pose.position.z) / gun.speed;
+    const x = target.pose.position.x + target.speed * (time + 2 * DT);
+    const depth = eye.z - target.pose.position.z;
+    const drop = torsoHeight + boxes.hull.center.y - (torsoHeight + eye.y);
+    lookAt(0, Math.atan2(-x, depth), Math.atan2(drop, Math.hypot(x, depth)));
+    const fly = { throttle: 1 };
+    run(DT, FIRE_RIGHT, fly);
+    while (events('impact').length === 0 && target.pose.position.x < 200) run(DT, {}, fly);
+    const [impact] = events('impact');
+    // Side on, its near arm covers the hull. What matters is how centered the hit is.
+    expect(impact).toMatchObject({ mech: 1 });
+    expect(Math.abs((impact?.position.x ?? 999) - target.pose.position.x)).toBeLessThan(1);
+  });
+
   it('is where shots from both arms converge', async () => {
     const { steps, events, run, mech } = await start([armed], wall);
     steps(1, FIRE_RIGHT);

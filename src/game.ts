@@ -1,6 +1,5 @@
-import { CHASSIS } from './data/chassis';
-import { FEEL } from './data/feel';
-import { TEST_SCENE } from './data/testScene';
+import { FEEL, type FeelSpec } from './data/feel';
+import { greyBox } from './data/testScene';
 import { KeyboardInput } from './input/keyboard';
 import { FixedLoop } from './loop';
 import { createPhysics } from './physics/rapier';
@@ -8,14 +7,27 @@ import { View } from './render/view';
 import { createCommands } from './sim/commands';
 import { Sim } from './sim/sim';
 import { type Stats, StatsMeter } from './stats';
-import type { SimConfig, SimView } from './types';
+import type { ChassisSpec, SimView } from './types';
+
+/** Live values. Changing them takes effect on the next step or frame. */
+export interface Tuning {
+  /** The player's chassis. */
+  readonly chassis: ChassisSpec;
+  readonly feel: FeelSpec;
+  /** Whether the enemy moves and shoots. */
+  enemyActive: boolean;
+}
 
 /** What the UI and the smoke test may touch. */
 export interface Game {
+  /** Read it fresh each time: a restart replaces it. */
   readonly state: SimView;
   readonly stats: Readonly<Stats>;
   readonly paused: boolean;
   setPaused(paused: boolean): void;
+  /** Starts the fight again with the current tuning. */
+  restart(): Promise<void>;
+  readonly tuning: Tuning;
   /** Called when the pause changes. Returns an unsubscribe function. */
   onPauseChange(listener: () => void): () => void;
 }
@@ -27,26 +39,12 @@ const readSeed = (): number => {
   return Number.isFinite(n) ? n >>> 0 : crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
 };
 
-const greyBox = (seed: number): SimConfig => ({
-  seed,
-  scene: TEST_SCENE,
-  units: [
-    {
-      team: 'player',
-      loadout: { chassis: 'trawler', mounts: { leftArm: null, rightArm: null, shoulder: null }, paint: 'grey' },
-      spawn: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-      pilot: 'commands',
-    },
-  ],
-  chassis: structuredClone(CHASSIS),
-});
-
 export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
-  const physics = await createPhysics();
   const config = greyBox(readSeed());
-  const sim = new Sim(physics, config);
-  const view = new View(canvas, config, { ...FEEL });
+  const feel = { ...FEEL };
+  let physics = await createPhysics();
+  let sim = new Sim(physics, config);
+  const view = new View(canvas, config, feel);
   const input = new KeyboardInput(window);
   const meter = new StatsMeter();
   const commands = [createCommands()];
@@ -88,8 +86,42 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
   };
   requestAnimationFrame(tick);
 
+  const playerUnit = config.units[0];
+  const enemy = config.units.find((u) => u.pilot === 'slowGunner');
+  if (!playerUnit) throw new Error('No player unit');
+  const tuning: Tuning = {
+    chassis: config.chassis[playerUnit.loadout.chassis],
+    feel,
+    get enemyActive() {
+      return enemy?.pilot === 'slowGunner';
+    },
+    set enemyActive(active) {
+      if (enemy) enemy.pilot = active ? 'slowGunner' : 'none';
+    },
+  };
+  let restarting = false;
+
   return {
-    state: sim.state,
+    get state() {
+      return sim.state;
+    },
+    tuning,
+    async restart() {
+      if (restarting) return;
+      restarting = true;
+      try {
+        const next = await createPhysics();
+        const old = physics;
+        // No await from here on, so no frame can see half of it.
+        physics = next;
+        sim = new Sim(next, config);
+        view.resetMechs();
+        old.dispose();
+        input.release();
+      } finally {
+        restarting = false;
+      }
+    },
     stats: meter.stats,
     get paused() {
       return loop.paused;

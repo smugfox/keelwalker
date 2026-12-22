@@ -301,7 +301,10 @@ export interface MechState {
   legTurnRate: number;
   /** The legs are turning to line up under the torso. */
   recentering: boolean;
-  /** What the guns point at: the first thing along the aim ray from the eye. Shots converge here. */
+  /**
+   * Where the shots converge: along the aim ray from the eye, at the first thing it hits, or at the
+   * target's range when aiming near the target.
+   */
   aimPoint: Vec3;
   verticalSpeed: number;
   grounded: boolean;
@@ -314,7 +317,7 @@ export interface MechState {
   flushTime: number;
   parts: Record<PartId, PartState>;
   weapons: WeaponState[];
-  /** Mech id, or -1. */
+  /** Mech id, or -1. For the player, the foe nearest the crosshair. */
   target: number;
   alive: boolean;
 }

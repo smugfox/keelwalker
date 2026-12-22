@@ -17,9 +17,9 @@ export class View {
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(60, 1, 0.5, 1200);
   private readonly sun = new DirectionalLight(0xfff1d8, 2.4);
-  private readonly mechs: readonly GreyMech[];
+  private mechs: readonly GreyMech[] = [];
 
-  constructor(canvas: HTMLCanvasElement, config: SimConfig, feel: Readonly<FeelSpec>) {
+  constructor(canvas: HTMLCanvasElement, private readonly config: SimConfig, private readonly feel: Readonly<FeelSpec>) {
     const sceneSpec = config.scene;
     this.renderer = new WebGLRenderer({ canvas, antialias: true });
     // Reset by hand each frame. The automatic reset would drop the shadow pass from the counts.
@@ -61,6 +61,13 @@ export class View {
       this.scene.add(mesh);
     }
 
+    this.resetMechs();
+  }
+
+  /** Fresh mechs, for the start and for a restart. */
+  resetMechs(): void {
+    for (const mech of this.mechs) mech.dispose();
+    const { config, feel } = this;
     const heightAt = (x: number, z: number): number => terrainHeight(config.scene.terrain, x, z);
     this.mechs = config.units.map((unit) => {
       const id = unit.loadout.chassis;

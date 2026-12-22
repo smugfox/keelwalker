@@ -3,8 +3,12 @@ import { CHASSIS } from '../src/data/chassis';
 import { LAYOUTS } from '../src/data/layout';
 import { DAMAGE } from '../src/data/rules';
 import { WEAPONS } from '../src/data/weapons';
-import type { MechState, PartId } from '../src/types';
+import type { MechState, PartId, RayHit } from '../src/types';
 import { DEG, FIRE_LEFT, FIRE_RIGHT, dummy, loadout, start, unit, weaponOf } from './helpers';
+
+const rayHit = (): RayHit => ({
+  distance: 0, point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 0, z: 0 }, owner: -1, part: null,
+});
 
 const shot = WEAPONS.deckGun.damage;
 const cutter = WEAPONS.arcCutter;
@@ -77,8 +81,12 @@ describe('arms', () => {
     const s = await shoot('rightArm', (t) => set(t, 'rightArm', 0, 1), dummy({ loadout: loadout('arcCutter', 'deckGun') }));
     expect(s.events('partDestroyed')).toMatchObject([{ mech: 1, part: 'rightArm' }]);
     expect(s.m.alive).toBe(true);
-    // The aim now passes where the arm was.
-    expect(s.mech(0).aimPoint.z).toBeLessThan(-70);
+    // A ray through the middle of where the arm was now meets nothing. The dummy's right is on our left.
+    const l = LAYOUTS.trawler;
+    const { center } = l.boxes.rightArm;
+    const from = { x: -center.x, y: l.torsoHeight + center.y, z: -20 };
+    expect(s.physics.castRay(from, { x: 0, y: 0, z: -1 }, 100, 0, rayHit())).toBe(false);
+    expect(s.physics.castRay({ ...from, x: center.x }, { x: 0, y: 0, z: -1 }, 100, 0, rayHit())).toBe(true);
   });
 
   it('pass the share of the killing hit that was left over to the hull', async () => {

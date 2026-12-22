@@ -24,6 +24,12 @@ export const CLIMB_CREEP = 0.04;
 export const SHOTS = {
   /** Where the guns converge when the aim ray hits nothing. */
   aimDistance: 800,
+  /** The player's target is the foe nearest the crosshair, within this angle. */
+  targetPickDeg: 12,
+  /** It stays the target until it's this far off the crosshair, or another one is picked. */
+  targetKeepDeg: 40,
+  /** The guns converge at the target's range while the crosshair is this close to it. Covers leading. */
+  convergeDeg: 20,
   /** If the aim point is less than this far ahead of the muzzle, the shot goes straight along the aim. */
   minConverge: 3,
   /** Projectiles in flight at once. When full, the oldest is replaced. */

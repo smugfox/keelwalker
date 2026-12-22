@@ -3,9 +3,11 @@ import { LAYOUTS } from '../data/layout';
 import { PILOT } from '../data/rules';
 import { STEP_SECONDS } from '../data/sim';
 import type { MechCommands, MechState, MountId, RayHit, Vec3 } from '../types';
-import { aimDirection, torsoPoint } from './frames';
-import { DEG, approach, clamp, copyVec, vec } from './math';
+import { aimDirection, partCenter, torsoPoint } from './frames';
+import { DEG, approach, clamp, vec } from './math';
 import type { World } from './world';
+
+const foe = vec();
 
 const eye = vec();
 const aim = vec();
@@ -28,17 +30,56 @@ export const turnTorso = (w: World, m: MechState, c: MechCommands): void => {
   pose.aimPitch = approach(pose.aimPitch, m.aimTargetPitch, spec.aimPitchDeg * DEG * STEP_SECONDS);
 };
 
-/** Needs the physics world to be up to date with the pose. */
+/** Vector from the eye to a mech's hull, in `foe`. Returns the cosine of its angle off the aim. */
+const offAim = (other: MechState): number => {
+  partCenter(other, 'hull', foe);
+  foe.x -= eye.x;
+  foe.y -= eye.y;
+  foe.z -= eye.z;
+  return (foe.x * aim.x + foe.y * aim.y + foe.z * aim.z) / Math.max(1e-6, Math.hypot(foe.x, foe.y, foe.z));
+};
+
+/** For a human pilot: the foe nearest the crosshair, kept until it's well off screen. */
+const pickTarget = (w: World, m: MechState): void => {
+  const { mechs } = w.state;
+  let best = Math.cos(SHOTS.targetPickDeg * DEG);
+  let picked = -1;
+  for (let i = 0; i < mechs.length; i++) {
+    const other = mechs[i];
+    if (!other?.alive || other.team === m.team) continue;
+    const close = offAim(other);
+    if (close > best) {
+      best = close;
+      picked = i;
+    }
+  }
+  if (picked >= 0) {
+    m.target = picked;
+    return;
+  }
+  const kept = mechs[m.target];
+  if (!kept?.alive || offAim(kept) < Math.cos(SHOTS.targetKeepDeg * DEG)) m.target = -1;
+};
+
+/**
+ * Needs the physics world to be up to date with the pose. The guns converge on whatever the aim ray
+ * hits, but no farther than the target when aiming near it. Otherwise a shot that leads a moving
+ * target would converge far behind it, and pass beside it by the width of the arm.
+ */
 export const updateAimPoint = (w: World, m: MechState): void => {
   torsoPoint(m, LAYOUTS[m.chassis].eye, eye);
   aimDirection(m.pose, aim);
-  if (w.physics.castRay(eye, aim, SHOTS.aimDistance, m.id, hit)) {
-    copyVec(hit.point, m.aimPoint);
-    return;
+  if (w.config.units[m.id]?.pilot === 'commands') pickTarget(w, m);
+  let reach: number = SHOTS.aimDistance;
+  if (w.physics.castRay(eye, aim, reach, m.id, hit)) reach = hit.distance;
+  const target = w.state.mechs[m.target];
+  if (target?.alive && offAim(target) > Math.cos(SHOTS.convergeDeg * DEG)) {
+    reach = Math.min(reach, Math.max(SHOTS.minConverge, foe.x * aim.x + foe.y * aim.y + foe.z * aim.z));
   }
-  m.aimPoint.x = eye.x + aim.x * SHOTS.aimDistance;
-  m.aimPoint.y = eye.y + aim.y * SHOTS.aimDistance;
-  m.aimPoint.z = eye.z + aim.z * SHOTS.aimDistance;
+  // A mech's near side is closer than its middle, so a direct hit still ends at the surface.
+  m.aimPoint.x = eye.x + aim.x * reach;
+  m.aimPoint.y = eye.y + aim.y * reach;
+  m.aimPoint.z = eye.z + aim.z * reach;
 };
 
 /** Where a shot from this mount starts, and its unit direction. */
