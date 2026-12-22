@@ -1,0 +1,285 @@
+import {
+  BoxGeometry, Color, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, Matrix4,
+  type Material, MeshBasicMaterial, MeshLambertMaterial, Quaternion, Vector3,
+} from 'three';
+import { LAYOUTS } from '../data/layout';
+import type { EventReader, MountId, SimEvent, SimView } from '../types';
+import type { GreyMech } from './mechs/greyMech';
+import { muzzleWorld } from './muzzle';
+
+const BEAMS = 12;
+const SLUGS = 48;
+const FLASHES = 48;
+const PUFFS = 256;
+/** Seconds between sparks where a beam ends. */
+const SPARK_EVERY = 0.07;
+/** Longest streak behind a slug, meters. */
+const TRACER = 12;
+
+const FORWARD = new Vector3(0, 0, 1);
+
+/** Short-lived blobs in one instanced mesh. When full, the oldest goes. */
+class Particles {
+  readonly mesh: InstancedMesh;
+  private readonly position: Float32Array;
+  private readonly velocity: Float32Array;
+  private readonly age: Float32Array;
+  private readonly life: Float32Array;
+  private readonly from: Float32Array;
+  private readonly to: Float32Array;
+  private readonly color: Color[];
+  private next = 0;
+  private readonly matrix = new Matrix4();
+
+  constructor(private readonly size: number, material: Material, private readonly drag: number) {
+    this.mesh = instanced(new IcosahedronGeometry(0.5, 0), material, size);
+    this.position = new Float32Array(size * 3);
+    this.velocity = new Float32Array(size * 3);
+    this.age = new Float32Array(size);
+    this.life = new Float32Array(size);
+    this.from = new Float32Array(size);
+    this.to = new Float32Array(size);
+    this.color = Array.from({ length: size }, () => new Color());
+    for (let i = 0; i < size; i++) this.mesh.setColorAt(i, this.color[i] as Color);
+  }
+
+  /** Grows from `from` to `to` meters across, then shrinks away. */
+  spawn(
+    x: number, y: number, z: number, vx: number, vy: number, vz: number,
+    life: number, from: number, to: number, color: number,
+  ): void {
+    const i = this.next;
+    this.next = (i + 1) % this.size;
+    this.position[i * 3] = x;
+    this.position[i * 3 + 1] = y;
+    this.position[i * 3 + 2] = z;
+    this.velocity[i * 3] = vx;
+    this.velocity[i * 3 + 1] = vy;
+    this.velocity[i * 3 + 2] = vz;
+    this.age[i] = 0;
+    this.life[i] = life;
+    this.from[i] = from;
+    this.to[i] = to;
+    this.color[i]?.setHex(color);
+  }
+
+  update(dt: number): void {
+    const { position, velocity, age, life, matrix, mesh } = this;
+    const slow = Math.exp(-this.drag * dt);
+    let shown = 0;
+    for (let i = 0; i < this.size; i++) {
+      const span = life[i] ?? 0;
+      const now = (age[i] ?? 0) + dt;
+      age[i] = now;
+      if (now >= span) {
+        life[i] = 0;
+        continue;
+      }
+      for (let k = 0; k < 3; k++) {
+        const v = (velocity[i * 3 + k] ?? 0) * slow;
+        velocity[i * 3 + k] = v;
+        position[i * 3 + k] = (position[i * 3 + k] ?? 0) + v * dt;
+      }
+      const t = now / span;
+      const grown = (this.from[i] ?? 0) + ((this.to[i] ?? 0) - (this.from[i] ?? 0)) * Math.min(1, t * 2);
+      const size = grown * (t < 0.6 ? 1 : (1 - t) / 0.4);
+      matrix.makeScale(size, size, size);
+      matrix.setPosition(position[i * 3] ?? 0, position[i * 3 + 1] ?? 0, position[i * 3 + 2] ?? 0);
+      mesh.setMatrixAt(shown, matrix);
+      mesh.setColorAt(shown, this.color[i] as Color);
+      shown++;
+    }
+    mesh.count = shown;
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
+
+  reset(): void {
+    this.life.fill(0);
+    this.mesh.count = 0;
+  }
+}
+
+const instanced = (geometry: BoxGeometry | IcosahedronGeometry, material: Material, size: number): InstancedMesh => {
+  const mesh = new InstancedMesh(geometry, material, size);
+  mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+  // The bounds would have to be worked out again every frame.
+  mesh.frustumCulled = false;
+  mesh.count = 0;
+  return mesh;
+};
+
+/** Beams, slugs, flashes, impacts and dust. Everything is made once and reused. No lights. */
+export class Effects {
+  readonly group = new Group();
+  private readonly beamCore = instanced(new BoxGeometry(1, 1, 1), new MeshBasicMaterial({ color: 0xeaffff }), BEAMS);
+  private readonly beamSheath = instanced(
+    new BoxGeometry(1, 1, 1),
+    new MeshBasicMaterial({ color: 0x0f7f9c, transparent: true, opacity: 0.6, depthWrite: false }),
+    BEAMS,
+  );
+  private readonly slugs = instanced(new BoxGeometry(1, 1, 1), new MeshBasicMaterial({ color: 0x1f1b17 }), SLUGS);
+  private readonly tracers = instanced(new BoxGeometry(1, 1, 1), new MeshBasicMaterial({ color: 0xff9d2e }), SLUGS);
+  private readonly flashes = new Particles(FLASHES, new MeshBasicMaterial(), 6);
+  private readonly puffs = new Particles(PUFFS, new MeshLambertMaterial(), 2.5);
+  private sparkClock = 0;
+  private seed = 1;
+
+  private readonly matrix = new Matrix4();
+  private readonly turn = new Quaternion();
+  private readonly a = new Vector3();
+  private readonly b = new Vector3();
+  private readonly mid = new Vector3();
+  private readonly along = new Vector3();
+  private readonly scale = new Vector3();
+
+  constructor() {
+    this.group.add(this.beamCore, this.beamSheath, this.slugs, this.tracers, this.flashes.mesh, this.puffs.mesh);
+  }
+
+  reset(): void {
+    this.flashes.reset();
+    this.puffs.reset();
+    this.beamCore.count = this.beamSheath.count = this.slugs.count = this.tracers.count = 0;
+    this.sparkClock = 0;
+  }
+
+  handle(events: EventReader): void {
+    for (let i = 0; i < events.length; i++) this.react(events.at(i));
+  }
+
+  update(state: SimView, mechs: readonly GreyMech[], alpha: number, dt: number): void {
+    this.drawBeams(state, mechs, dt);
+    this.drawSlugs(state, alpha);
+    this.flashes.update(dt);
+    this.puffs.update(dt);
+  }
+
+  private react(e: Readonly<SimEvent>): void {
+    const { x, y, z } = e.position;
+    switch (e.kind) {
+      case 'footfall':
+        this.burst(x, y + 0.3, z, 7, 5, 0.9, 0.5 + 1.8 * e.value, 0x9a8c72, 0.15);
+        break;
+      case 'fire':
+        if (e.weapon === 'deckGun') {
+          this.flash(x, y, z, 3.6, 0.1);
+          this.burst(x, y, z, 6, 4, 0.8, 1.6, 0x6f6a63, 0.5);
+        } else this.flash(x, y, z, 1.4, 0.08);
+        break;
+      case 'impact':
+        this.flash(x, y, z, 3.2, 0.12);
+        this.burst(x, y, z, 10, 9, 0.8, 1.6, 0x5b5249, 0.7);
+        break;
+      case 'platingBroken':
+        this.burst(x, y, z, 10, 10, 0.9, 0.9, 0x3b3631, 0.8);
+        break;
+      case 'partDestroyed':
+        this.flash(x, y, z, 5, 0.18);
+        this.burst(x, y, z, 24, 12, 1.4, 2.2, 0x2f2a26, 0.8);
+        break;
+      case 'mechDestroyed':
+        this.flash(x, y + 7, z, 10, 0.3);
+        this.burst(x, y + 6, z, 60, 16, 2.2, 3.4, 0x2b2724, 0.9);
+        break;
+      default:
+        break;
+    }
+  }
+
+  /** Cheap scatter. It only has to look uneven. */
+  private random(): number {
+    this.seed = (this.seed * 48271) % 2147483647;
+    return this.seed / 2147483647;
+  }
+
+  private flash(x: number, y: number, z: number, size: number, life: number): void {
+    this.flashes.spawn(x, y, z, 0, 0, 0, life, size * 0.6, size, 0xffd26a);
+    this.flashes.spawn(x, y, z, 0, 0, 0, life * 0.7, size * 0.3, size * 0.55, 0xfffbe8);
+  }
+
+  private burst(
+    x: number, y: number, z: number, count: number, speed: number,
+    life: number, size: number, color: number, lift: number,
+  ): void {
+    for (let i = 0; i < count; i++) {
+      const angle = this.random() * Math.PI * 2;
+      const out = speed * (0.4 + 0.6 * this.random());
+      this.puffs.spawn(
+        x, y, z,
+        Math.cos(angle) * out, speed * lift * this.random(), Math.sin(angle) * out,
+        life * (0.6 + 0.4 * this.random()), size * 0.35, size * (0.6 + 0.4 * this.random()), color,
+      );
+    }
+  }
+
+  private drawBeams(state: SimView, mechs: readonly GreyMech[], dt: number): void {
+    this.sparkClock += dt;
+    const spark = this.sparkClock >= SPARK_EVERY;
+    if (spark) this.sparkClock %= SPARK_EVERY;
+    let n = 0;
+    for (let m = 0; m < state.mechs.length; m++) {
+      const mech = state.mechs[m];
+      const drawn = mechs[m];
+      if (!mech?.alive || !drawn) continue;
+      for (let i = 0; i < mech.weapons.length; i++) {
+        const weapon = mech.weapons[i];
+        if (!weapon || weapon.beam <= 0 || n >= BEAMS) continue;
+        this.muzzle(drawn, mech.chassis, weapon.mount, this.a);
+        const end = weapon.beamEnd;
+        this.b.set(end.x, end.y, end.z);
+        this.stretch(this.a, this.b, 0.16, this.beamCore, n);
+        this.stretch(this.a, this.b, 0.5, this.beamSheath, n);
+        n++;
+        if (spark && dt > 0) {
+          this.flash(end.x, end.y, end.z, 1.6, 0.09);
+          this.burst(end.x, end.y, end.z, 1, 6, 0.4, 0.6, 0x4a433c, 0.8);
+        }
+      }
+    }
+    this.beamCore.count = this.beamSheath.count = n;
+    this.beamCore.instanceMatrix.needsUpdate = this.beamSheath.instanceMatrix.needsUpdate = true;
+  }
+
+  private muzzle(mech: GreyMech, chassis: keyof typeof LAYOUTS, mount: MountId, out: Vector3): void {
+    mech.torso.updateWorldMatrix(true, false);
+    muzzleWorld(mech, LAYOUTS[chassis], mount, out);
+  }
+
+  private drawSlugs(state: SimView, alpha: number): void {
+    let n = 0;
+    for (let i = 0; i < state.projectiles.length && n < SLUGS; i++) {
+      const p = state.projectiles[i];
+      if (!p?.active) continue;
+      const { position: to, prevPosition: from, velocity } = p;
+      this.a.set(
+        from.x + (to.x - from.x) * alpha,
+        from.y + (to.y - from.y) * alpha,
+        from.z + (to.z - from.z) * alpha,
+      );
+      const speed = Math.hypot(velocity.x, velocity.y, velocity.z) || 1;
+      this.along.set(velocity.x / speed, velocity.y / speed, velocity.z / speed);
+      this.b.copy(this.a).addScaledVector(this.along, 1.8);
+      this.stretch(this.a, this.b, 0.5, this.slugs, n);
+      // No longer than the slug has flown, so it never reaches back through the gun.
+      const flown = Math.max(0, p.age - (1 - alpha) / 60) * speed;
+      this.b.copy(this.a).addScaledVector(this.along, -Math.min(TRACER, flown));
+      this.stretch(this.b, this.a, 0.22, this.tracers, n);
+      n++;
+    }
+    this.slugs.count = this.tracers.count = n;
+    this.slugs.instanceMatrix.needsUpdate = this.tracers.instanceMatrix.needsUpdate = true;
+  }
+
+  /** A unit box stretched from one point to another. */
+  private stretch(from: Vector3, to: Vector3, width: number, mesh: InstancedMesh, index: number): void {
+    const { mid, turn, scale, matrix } = this;
+    mid.subVectors(to, from);
+    const length = mid.length();
+    if (length > 1e-6) turn.setFromUnitVectors(FORWARD, mid.divideScalar(length));
+    else turn.identity();
+    scale.set(width, width, Math.max(1e-3, length));
+    mid.addVectors(from, to).multiplyScalar(0.5);
+    mesh.setMatrixAt(index, matrix.compose(mid, turn, scale));
+  }
+}
