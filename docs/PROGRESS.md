@@ -10,12 +10,43 @@ Newest first. Keep each entry short.
 - **Decisions, and why:**
 - **Next step:**
 
+## 2026-12-22, end of day: start here
+
+The state of things for whoever picks this up next, on any computer.
+
+- **Where it stands:** Phases 0, 1 and 3 are done. Phase 2, art, is good enough for now. The Pumphouse mission plays from start to win or loss, and all its sounds are recorded ones. Everything is on `main`. No other branch holds unmerged work.
+- **From the human:** The sounds are fine for now. Movement, guns, zoom on Shift and the difficulty all feel good as they are.
+- **Next step, the human picks:**
+  - `prompts/04-mech-lab.md`. It starts with a design for the human to comment on. Don't build before that.
+  - Or a computer voice in the cockpit, with short warnings in our own words ("heat critical", "pumphouse under attack"). Not started. It needs a voice whose license allows this use, noted in `docs/CREDITS.md`.
+- **Later:** Visuals closer to MechWarrior 4, real Skiff and Icebreaker art, damage states, the full map, a difficulty choice in the game.
+- **Not decided yet:** Shots pass through the place where a lost arm was. Broken legs pass half their damage to the hull.
+
+**Setting up a new computer**
+
+1. Install Node.js 26 (built with 26.15.1) and Git.
+2. `git clone https://github.com/smugfox/keelwalker.git`, then in that folder `npm ci` and `npx playwright install chromium`.
+3. `npm run dev`, then open http://localhost:5173. Click once to start the sound.
+4. If PowerShell blocks `npm`, use `npm.cmd` in its place.
+5. `npm run check` takes seconds, `npm run smoke` about 4 minutes. Both passed at the end of this day.
+
+**Not in the repository, on the first computer only**
+
+- The raw sound recordings. The game doesn't need them; only remixing does. To remix, download the files linked in `docs/CREDITS.md` into one folder, unzip the two packs there, and run `node scripts/sounds/bake.mjs <folder> [names]`. `recipes.mjs` expects Work With Sounds files without the `WWS_` at the start, and the gunshots file named `Black%20Powder.wav`. Wikimedia blocks fast downloads: one at a time, about 20 seconds apart.
+- The MechWarrior 4 reference files. They stay out of this repo. What was learned from them is in `docs/TUNING-PLAN.md`.
+
+**Worth knowing**
+
+- `?autopilot=1` plays the mission by itself, `?seed=9003` repeats a fight, `?scene=range` is the test range. F4 opens the tuning panel.
+- Movement, heat and difficulty numbers change only with the human. They judge feel and sound by playing. Claude can't hear, so it judges mixes by level and frequency.
+- The build is 7.8 MB of the 10 MB first load budget: Rapier is most of it, sounds are 2.5 MB.
+
 ## 2026-12-22, recorded sounds
 
-- **Phase:** Between 3 and 4. Waiting for the human to listen.
+- **Phase:** Between 3 and 4. The human listened: fine for now.
 - **Done:** Every sound plays a recording of a real machine, mixed by `scripts/sounds`, except the two soft tones for a held lock. In the cockpit, sounds from outside are muffled and the reactor is louder. Sources are in `docs/CREDITS.md`.
 - **Measured:** 2.5 MB of sound, 7.8 MB for the whole build.
-- **From the human:** The first footsteps were far too loud and sounded like a hammer, wrong for a heavy mech on soft ground. Remade as a deep soft thud with almost no metal, at about 40% of the level. Better now, and they asked for the rest. They haven't commented on the rest yet.
+- **From the human:** The first footsteps were far too loud and sounded like a hammer, wrong for a heavy mech on soft ground. Remade as a deep soft thud with almost no metal, at about 40% of the level. Better now. The rest is fine for now.
 - **Broken or unfinished:** The mixes are judged from frequency pictures and levels, not by ear. The human is the only listener.
 - **Decisions, and why:** A recording that fails to load falls back to its generated sound. The beam is kept quieter than the cannon and has little above 3 kHz, since the human found the first laser sound too high and annoying.
 - **Next step:** Tune by the human's ear. Then maybe a computer voice, and `prompts/04-mech-lab.md`.
