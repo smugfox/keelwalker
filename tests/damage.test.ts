@@ -26,6 +26,16 @@ const aimAt = (part: PartId, fromX = 0): { yaw: number; pitch: number } => {
   const depth = 60 + center.z + l.eye.z;
   return { yaw: Math.atan2(-x, depth), pitch: Math.atan2(y, Math.hypot(x, depth)) };
 };
+/** Like `aimAt`, for a dummy that faces away from us, so the shot comes from behind. */
+const aimAtRear = (part: PartId): { yaw: number; pitch: number } => {
+  const l = LAYOUTS.trawler;
+  const { center } = l.boxes[part];
+  const leg = part === 'leftLeg' || part === 'rightLeg';
+  const y = center.y + (leg ? 0 : l.torsoHeight) - (l.torsoHeight + l.eye.y);
+  const x = center.x;
+  const depth = 60 - center.z + l.eye.z;
+  return { yaw: Math.atan2(-x, depth), pitch: Math.atan2(y, Math.hypot(x, depth)) };
+};
 const set = (m: MechState, part: PartId, plating: number, frame: number): void => {
   m.parts[part].plating = plating;
   m.parts[part].frame = frame;
@@ -73,6 +83,14 @@ describe('plating and frame', () => {
     expect(m.parts.hull.frame).toBeCloseTo(60 - (shot - 10), 9);
     expect(events('platingBroken')).toMatchObject([{ mech: 1, part: 'hull' }]);
     expect(events('partDestroyed')).toHaveLength(0);
+  });
+
+  it('can break plating and frame in one hit, which destroys the mech and reports each once', async () => {
+    const { m, events } = await shoot('hull', (t) => set(t, 'hull', 10, 5));
+    expect(m.alive).toBe(false);
+    expect(events('platingBroken')).toMatchObject([{ mech: 1, part: 'hull' }]);
+    expect(events('partDestroyed')).toMatchObject([{ mech: 1, part: 'hull' }]);
+    expect(events('mechDestroyed')).toMatchObject([{ mech: 1, other: 0, weapon: 'deckGun' }]);
   });
 });
 
@@ -243,5 +261,49 @@ describe('the hull', () => {
     expect(deaths[0]?.tick).toBe(deaths[1]?.tick);
     run(1, { throttle: 1 }, { throttle: 1 });
     expect(mech(0).pose.position.z).toBeCloseTo(0, 6);
+  });
+});
+
+describe('rear hits', () => {
+  it('multiply the hull only, not arms or legs hit from behind', async () => {
+    for (const part of ['leftArm', 'leftLeg'] as const) {
+      // The dummy faces away from us, so these shots come from behind.
+      const s = await start([armed, dummy({ yaw: 0 })]);
+      const { yaw, pitch } = aimAtRear(part);
+      s.lookAt(0, yaw, pitch);
+      const m = s.mech(1);
+      const frame = m.parts[part].frame;
+      s.steps(1);
+      s.steps(1, FIRE_RIGHT);
+      s.run(1);
+      const hits = s.events('partDamaged');
+      expect(hits).toMatchObject([{ mech: 1, part }]);
+      expect(hits[0]?.value).toBeCloseTo(shot, 9);
+      expect(m.parts[part].maxPlating - m.parts[part].plating).toBeCloseTo(shot, 9);
+      expect(m.parts[part].frame).toBe(frame);
+    }
+  });
+});
+
+describe('destroyed mechs', () => {
+  it('take nothing more, even from a hit landing in the same step', async () => {
+    // Mirror images again. The right leg's loss destroys the mech, and the left leg's stump passes its hit on to the hull.
+    const { lookAt, mech, steps, run, events } = await start([
+      unit({ loadout: loadout(null, 'deckGun'), spawn: { x: -6, y: 0, z: 0 } }),
+      dummy(),
+      unit({ loadout: loadout('deckGun', null), spawn: { x: 6, y: 0, z: 0 } }),
+    ]);
+    const right = aimAt('rightLeg', -6);
+    const left = aimAt('leftLeg', 6);
+    lookAt(0, right.yaw, right.pitch);
+    lookAt(2, left.yaw, left.pitch);
+    set(mech(1), 'leftLeg', 0, 0);
+    set(mech(1), 'rightLeg', 0, 1);
+    const { hull } = mech(1).parts;
+    steps(1, FIRE_RIGHT, {}, FIRE_LEFT);
+    run(1);
+    expect(events('mechDestroyed')).toHaveLength(1);
+    expect(events('partDamaged')).toMatchObject([{ mech: 1, part: 'rightLeg' }]);
+    expect(hull.plating).toBe(hull.maxPlating);
   });
 });
