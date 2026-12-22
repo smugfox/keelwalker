@@ -157,7 +157,7 @@ const frame = (dt: number): void => {
   events.clear();
   view.render(state, 1, dt);
   view.markAim(state, state.mechs[0]?.aimPoint ?? { x: 0, y: 0, z: 0 }, 1);
-  audio.update(state, config.chassis.trawler.topSpeed);
+  audio.update(state, config.chassis.trawler.topSpeed, config.chassis.trawler.torsoTwistDeg * (Math.PI / 180));
   for (const listener of listeners) listener();
   const { calls, triangles } = view.renderer.info.render;
   meter.addFrame(performance.now(), calls, triangles);

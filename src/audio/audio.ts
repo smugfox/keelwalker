@@ -1,6 +1,9 @@
-import { FOOTFALL, GUN_SOUNDS, LOOPS, LOOP_LEVELS, type Layer, type LoopSpec, MIX, RHYTHM, SOUNDS, type SoundSpec } from '../data/sound';
+import {
+  FOOTFALL, GUN_SOUNDS, LOOPS, LOOP_LEVELS, type Layer, type LoopSpec, MIX, RHYTHM, type Recording, SAMPLES, SOUNDS, type SampleId, type SoundSpec,
+} from '../data/sound';
+import { STEP_SECONDS } from '../data/sim';
 import { WEAPONS } from '../data/weapons';
-import { type BrinePool, type EventReader, type MechState, OBJECTIVE_ID, type ReadonlyDeep, type SimEvent, type SimView, type Vec3 } from '../types';
+import { type BrinePool, type EventReader, type GunId, type MechState, OBJECTIVE_ID, type ReadonlyDeep, type SimEvent, type SimView, type Vec3 } from '../types';
 import { Throttle, VoicePool, distanceGain, footfallGain, footfallPitch, footfallSeconds } from './mix';
 
 /** One pooled channel: a filter and a gain that stay wired, fed by a new source each time. */
@@ -11,8 +14,13 @@ interface Voice {
 }
 
 interface Loop {
+  filter: BiquadFilterNode;
   gain: GainNode;
   pitch: readonly OscillatorNode[];
+  /** The recording, once it runs in place of the oscillators. */
+  tape: AudioBufferSourceNode | null;
+  /** Multiplies every level asked of it. */
+  level: number;
 }
 
 interface Graph {
@@ -22,6 +30,7 @@ interface Graph {
   noise: AudioBuffer;
   hum: Loop;
   engine: Loop;
+  servo: Loop;
   sled: Loop;
 }
 
@@ -31,6 +40,9 @@ interface Heard {
   clear: number;
   delay: number;
 }
+
+/** What rings the player's whole hull. The rest rattles on it. */
+const HEAVY_HITS: ReadonlySet<GunId> = new Set<GunId>(['deckGun', 'lightDeckGun', 'flareRack', 'arcCutter']);
 
 const HERE: Heard = { loud: 1, clear: 1, delay: 0 };
 
@@ -46,8 +58,8 @@ const lockOf = (mech: ReadonlyDeep<MechState>): number => {
 };
 
 /**
- * Every sound is made here from oscillators and noise. Nothing exists until the first click or key
- * press, because browsers won't start audio before that.
+ * Plays recordings, and makes the other sounds here from oscillators and noise. Nothing exists until the
+ * first click or key press, because browsers won't start audio before that.
  */
 export class GameAudio {
   muted = false;
@@ -59,6 +71,13 @@ export class GameAudio {
   private lockState = 0;
   private nextLock = 0;
   private nextRepair = 0;
+  private readonly tapes = new Map<SampleId, AudioBuffer>();
+  private lastTake = 0;
+  private inside = false;
+  private lastYaw = 0;
+  private lastTick = 0;
+  /** Reused, since a step can sound every few frames. */
+  private readonly step: Recording = { ...FOOTFALL.recording };
 
   constructor(target: EventTarget, private readonly pools: readonly BrinePool[] = []) {
     const { signal } = this.abort;
@@ -87,10 +106,15 @@ export class GameAudio {
     const g = this.graph;
     if (!g) return;
     for (const voice of g.voices) this.stop(voice);
-    for (const loop of [g.hum, g.engine, g.sled]) {
+    for (const loop of [g.hum, g.engine, g.servo, g.sled]) {
       loop.gain.gain.cancelScheduledValues(g.ctx.currentTime);
       loop.gain.gain.setValueAtTime(0, g.ctx.currentTime);
     }
+  }
+
+  /** Whether the player listens from the cockpit, where the hull muffles the world. */
+  setInside(inside: boolean): void {
+    this.inside = inside;
   }
 
   handle(events: EventReader, state: SimView): void {
@@ -99,7 +123,7 @@ export class GameAudio {
   }
 
   /** The running sounds, and the ones that follow from the state: the lock and the repairs. */
-  update(state: SimView, topSpeed: number): void {
+  update(state: SimView, topSpeed: number, twistRate: number): void {
     const g = this.graph;
     if (g?.ctx.state !== 'running') return;
     const own = state.mechs[0];
@@ -123,14 +147,27 @@ export class GameAudio {
       sled = Math.max(sled, LOOP_LEVELS.sled * distanceGain(Math.hypot(drone.position.x - at.x, drone.position.z - at.z)));
     }
     const t = g.ctx.currentTime;
-    g.hum.gain.gain.setTargetAtTime(hum, t, 0.02);
-    g.sled.gain.gain.setTargetAtTime(sled, t, 0.1);
+    g.hum.gain.gain.setTargetAtTime(hum * g.hum.level, t, 0.02);
+    g.sled.gain.gain.setTargetAtTime(sled * g.sled.level, t, 0.1);
 
     const running = own.alive && !own.shutdown;
     const pace = Math.min(1, Math.abs(own.speed) / topSpeed);
-    g.engine.gain.gain.setTargetAtTime(running ? LOOP_LEVELS.engineIdle + LOOP_LEVELS.engineByPace * pace : 0, t, 0.15);
+    const engine = running ? (LOOP_LEVELS.engineIdle + LOOP_LEVELS.engineByPace * pace) * (this.inside ? 1 : LOOP_LEVELS.engineOutside) : 0;
+    g.engine.gain.gain.setTargetAtTime(engine * g.engine.level, t, 0.15);
+    g.engine.tape?.playbackRate.setTargetAtTime(LOOP_LEVELS.reactorRate + LOOP_LEVELS.reactorRateByPace * pace, t, 0.3);
     const base = (LOOP_LEVELS.enginePitch + LOOP_LEVELS.enginePitchByPace * pace) * 1.003;
     for (let i = 0; i < g.engine.pitch.length; i++) g.engine.pitch[i]?.frequency.setTargetAtTime(base * (i + 1), t, 0.3);
+
+    // By sim steps, since a fast screen draws several frames between two of them.
+    const seconds = (state.tick - this.lastTick) * STEP_SECONDS;
+    if (seconds !== 0) {
+      const speed = Math.min(1, Math.abs((own.pose.torsoYaw - this.lastYaw) / seconds) / twistRate);
+      const turning = running && speed > LOOP_LEVELS.servoLeast;
+      g.servo.gain.gain.setTargetAtTime(turning ? LOOP_LEVELS.servo * Math.sqrt(speed) * g.servo.level : 0, t, turning ? 0.04 : 0.08);
+      if (turning) g.servo.tape?.playbackRate.setTargetAtTime(LOOP_LEVELS.servoRate + LOOP_LEVELS.servoRateBySpeed * speed, t, 0.08);
+      this.lastTick = state.tick;
+      this.lastYaw = own.pose.torsoYaw;
+    }
 
     if (this.muted) return;
     this.lock(lockOf(own), t);
@@ -172,6 +209,7 @@ export class GameAudio {
     if (!this.graph) {
       try {
         this.graph = this.build(new AudioContext());
+        void this.load(this.graph);
       } catch {
         // No audio device. The game runs silent.
         return;
@@ -185,6 +223,42 @@ export class GameAudio {
     if (!ctx || ctx.state === 'closed') return;
     const change = this.wanted ? ctx.resume() : ctx.suspend();
     change.catch(() => undefined);
+  }
+
+  /** A recording that fails to load leaves its made-up sound in place. */
+  private async load(g: Graph): Promise<void> {
+    await Promise.all(
+      SAMPLES.map(async (id) => {
+        try {
+          const response = await fetch(`${import.meta.env.BASE_URL}sounds/${id}.wav`);
+          if (!response.ok) throw new Error(String(response.status));
+          this.tapes.set(id, await g.ctx.decodeAudioData(await response.arrayBuffer()));
+        } catch (error) {
+          if (this.graph === g) console.warn(`No recording for ${id}`, error);
+        }
+      }),
+    );
+    if (this.graph !== g) return;
+    this.runTape(g, g.hum, LOOPS.hum);
+    this.runTape(g, g.engine, LOOPS.engine);
+    this.runTape(g, g.servo, LOOPS.servo);
+  }
+
+  private runTape(g: Graph, loop: Loop, { recording }: LoopSpec): void {
+    const buffer = recording && this.tapes.get(recording.take);
+    if (!recording || !buffer) return;
+    for (const osc of loop.pitch) {
+      osc.stop();
+      osc.disconnect();
+    }
+    loop.pitch = [];
+    loop.filter.frequency.value = recording.cutoff;
+    loop.level = recording.level;
+    loop.tape = g.ctx.createBufferSource();
+    loop.tape.buffer = buffer;
+    loop.tape.loop = true;
+    loop.tape.connect(loop.filter);
+    loop.tape.start();
   }
 
   private build(ctx: AudioContext): Graph {
@@ -226,7 +300,7 @@ export class GameAudio {
         osc.start();
         return osc;
       });
-      return { gain, pitch };
+      return { filter, gain, pitch, tape: null, level: 1 };
     };
 
     return {
@@ -236,6 +310,7 @@ export class GameAudio {
       noise,
       hum: loop(LOOPS.hum),
       engine: loop(LOOPS.engine),
+      servo: loop(LOOPS.servo),
       sled: loop(LOOPS.sled),
     };
   }
@@ -282,7 +357,37 @@ export class GameAudio {
     voice.source = source;
   }
 
+  /** False when none of its takes has loaded. */
+  private playTape(r: Recording, priority: number, heard: Heard): boolean {
+    const g = this.graph;
+    let take = Math.floor(Math.random() * r.takes.length);
+    if (take === this.lastTake) take = (take + 1) % r.takes.length;
+    const id = r.takes[take];
+    const buffer = id && this.tapes.get(id);
+    if (!g || !buffer) return false;
+    this.lastTake = take;
+    const gain = r.gain * heard.loud;
+    if (gain < 0.005) return true;
+    const rate = r.rate * (1 + (Math.random() * 2 - 1) * r.stray);
+    const now = g.ctx.currentTime;
+    const start = now + heard.delay;
+    const voice = g.voices[this.pool.take(now, heard.delay + buffer.duration / rate, priority)];
+    if (!voice) return true;
+    this.stop(voice);
+    const source = g.ctx.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    voice.filter.type = 'lowpass';
+    voice.filter.frequency.value = r.cutoff * heard.clear;
+    voice.gain.gain.setValueAtTime(gain, start);
+    source.connect(voice.filter);
+    source.start(start);
+    voice.source = source;
+    return true;
+  }
+
   private sound(spec: SoundSpec, heard: Heard = HERE): void {
+    if (spec.recording && this.playTape(spec.recording, spec.priority, heard)) return;
     for (let i = 0; i < spec.layers.length; i++) {
       const layer = spec.layers[i];
       if (layer) this.play(layer, spec.priority, heard);
@@ -303,16 +408,20 @@ export class GameAudio {
     const range = (p: Readonly<Vec3>): number => Math.hypot(p.x - at.x, p.z - at.z);
     const distance = range(e.position);
     const near = distanceGain(distance);
-    const heard = (loud: number): Heard => ({ loud, clear: MIX.farMuffle + (1 - MIX.farMuffle) * distanceGain(distance, MIX.blastReach), delay: 0 });
+    const hull = this.inside ? MIX.hullMuffle : 1;
+    const heard = (loud: number): Heard => ({ loud, clear: hull * (MIX.farMuffle + (1 - MIX.farMuffle) * distanceGain(distance, MIX.blastReach)), delay: 0 });
     /** Blasts carry farther, lose their top and arrive late. */
     const blast = (loud = 1): Heard => {
       const carry = distanceGain(distance, MIX.blastReach);
-      return { loud: loud * carry, clear: MIX.farMuffle + (1 - MIX.farMuffle) * carry, delay: distance / MIX.soundSpeed };
+      return { loud: loud * carry, clear: hull * (MIX.farMuffle + (1 - MIX.farMuffle) * carry), delay: distance / MIX.soundSpeed };
     };
     // The player's own feet are under the cockpit, whatever the distance to the sole.
     switch (e.kind) {
       case 'footfall': {
         const loud = footfallGain(e.value) * (mine ? 1 : near * 0.8);
+        this.step.gain = FOOTFALL.recording.gain + FOOTFALL.gainWithForce * e.value;
+        this.step.rate = FOOTFALL.recording.rate + FOOTFALL.rateWithForce * e.value;
+        if (this.playTape(this.step, mine ? 1 : 0, mine ? HERE : heard(near * 0.8))) break;
         const pitch = footfallPitch(e.value);
         const long = footfallSeconds(e.value);
         const priority = mine ? 1 : 0;
@@ -329,6 +438,7 @@ export class GameAudio {
         // What was hit decides the sound: e.mech is the unit struck, -1 the world.
         const spec =
           e.weapon === 'depthMortar' ? SOUNDS.blast
+          : mine && e.weapon !== null ? (HEAVY_HITS.has(e.weapon) ? SOUNDS.hitHull : SOUNDS.hitHullLight)
           : e.weapon === 'rivetGun' || e.weapon === 'lightRivetGun' ? SOUNDS.hitRivet
           : e.weapon === 'needleArray' ? SOUNDS.hitNeedle
           : e.weapon === 'flareRack' ? SOUNDS.hitFlare

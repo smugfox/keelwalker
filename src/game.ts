@@ -114,7 +114,8 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
       view.setZoom(input.zoom);
       view.render(sim.state, alpha, loop.running ? Math.min(dt, 0.1) : 0);
       view.markAim(sim.state, prevAim, alpha);
-      audio.update(sim.state, tuning.chassis.topSpeed);
+      audio.setInside(view.cameraMode === 'cockpit');
+      audio.update(sim.state, tuning.chassis.topSpeed, tuning.chassis.torsoTwistDeg * (Math.PI / 180));
       for (const listener of frameListeners) listener();
     },
   );

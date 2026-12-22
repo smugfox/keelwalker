@@ -1,5 +1,7 @@
 /**
- * Every sound's numbers: levels, pitches and times. All are made in code from oscillators and noise.
+ * Every sound's numbers: levels, pitches and times. Some play recordings, mixed by scripts/sounds from the
+ * sources in docs/CREDITS.md. The rest are made in code from oscillators and noise, and so is the stand-in
+ * for each recording that hasn't loaded.
  * The player asked for nothing high or piercing, so pitches and tone cutoffs stay low: no oscillator
  * goes above MAX_PITCH, and the sounds that repeat are soft.
  */
@@ -20,6 +22,8 @@ export const MIX = {
   soundSpeed: 343,
   /** Cutoff left, as a share, for a sound from very far off. */
   farMuffle: 0.3,
+  /** The same for everything outside the hull, heard from the cockpit. */
+  hullMuffle: 0.55,
   /** A wall can report two collisions in neighboring steps. */
   thudGap: 0.25,
 } as const;
@@ -39,7 +43,28 @@ export interface Layer {
   delay?: number;
 }
 
+/** Files in public/sounds, without the ending. */
+export const SAMPLES = [
+  'step1', 'step2', 'step3', 'step4', 'cannon1', 'cannon2', 'cannon3', 'arcStart', 'arcLoop', 'hull1', 'hull2', 'hull3', 'reactor', 'servo',
+] as const;
+export type SampleId = (typeof SAMPLES)[number];
+
+/** A recording, played once. */
+export interface Recording {
+  /** Takes of the same sound. One is picked each time, never the same twice running. */
+  takes: readonly SampleId[];
+  gain: number;
+  /** Playback speed. Below 1 is lower, longer and bigger. */
+  rate: number;
+  /** Share the speed may stray either way, so repeats differ. */
+  stray: number;
+  /** Tone cutoff, Hz. */
+  cutoff: number;
+}
+
 export interface SoundSpec {
+  /** Plays in place of the layers once it has loaded. */
+  recording?: Recording;
   /** Higher keeps its voice when there are too many sounds. */
   priority: number;
   /** Seconds before the same source may sound it again. */
@@ -55,20 +80,26 @@ const osc = (wave: OscillatorType, from: number, to: number, gain: number, secon
 });
 
 export const GUN_SOUNDS: Record<GunId, SoundSpec> = {
-  arcCutter: { priority: 2, gap: 0.1, layers: [osc('triangle', 210, 80, 0.34, 0.2), noise('bandpass', 450, 0.25, 0.16)] },
+  arcCutter: { priority: 2, gap: 0.1, recording: { takes: ['arcStart'], gain: 0.5, rate: 1, stray: 0.05, cutoff: 3200 }, layers: [osc('triangle', 210, 80, 0.34, 0.2), noise('bandpass', 450, 0.25, 0.16)] },
   // A short hard thump and rattle.
   needleArray: { priority: 2, gap: 0.1, layers: [noise('bandpass', 700, 0.45, 0.09), osc('square', 180, 70, 0.14, 0.09, 0, 700), noise('lowpass', 420, 0.2, 0.08, 0.045)] },
   // Fires eight times a second, so each round is small and dull.
   rivetGun: { priority: 1, gap: 0.09, layers: [noise('lowpass', 650, 0.24, 0.06), osc('triangle', 120, 55, 0.2, 0.07)] },
-  deckGun: { priority: 3, gap: 0.1, layers: [noise('lowpass', 1100, 0.8, 0.55), osc('sine', 110, 32, 0.9, 0.6), noise('lowpass', 240, 0.5, 0.9, 0.05)] },
+  deckGun: { priority: 3, gap: 0.1, recording: { takes: ['cannon1', 'cannon2', 'cannon3'], gain: 1.3, rate: 1, stray: 0.04, cutoff: 6500 }, layers: [noise('lowpass', 1100, 0.8, 0.55), osc('sine', 110, 32, 0.9, 0.6), noise('lowpass', 240, 0.5, 0.9, 0.05)] },
   // A salvo leaves in one breath.
   flareRack: { priority: 3, gap: 0.5, layers: [noise('bandpass', 520, 0.5, 0.7), noise('lowpass', 300, 0.45, 0.45), osc('sawtooth', 90, 190, 0.12, 0.5, 0, 500)] },
   depthMortar: { priority: 3, gap: 0.3, layers: [osc('sine', 85, 30, 1, 0.5), noise('lowpass', 420, 0.7, 0.4), osc('triangle', 170, 60, 0.2, 0.18)] },
   lightRivetGun: { priority: 0, gap: 0.2, layers: [noise('lowpass', 500, 0.14, 0.05), osc('triangle', 150, 80, 0.1, 0.05)] },
-  lightDeckGun: { priority: 2, gap: 0.2, layers: [noise('lowpass', 900, 0.45, 0.28), osc('sine', 140, 48, 0.45, 0.3)] },
+  lightDeckGun: { priority: 2, gap: 0.2, recording: { takes: ['cannon1', 'cannon2', 'cannon3'], gain: 0.9, rate: 1.3, stray: 0.06, cutoff: 5000 }, layers: [noise('lowpass', 900, 0.45, 0.28), osc('sine', 140, 48, 0.45, 0.3)] },
 };
 
+const HULL: readonly SampleId[] = ['hull1', 'hull2', 'hull3'];
+
 export const SOUNDS = {
+  /** A hit on the player's own armor, heard from inside it. */
+  hitHull: { priority: 4, gap: 0.08, recording: { takes: HULL, gain: 1.1, rate: 1, stray: 0.08, cutoff: 3000 }, layers: [noise('bandpass', 520, 0.8, 0.2), osc('triangle', 170, 70, 0.45, 0.22), osc('square', 232, 225, 0.08, 0.14, 0, 700)] },
+  /** The same from small rounds, which come often. */
+  hitHullLight: { priority: 1, gap: 0.1, recording: { takes: HULL, gain: 0.3, rate: 1.6, stray: 0.15, cutoff: 1800 }, layers: [noise('bandpass', 560, 0.18, 0.05)] },
   /** A hit on armor: a dull clang. */
   hitArmor: { priority: 2, gap: 0.05, layers: [noise('bandpass', 520, 0.8, 0.2), osc('triangle', 170, 70, 0.45, 0.22), osc('square', 232, 225, 0.08, 0.14, 0, 700)] },
   hitGround: { priority: 1, gap: 0.08, layers: [noise('lowpass', 420, 0.7, 0.3), osc('sine', 80, 34, 0.4, 0.25)] },
@@ -125,18 +156,25 @@ export const FOOTFALL = {
   /** The knock starts and ends at these multiples of its pitch. */
   start: 1.6, end: 0.6,
   dust: { cutoff: 260, gain: 0.5, seconds: 0.6 },
+  /** The recorded step: speed and level at no force, and what full force adds. */
+  recording: { takes: ['step1', 'step2', 'step3', 'step4'], gain: 0.35, rate: 1.3, stray: 0.04, cutoff: 4500 },
+  gainWithForce: 0.65,
+  rateWithForce: -0.4,
 } as const;
 
 export interface LoopSpec {
   waves: readonly (readonly [OscillatorType, number])[];
   cutoff: number;
+  /** Takes over from the waves once it has loaded. `level` is its loudness beside theirs. */
+  recording?: { take: SampleId; cutoff: number; level: number };
 }
 
-/** Sounds that run on: the beam, the engine and the nearest hover sled. */
+/** Sounds that run on: the beam, the reactor, the torso's motor and the nearest hover sled. */
 export const LOOPS = {
   // Low, with a slow beat between two close notes. Nothing sharp, since it runs as long as a beam does.
-  hum: { waves: [['sawtooth', 58], ['sawtooth', 61], ['triangle', 116]], cutoff: 280 },
-  engine: { waves: [['sawtooth', 36], ['triangle', 72]], cutoff: 190 },
+  hum: { waves: [['sawtooth', 58], ['sawtooth', 61], ['triangle', 116]], cutoff: 280, recording: { take: 'arcLoop', cutoff: 2400, level: 1.3 } },
+  engine: { waves: [['sawtooth', 36], ['triangle', 72]], cutoff: 190, recording: { take: 'reactor', cutoff: 900, level: 2.4 } },
+  servo: { waves: [['triangle', 88], ['triangle', 91]], cutoff: 260, recording: { take: 'servo', cutoff: 1500, level: 2 } },
   sled: { waves: [['sawtooth', 67], ['triangle', 101]], cutoff: 240 },
 } as const satisfies Record<string, LoopSpec>;
 
@@ -146,5 +184,15 @@ export const LOOP_LEVELS = {
   engineByPace: 0.08,
   enginePitch: 36,
   enginePitchByPace: 34,
+  /** The recorded reactor's speed, standing and at full pace. */
+  reactorRate: 0.9,
+  reactorRateByPace: 0.25,
+  /** From outside, the reactor is this share as loud as in the cockpit. */
+  engineOutside: 0.6,
+  /** The torso motor, by share of full twist speed. Slower than the least is silent. */
+  servo: 0.13,
+  servoRate: 0.8,
+  servoRateBySpeed: 0.35,
+  servoLeast: 0.06,
   sled: 0.16,
 } as const;
