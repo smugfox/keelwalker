@@ -6,7 +6,9 @@ Read `docs/SPEC.md` before writing code. Read `docs/PROGRESS.md` at the start of
 
 ## Original work only
 
-This is its own game in a familiar genre. Don't use names, factions, mech designs, maps, logos, story, UI layouts, sounds or music from any existing game or show. Don't trace or closely imitate one either. If something starts to look or read like a known property, change it and say so.
+This is its own game in a familiar genre. Don't use names, factions, mech designs, maps, logos, story, UI layouts, sounds or music from any existing game or show. Don't trace or closely imitate one either. If a design starts to look like one specific mech, logo or screen from a known property, change it and say so.
+
+The human has set MechWarrior 4 as the target for overall look and feel: its tone, scale, grit, lighting, cockpit view and combat. That covers style only. Mechs, names, factions, HUD layout and maps are still our own. This is a local portfolio project.
 
 Third-party assets need a license that allows this use. Record each one in `docs/CREDITS.md` with its source and license. Prefer geometry and audio generated in code.
 

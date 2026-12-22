@@ -4,14 +4,17 @@ Status: brief only. The art-director agent replaces the sections below in phase 
 
 ## Brief
 
-The sea dried up. People walk its floor in machines cut from the ships it left behind.
+Target, set by the human: the look and feel of MechWarrior 4. Heavy, serious military mech combat around the year 2000, but with cleaner modern rendering. Our own designs throughout.
 
-- Mechs read as boats that learned to walk: prows, keels, funnels, winches, wheelhouses.
+- Mechs are war machines: tens of tons of angular armor plate on exposed joints and actuators. Hunched, wide-shouldered torsos, a small armored cockpit, weapons you can point at and name.
+- Paint is worn military: olive, sand, grey, disruptive camo, unit markings, chipped edges, soot, bare metal.
 - Each chassis is recognizable from its silhouette alone at 300 m.
-- The world is salt flats, coral stacks, brine pools and grounded wrecks.
-- Working machines with paint, rust and repairs. Not sleek, not military.
-- Avoid default sci-fi: dark navy, neon orange, generic hex-grid HUDs.
-- Everything is original. No design should bring a specific existing mech to mind.
+- The world is a believable battlefield with weather and distance: rock, scrub, haze, smoke, low sun. Things of known size (trucks, pylons, doors, trees) make the mechs feel huge.
+- The cockpit is a real view to fight from. The HUD is a thin military targeting display, not decoration.
+- Combat is loud to look at: bright beams, tracers, smoke, sparks, scorched ground.
+- Not a toy, not a cartoon, not bright. No ships, boats or nautical shapes.
+
+Tried and rejected by the human: a fishing boat on legs, a steam tug on legs, an upturned hull with ink outlines. All three were too bright, whimsical and literal. They are in the git history at 7a1f3c3.
 
 ## Constraints
 

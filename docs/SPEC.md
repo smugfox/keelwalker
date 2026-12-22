@@ -4,7 +4,7 @@ All numbers are starting points for tuning.
 
 ## Pitch
 
-You pilot a keelwalker: a walking machine built from salvaged ship hulls, crossing a sea that dried up. Fights are slow and deliberate. You win by managing heat, picking which limb to shoot, and turning your torso so the right armor takes the hit.
+You pilot a keelwalker: a walking war machine, tens of tons of armor and guns. Fights are slow and deliberate. You win by managing heat, picking which limb to shoot, and turning your torso so the right armor takes the hit.
 
 ## Pillars
 
