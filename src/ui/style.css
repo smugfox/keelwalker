@@ -32,8 +32,14 @@ body {
   font: 13px/1.5 ui-monospace, Consolas, monospace;
 }
 .help {
-  bottom: 12px;
-  left: 12px;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 560px;
+  padding: 4px 10px;
+  text-align: center;
+  font-size: 13px;
 }
 .paused,
 .failed {

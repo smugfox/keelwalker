@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Game } from '../game';
 import { DebugOverlay } from './DebugOverlay';
+import { Hud } from './Hud';
 
 export const App = ({ game }: { game: Game }) => {
   const [debug, setDebug] = useState(false);
@@ -23,13 +24,17 @@ export const App = ({ game }: { game: Game }) => {
 
   return (
     <>
+      <Hud game={game} />
       {debug && <DebugOverlay stats={game.stats} />}
       {paused && (
         <div className="paused" role="status">
-          Paused. Press P or Esc to resume.
+          Paused. Click, P or Esc to resume.
         </div>
       )}
-      <div className="help">W/S throttle · A/D turn · X stop · P pause · F3 stats</div>
+      <div className="help">
+        W/S throttle · A/D turn · X stop · C center legs · mouse aim · LMB/1 and RMB/2 fire · F flush ·
+        O override · V camera · R restart · M sound · P pause · F3 stats
+      </div>
     </>
   );
 };

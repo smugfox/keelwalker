@@ -1,9 +1,11 @@
+import { GameAudio } from './audio/audio';
 import { FEEL, type FeelSpec } from './data/feel';
 import { greyBox } from './data/testScene';
 import { KeyboardInput } from './input/keyboard';
+import { MouseInput } from './input/mouse';
 import { FixedLoop } from './loop';
 import { createPhysics } from './physics/rapier';
-import { View } from './render/view';
+import { type AimMarks, View } from './render/view';
 import { createCommands } from './sim/commands';
 import { Sim } from './sim/sim';
 import { type Stats, StatsMeter } from './stats';
@@ -18,6 +20,15 @@ export interface Tuning {
   enemyActive: boolean;
 }
 
+/** What the HUD reads besides the state. Updated in place. */
+export interface HudFeed {
+  readonly marks: AimMarks;
+  /** The pointer is locked to the game. */
+  readonly locked: boolean;
+  readonly muted: boolean;
+  readonly camera: 'chase' | 'cockpit';
+}
+
 /** What the UI and the smoke test may touch. */
 export interface Game {
   /** Read it fresh each time: a restart replaces it. */
@@ -28,6 +39,9 @@ export interface Game {
   /** Starts the fight again with the current tuning. */
   restart(): Promise<void>;
   readonly tuning: Tuning;
+  readonly hud: HudFeed;
+  /** Called after each drawn frame. Returns an unsubscribe function. */
+  onFrame(listener: () => void): () => void;
   /** Called when the pause changes. Returns an unsubscribe function. */
   onPauseChange(listener: () => void): () => void;
 }
@@ -46,6 +60,22 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
   let sim = new Sim(physics, config);
   const view = new View(canvas, config, feel);
   const input = new KeyboardInput(window);
+  const audio = new GameAudio(window);
+  const mouse = new MouseInput(document, canvas, window, {
+    onEngage: () => setPaused(false),
+    onLockLost: () => setPaused(true),
+  });
+  /** The player's aim point before the latest step, so the crosshair can be drawn in between. */
+  const prevAim = { x: 0, y: 0, z: 0 };
+  const holdAim = (): void => {
+    const aim = sim.state.mechs[0]?.aimPoint;
+    if (!aim) return;
+    prevAim.x = aim.x;
+    prevAim.y = aim.y;
+    prevAim.z = aim.z;
+  };
+  holdAim();
+  const frameListeners = new Set<() => void>();
   const meter = new StatsMeter();
   const commands = [createCommands()];
   const player = commands[0] ?? createCommands();
@@ -54,14 +84,21 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
   const loop = new FixedLoop(
     () => {
       input.sample(player);
+      mouse.sample(player);
+      holdAim();
       const start = performance.now();
       sim.step(commands);
       meter.addStep(performance.now() - start);
     },
     (alpha, dt) => {
-      view.render(sim.state, alpha, loop.running ? Math.min(dt, 0.1) : 0);
-      // Sound and effects will read the events here, before they're cleared.
+      // Effects, shake and sound read the events once, before they're cleared.
+      view.handleEvents(sim.events, sim.state);
+      audio.handle(sim.events, sim.state);
       sim.events.clear();
+      view.render(sim.state, alpha, loop.running ? Math.min(dt, 0.1) : 0);
+      view.markAim(sim.state, prevAim, alpha);
+      audio.update(sim.state, tuning.chassis.topSpeed);
+      for (const listener of frameListeners) listener();
     },
   );
 
@@ -72,6 +109,8 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
   const syncHidden = (): void => {
     loop.setHidden(document.hidden);
     input.release();
+    mouse.release();
+    audio.setActive(!document.hidden && !loop.paused);
     meter.restart();
   };
   document.addEventListener('visibilitychange', syncHidden);
@@ -101,37 +140,72 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
   };
   let restarting = false;
 
+  const setPaused = (paused: boolean): void => {
+    if (paused === loop.paused) return;
+    loop.setPaused(paused);
+    input.release();
+    mouse.release();
+    if (paused) mouse.unlock();
+    audio.setActive(!paused && !document.hidden);
+    for (const listener of listeners) listener();
+  };
+
+  const restart = async (): Promise<void> => {
+    if (restarting) return;
+    restarting = true;
+    try {
+      const next = await createPhysics();
+      const old = physics;
+      // No await from here on, so no frame can see half of it.
+      physics = next;
+      sim = new Sim(next, config);
+      view.resetMechs();
+      audio.reset();
+      holdAim();
+      old.dispose();
+      input.release();
+      mouse.release();
+    } finally {
+      restarting = false;
+    }
+  };
+
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === 'KeyR') restart().catch((error: unknown) => console.error(error));
+    else if (e.code === 'KeyV') view.toggleCamera();
+    else if (e.code === 'KeyM') audio.toggleMute();
+  });
+
+  const hud: HudFeed = {
+    marks: view.marks,
+    get locked() {
+      return mouse.locked;
+    },
+    get muted() {
+      return audio.muted;
+    },
+    get camera() {
+      return view.cameraMode;
+    },
+  };
+
   return {
     get state() {
       return sim.state;
     },
     tuning,
-    async restart() {
-      if (restarting) return;
-      restarting = true;
-      try {
-        const next = await createPhysics();
-        const old = physics;
-        // No await from here on, so no frame can see half of it.
-        physics = next;
-        sim = new Sim(next, config);
-        view.resetMechs();
-        old.dispose();
-        input.release();
-      } finally {
-        restarting = false;
-      }
+    restart,
+    hud,
+    onFrame(listener) {
+      frameListeners.add(listener);
+      return () => frameListeners.delete(listener);
     },
     stats: meter.stats,
     get paused() {
       return loop.paused;
     },
-    setPaused(paused) {
-      if (paused === loop.paused) return;
-      loop.setPaused(paused);
-      input.release();
-      for (const listener of listeners) listener();
-    },
+    setPaused,
     onPauseChange(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
