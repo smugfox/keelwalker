@@ -36,7 +36,7 @@ export const GUN_HABITS = {
    */
   flareSeconds: 40,
   /** A mech that has just come in holds its fire for up to this long. */
-  settleSeconds: 8,
+  settleSeconds: 10,
   /** Each look comes up to this share earlier or later than the reaction time, at random. */
   reactionJitter: 0.25,
 } as const;
@@ -86,12 +86,12 @@ export const COVER = {
 /** `openFire` and the distances are the spec's. */
 export const RUNNER = {
   /** Shoots for the first time, then rests for the second. The same for all of them. */
-  burstSeconds: 0.8,
-  restSeconds: 3.2,
+  burstSeconds: 0.7,
+  restSeconds: 4.2,
   openFire: 250,
-  radius: 105,
-  width: 45,
-  rushRadius: 75,
+  radius: 115,
+  width: 40,
+  rushRadius: 80,
   cautiousRadius: 140,
   pace: 0.8,
   /** Picks its way round again after this long, give or take a third. */
@@ -102,7 +102,7 @@ export const RUNNER = {
 
 export const HUNTER = {
   burstSeconds: 2,
-  restSeconds: 7,
+  restSeconds: 8,
   openFire: 500,
   bandNear: 200,
   bandFar: 350,
@@ -116,8 +116,8 @@ export const HUNTER = {
 } as const;
 
 export const BREAKER = {
-  burstSeconds: 2.5,
-  restSeconds: 3.5,
+  burstSeconds: 2,
+  restSeconds: 4.5,
   /** Against the pumphouse, which can't step aside. */
   siege: { burstSeconds: 2.5, restSeconds: 11 },
   openFire: 400,

@@ -106,8 +106,9 @@ const greet = (w: World, id: number): void => {
 /** The next spawn in turn that nobody is standing on, in `at`. */
 const findSpawn = (w: World, spec: MissionSpec): void => {
   const { spawns } = spec;
+  const arrived = w.state.mechs.length + w.state.drones.length - w.config.units.length;
   for (let tries = 0; tries < spawns.length; tries++) {
-    const spot = spawns[(w.state.mechs.length + w.state.drones.length + tries) % spawns.length];
+    const spot = spawns[(arrived + tries) % spawns.length];
     if (!spot) continue;
     at.x = spot.x;
     at.z = spot.z;
