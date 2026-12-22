@@ -276,8 +276,9 @@ export interface Pose {
   torsoYaw: number;
   aimPitch: number;
   /**
-   * Steps walked, never wrapped. A foot lands each time it passes a whole number: left on even, right
-   * on odd. Runs backward in reverse. Turning on the spot also moves it.
+   * Steps walked, never wrapped. A foot lands each time it passes a whole number. Going up: left on
+   * even, right on odd. In reverse it counts down and the whole cycle plays backward, so the other foot
+   * lands: right on even, left on odd. Turning on the spot also moves it.
    */
   steps: number;
 }

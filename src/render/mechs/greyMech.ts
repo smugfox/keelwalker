@@ -1,0 +1,192 @@
+import { BoxGeometry, Color, Group, Matrix4, Mesh, MeshLambertMaterial, Object3D, Vector3 } from 'three';
+import type { FeelSpec } from '../../data/feel';
+import type { ChassisLayout, ChassisSpec, MechState, PartId, ReadonlyDeep, Vec3 } from '../../types';
+import { type HeightAt, type Leg, Walk, type WalkInput } from './walk';
+
+const PARTS: readonly PartId[] = ['hull', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg'];
+const WRECKED = new Color(0x2a2724);
+const FLASH = new Color(0xffffff);
+const FALL_SECONDS = 1.4;
+const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+const box = (x: number, y: number, z: number, material: MeshLambertMaterial): Mesh => {
+  const mesh = new Mesh(new BoxGeometry(x, y, z), material);
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
+};
+
+interface LegMeshes {
+  thigh: Mesh;
+  shin: Mesh;
+  foot: Object3D;
+}
+
+/** Phase 1 mech: plain boxes on the real skeleton and the real hitbox sizes. */
+export class GreyMech {
+  readonly group = new Group();
+  /** Turns with the aim. Its origin is the torso pivot. The cockpit camera can hang from it. */
+  readonly torso = new Group();
+  readonly walk: Walk;
+  /** The interpolated pose drawn this frame, for cameras and the HUD. */
+  readonly shown = { x: 0, y: 0, z: 0, legYaw: 0, torsoYaw: 0, aimPitch: 0 };
+
+  private readonly input: WalkInput;
+  private readonly legs: readonly [LegMeshes, LegMeshes];
+  private readonly pelvis: Mesh;
+  private readonly arms: readonly [Mesh, Mesh];
+  private readonly materials: Record<PartId, MeshLambertMaterial>;
+  private readonly base: Color;
+  private readonly flash: Record<PartId, number> = { hull: 0, leftArm: 0, rightArm: 0, leftLeg: 0, rightLeg: 0 };
+  private readonly health: Record<PartId, number> = { hull: -1, leftArm: -1, rightArm: -1, leftLeg: -1, rightLeg: -1 };
+  private fallen = 0;
+
+  constructor(
+    private readonly spec: Readonly<ChassisSpec>,
+    private readonly layout: ChassisLayout,
+    feel: Readonly<FeelSpec>,
+    heightAt: HeightAt,
+    color: number,
+  ) {
+    this.walk = new Walk(layout, feel, heightAt);
+    this.input = { x: 0, y: 0, z: 0, legYaw: 0, steps: 0, speed: 0, topSpeed: spec.topSpeed, lostLeg: -1 };
+    this.base = new Color(color);
+    const material = (): MeshLambertMaterial => new MeshLambertMaterial({ color });
+    this.materials = {
+      hull: material(), leftArm: material(), rightArm: material(), leftLeg: material(), rightLeg: material(),
+    };
+    const dark = new MeshLambertMaterial({ color: 0x4a4845 });
+    const s = layout.hipHeight / 5.3;
+
+    this.legs = [this.makeLeg(this.materials.leftLeg, s), this.makeLeg(this.materials.rightLeg, s)];
+    this.pelvis = box(layout.hipOffset * 2, 1.1 * s, 1.5 * s, dark);
+
+    const { hull, leftArm, rightArm } = layout.boxes;
+    const hullMesh = box(hull.half.x * 2, hull.half.y * 2, hull.half.z * 2, this.materials.hull);
+    hullMesh.position.copy(hull.center);
+    // A pale strip along the front, so the torso's facing reads at a distance.
+    const brow = box(hull.half.x * 1.5, 0.6 * s, 0.4 * s, new MeshLambertMaterial({ color: 0xe8c15a }));
+    brow.position.set(0, hull.center.y + hull.half.y * 0.6, -hull.half.z - 0.1 * s);
+    this.arms = [this.makeArm(leftArm.center, leftArm.half, layout.muzzles.leftArm, this.materials.leftArm, dark),
+      this.makeArm(rightArm.center, rightArm.half, layout.muzzles.rightArm, this.materials.rightArm, dark)];
+    const waist = box(hull.half.x * 0.9, 1.4 * s, 1.5 * s, dark);
+    waist.position.y = hull.center.y - hull.half.y - 0.4 * s;
+    this.torso.add(hullMesh, brow, waist, ...this.arms);
+    this.torso.rotation.order = 'YXZ';
+    this.pelvis.rotation.order = 'YXZ';
+    this.group.rotation.order = 'YXZ';
+    this.group.add(this.pelvis, this.torso);
+  }
+
+  update(mech: ReadonlyDeep<MechState>, alpha: number, dt: number): void {
+    const { prevPose: a, pose: b } = mech;
+    const { shown, input, walk } = this;
+    shown.x = lerp(a.position.x, b.position.x, alpha);
+    shown.y = lerp(a.position.y, b.position.y, alpha);
+    shown.z = lerp(a.position.z, b.position.z, alpha);
+    shown.legYaw = lerp(a.legYaw, b.legYaw, alpha);
+    shown.torsoYaw = lerp(a.torsoYaw, b.torsoYaw, alpha);
+    shown.aimPitch = lerp(a.aimPitch, b.aimPitch, alpha);
+    this.shade(mech, dt);
+
+    input.x = shown.x;
+    input.y = shown.y;
+    input.z = shown.z;
+    input.legYaw = shown.legYaw;
+    input.steps = lerp(a.steps, b.steps, alpha);
+    input.speed = mech.speed;
+    input.topSpeed = this.spec.topSpeed;
+    input.lostLeg = mech.parts.leftLeg.frame <= 0 ? 0 : mech.parts.rightLeg.frame <= 0 ? 1 : -1;
+    walk.update(input, dt);
+
+    // The group sits at the feet, so a destroyed mech can topple around them.
+    this.group.position.set(shown.x, shown.y, shown.z);
+    this.fallen = mech.alive ? 0 : Math.min(1, this.fallen + dt / FALL_SECONDS);
+    this.group.rotation.x = -1.35 * this.fallen * this.fallen;
+
+    const { body } = walk;
+    const x = body.x - shown.x;
+    const y = body.y - shown.y;
+    const z = body.z - shown.z;
+    this.pelvis.position.set(x, y, z);
+    this.pelvis.rotation.set(body.pitch, shown.legYaw, -body.roll);
+    this.torso.position.set(x, y + this.layout.torsoHeight - this.layout.hipHeight, z);
+    this.torso.rotation.set(body.pitch, shown.legYaw + shown.torsoYaw, -body.roll);
+    this.arms[0].rotation.x = this.arms[1].rotation.x = shown.aimPitch;
+    this.arms[0].visible = mech.parts.leftArm.frame > 0;
+    this.arms[1].visible = mech.parts.rightArm.frame > 0;
+
+    this.placeLeg(this.legs[0], walk.legs[0]);
+    this.placeLeg(this.legs[1], walk.legs[1]);
+  }
+
+  dispose(): void {
+    this.group.traverse((o) => {
+      if (!(o instanceof Mesh)) return;
+      (o.geometry as BoxGeometry).dispose();
+      (o.material as MeshLambertMaterial).dispose();
+    });
+    this.group.removeFromParent();
+  }
+
+  private makeLeg(material: MeshLambertMaterial, s: number): LegMeshes {
+    const { thigh, shin } = this.layout;
+    const foot = new Group();
+    const sole = box(1.5 * s, 0.55 * s, 2.7 * s, material);
+    sole.position.set(0, 0.275 * s, -0.25 * s);
+    foot.add(sole);
+    foot.rotation.order = 'YXZ';
+    const leg = { thigh: box(1.15 * s, thigh * 1.08, 1.3 * s, material), shin: box(0.9 * s, shin * 1.04, 0.95 * s, material), foot };
+    this.group.add(leg.thigh, leg.shin, foot);
+    return leg;
+  }
+
+  private makeArm(
+    center: Readonly<Vec3>, half: Readonly<Vec3>, muzzle: Readonly<Vec3>,
+    material: MeshLambertMaterial, dark: MeshLambertMaterial,
+  ): Mesh {
+    const arm = box(half.x * 2, half.y * 2, half.z * 2, material);
+    arm.position.copy(center);
+    const barrel = box(half.x * 0.8, half.x * 0.8, 1.2, dark);
+    barrel.position.set(muzzle.x - center.x, muzzle.y - center.y, muzzle.z - center.z + 0.3);
+    arm.add(barrel);
+    return arm;
+  }
+
+  /** Darkens with frame damage and flashes on a hit. */
+  private shade(mech: ReadonlyDeep<MechState>, dt: number): void {
+    for (const part of PARTS) {
+      const p = mech.parts[part];
+      const total = p.plating + p.frame;
+      if (this.health[part] >= 0 && total < this.health[part]) this.flash[part] = 1;
+      this.health[part] = total;
+      this.flash[part] = Math.max(0, this.flash[part] - dt * 6);
+      const wear = mech.alive ? 0.25 * (1 - p.plating / p.maxPlating) + 0.6 * (1 - p.frame / p.maxFrame) : 0.9;
+      this.materials[part].color.copy(this.base).lerp(WRECKED, wear).lerp(FLASH, this.flash[part] * 0.6);
+    }
+  }
+
+  private readonly bone = new Vector3();
+  private readonly right = new Vector3();
+  private readonly front = new Vector3();
+  private readonly basis = new Matrix4();
+
+  private placeLeg(meshes: LegMeshes, leg: Readonly<Leg>): void {
+    this.placeBone(meshes.thigh, leg.hip, leg.knee);
+    this.placeBone(meshes.shin, leg.knee, leg.ankle);
+    const { shown } = this;
+    meshes.foot.position.set(leg.foot.x - shown.x, leg.foot.y - shown.y, leg.foot.z - shown.z);
+    meshes.foot.rotation.set(leg.footPitch, leg.footYaw, 0);
+  }
+
+  private placeBone(mesh: Mesh, from: Readonly<Vec3>, to: Readonly<Vec3>): void {
+    const { shown, bone, right, front } = this;
+    mesh.position.set(
+      (from.x + to.x) / 2 - shown.x, (from.y + to.y) / 2 - shown.y, (from.z + to.z) / 2 - shown.z,
+    );
+    bone.set(from.x - to.x, from.y - to.y, from.z - to.z).normalize();
+    right.set(Math.cos(shown.legYaw), 0, -Math.sin(shown.legYaw));
+    front.crossVectors(right, bone).normalize();
+    right.crossVectors(bone, front);
+    mesh.quaternion.setFromRotationMatrix(this.basis.makeBasis(right, bone, front));
+  }
+}
