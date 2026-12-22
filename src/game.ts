@@ -1,7 +1,7 @@
 import { GameAudio } from './audio/audio';
 import { FEEL, type FeelSpec } from './data/feel';
 import { greyBox } from './data/testScene';
-import { KeyboardInput } from './input/keyboard';
+import { KeyboardInput, SIM_KEYS } from './input/keyboard';
 import { MouseInput } from './input/mouse';
 import { FixedLoop } from './loop';
 import { createPhysics } from './physics/rapier';
@@ -64,7 +64,10 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
   const input = new KeyboardInput(window);
   const audio = new GameAudio(window);
   const mouse = new MouseInput(document, canvas, window, {
-    onEngage: () => setPaused(false),
+    onEngage: () => {
+      engage();
+      setPaused(false);
+    },
     onLockLost: () => setPaused(true),
     sensitivity: () => feel.mouseSensitivity,
   });
@@ -131,14 +134,26 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
   const playerUnit = config.units[0];
   const enemy = config.units.find((u) => u.pilot === 'slowGunner');
   if (!playerUnit) throw new Error('No player unit');
+  // The enemy waits until someone has taken the controls.
+  let enemyOn = true;
+  let engaged = false;
+  const orderEnemy = (): void => {
+    if (enemy) enemy.pilot = enemyOn && engaged ? 'slowGunner' : 'none';
+  };
+  orderEnemy();
+  const engage = (): void => {
+    engaged = true;
+    orderEnemy();
+  };
   const tuning: Tuning = {
     chassis: config.chassis[playerUnit.loadout.chassis],
     feel,
     get enemyActive() {
-      return enemy?.pilot === 'slowGunner';
+      return enemyOn;
     },
     set enemyActive(active) {
-      if (enemy) enemy.pilot = active ? 'slowGunner' : 'none';
+      enemyOn = active;
+      orderEnemy();
     },
   };
   let restarting = false;
@@ -173,6 +188,7 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
 
   window.addEventListener('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (SIM_KEYS.has(e.code)) engage();
     if (e.code === 'KeyR') restart().catch((error: unknown) => console.error(error));
     else if (e.code === 'KeyV') view.toggleCamera();
     else if (e.code === 'KeyM') audio.toggleMute();

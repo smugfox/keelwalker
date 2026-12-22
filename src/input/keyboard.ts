@@ -1,6 +1,7 @@
 import type { MechCommands } from '../types';
 
-const SIM_KEYS = new Set([
+/** Keys that drive the mech. */
+export const SIM_KEYS: ReadonlySet<string> = new Set([
   'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyX', 'KeyC', 'KeyF', 'KeyO', 'Digit1', 'Digit2',
 ]);
 

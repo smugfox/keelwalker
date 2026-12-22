@@ -190,3 +190,11 @@ test('keeps held keys through F4 and a restart, and a quick double P resumes', a
   await page.waitForTimeout(100);
   expect(await page.evaluate(() => window.keelwalker?.paused)).toBe(false);
 });
+
+test('the enemy waits until someone takes the controls', async ({ page }) => {
+  const throttle = () => page.evaluate(() => window.keelwalker?.state.mechs[2]?.throttle);
+  await page.waitForFunction(() => (window.keelwalker?.state.tick ?? 0) > 90);
+  expect(await throttle()).toBe(0);
+  await page.mouse.click(640, 360);
+  await page.waitForFunction(() => window.keelwalker?.state.mechs[2]?.throttle !== 0);
+});

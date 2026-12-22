@@ -26,8 +26,8 @@ Newest first. Keep each entry short.
   - Heat never gets past about 58 of 100 with these two weapons, so shutdown and coolant can't be judged yet. The numbers are the spec's.
   - The spec says a lost arm passes half of further damage to the hull. In the game shots pass through where the arm was. Change the game or the spec?
   - Broken legs also pass half to the hull, which the spec only says for arms.
-  - The fight runs before the first click, so an idle player gets shot at.
 - **Decisions, and why:**
+  - The human approved the movement. The enemy waits for the first click or driving key.
   - Sliding along a wall costs the share of speed that points into it.
   - Wall directions come from Rapier's contact query. A sweep that starts at a surface can report one up to 40 degrees off.
 - **Next step:** Human plays and sends F4 numbers. Then `prompts/02-art.md`, only after they say the movement feels right.
