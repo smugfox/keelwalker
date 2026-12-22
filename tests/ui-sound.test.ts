@@ -198,9 +198,14 @@ describe('recordings', () => {
     expect(readdirSync('public/sounds').sort()).toEqual(SAMPLES.map((id) => `${id}.wav`).sort());
   });
 
-  it('runs the beam, the reactor and the torso motor from recordings', async () => {
+  it('has a recording for everything but the two lock tones', () => {
+    const made = Object.entries({ ...GUN_SOUNDS, ...SOUNDS }).filter(([, spec]) => !('recording' in spec)).map(([id]) => id);
+    expect(made).toEqual(['locked', 'lockHeld']);
+  });
+
+  it('runs the beam, the reactor, the torso motor and the sled from recordings', async () => {
     const { played } = await loaded();
-    expect(played()).toEqual([LOOPS.hum, LOOPS.engine, LOOPS.servo].map((l) => l.recording.take));
+    expect(played()).toEqual([LOOPS.hum, LOOPS.engine, LOOPS.servo, LOOPS.sled].map((l) => l.recording.take));
   });
 
   it('plays one recording for a shot, and a different take each time', async () => {

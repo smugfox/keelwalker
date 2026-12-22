@@ -10,15 +10,15 @@ Newest first. Keep each entry short.
 - **Decisions, and why:**
 - **Next step:**
 
-## 2026-12-22, recorded sounds, first batch
+## 2026-12-22, recorded sounds
 
 - **Phase:** Between 3 and 4. Waiting for the human to listen.
-- **Done:** Footsteps, the deck gun, the arc cutter, hits on the player's armor, the reactor and a new torso motor play recordings of real machines, mixed by `scripts/sounds`. Everything else is still generated. In the cockpit, sounds from outside are muffled and the reactor is louder. Sources are in `docs/CREDITS.md`.
-- **Measured:** 1.5 MB of sound, 6.8 MB for the whole build. No clipping in 45 s of autopilot play in either camera.
-- **From the human:** The first footsteps were far too loud and sounded like a hammer, wrong for a heavy mech on soft ground. Remade as a deep soft thud with almost no metal, at about 40% of the level. The rest hasn't been commented on yet.
+- **Done:** Every sound plays a recording of a real machine, mixed by `scripts/sounds`, except the two soft tones for a held lock. In the cockpit, sounds from outside are muffled and the reactor is louder. Sources are in `docs/CREDITS.md`.
+- **Measured:** 2.5 MB of sound, 7.8 MB for the whole build.
+- **From the human:** The first footsteps were far too loud and sounded like a hammer, wrong for a heavy mech on soft ground. Remade as a deep soft thud with almost no metal, at about 40% of the level. Better now, and they asked for the rest. They haven't commented on the rest yet.
 - **Broken or unfinished:** The mixes are judged from frequency pictures and levels, not by ear. The human is the only listener.
 - **Decisions, and why:** A recording that fails to load falls back to its generated sound. The beam is kept quieter than the cannon and has little above 3 kHz, since the human found the first laser sound too high and annoying.
-- **Next step:** If the direction is right: flares, mortar, needles, rivets, explosions, warnings, and maybe a computer voice. Then `prompts/04-mech-lab.md`.
+- **Next step:** Tune by the human's ear. Then maybe a computer voice, and `prompts/04-mech-lab.md`.
 
 ## 2026-12-22, phase 3
 

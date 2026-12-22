@@ -1,5 +1,5 @@
 import {
-  FOOTFALL, GUN_SOUNDS, LOOPS, LOOP_LEVELS, type Layer, type LoopSpec, MIX, RHYTHM, type Recording, SAMPLES, SOUNDS, type SampleId, type SoundSpec,
+  COLLISION, FOOTFALL, GUN_SOUNDS, LOOPS, LOOP_LEVELS, type Layer, type LoopSpec, MIX, RHYTHM, type Recording, SAMPLES, SOUNDS, type SampleId, type SoundSpec,
 } from '../data/sound';
 import { STEP_SECONDS } from '../data/sim';
 import { WEAPONS } from '../data/weapons';
@@ -242,6 +242,7 @@ export class GameAudio {
     this.runTape(g, g.hum, LOOPS.hum);
     this.runTape(g, g.engine, LOOPS.engine);
     this.runTape(g, g.servo, LOOPS.servo);
+    this.runTape(g, g.sled, LOOPS.sled);
   }
 
   private runTape(g: Graph, loop: Loop, { recording }: LoopSpec): void {
@@ -501,7 +502,8 @@ export class GameAudio {
         break;
       case 'collision':
         if (mine && this.throttle.allow('thud', this.graph.ctx.currentTime, MIX.thudGap)) {
-          const loud = Math.min(1, 0.3 + e.value / 12);
+          const loud = Math.min(1, COLLISION.least + e.value / COLLISION.fullAt);
+          if (this.playTape(COLLISION.recording, 3, { loud, clear: 1, delay: 0 })) break;
           this.play({ wave: 'sine', filter: 'lowpass', cutoff: 1200, from: 90, to: 35, gain: loud, seconds: 0.3 }, 3, HERE);
           this.play({ wave: 'noise', filter: 'lowpass', cutoff: 380, gain: loud * 0.6, seconds: 0.2 }, 2, HERE);
         }

@@ -95,7 +95,11 @@ const mix = async ({ recipe, rate }) => {
       src.buffer = mono;
       src.playbackRate.value = l.rate ?? 1;
       const span = (s1 - first) / data.sampleRate;
-      long = span / (l.rate ?? 1);
+      long = span / (((l.rate ?? 1) + (l.rateTo ?? l.rate ?? 1)) / 2);
+      if (l.rateTo) {
+        src.playbackRate.setValueAtTime(l.rate ?? 1, at);
+        src.playbackRate.linearRampToValueAtTime(l.rateTo, at + long);
+      }
       src.start(at, first / data.sampleRate, span);
       chain = src;
     }
@@ -141,7 +145,7 @@ const mix = async ({ recipe, rate }) => {
   return { samples: Array.from(x.subarray(0, n), (v) => Math.round((v / peak) * level * 32767)), rms: (Math.sqrt(power / n) / peak) * level };
 };
 
-const wav = (samples) => {
+const wav = (samples, rate) => {
   const b = Buffer.alloc(44 + samples.length * 2);
   b.write('RIFF', 0);
   b.writeUInt32LE(36 + samples.length * 2, 4);
@@ -149,8 +153,8 @@ const wav = (samples) => {
   b.writeUInt32LE(16, 16);
   b.writeUInt16LE(1, 20);
   b.writeUInt16LE(1, 22);
-  b.writeUInt32LE(RATE, 24);
-  b.writeUInt32LE(RATE * 2, 28);
+  b.writeUInt32LE(rate, 24);
+  b.writeUInt32LE(rate * 2, 28);
   b.writeUInt16LE(2, 32);
   b.writeUInt16LE(16, 34);
   b.write('data', 36);
@@ -171,8 +175,9 @@ await page.goto('http://sounds/');
 for (const [name, recipe] of Object.entries(RECIPES)) {
   if (only.length && !only.some((o) => name.startsWith(o))) continue;
   for (const l of recipe.layers) if (l.file && !files.has(l.file)) throw new Error(`${name} needs ${l.file}`);
-  const { samples, rms } = await page.evaluate(mix, { recipe, rate: RATE });
-  writeFileSync(path.join(out, `${name}.wav`), wav(samples));
-  process.stdout.write(`${name}: ${(samples.length / RATE).toFixed(2)} s, ${((samples.length * 2) / 1024).toFixed(0)} KB, average level ${rms.toFixed(3)}\n`);
+  const rate = recipe.rate ?? RATE;
+  const { samples, rms } = await page.evaluate(mix, { recipe, rate });
+  writeFileSync(path.join(out, `${name}.wav`), wav(samples, rate));
+  process.stdout.write(`${name}: ${(samples.length / rate).toFixed(2)} s, ${((samples.length * 2) / 1024).toFixed(0)} KB, average level ${rms.toFixed(3)}\n`);
 }
 await browser.close();
