@@ -18,6 +18,34 @@ describe('cooling', () => {
     expect(mech(0).heat).toBeCloseTo(HEAT.max - 1 - HOT_COOL / 2, 9);
   });
 
+  it('is full speed at exactly the warning level and slower just above it', async () => {
+    const { mech, steps } = await start();
+    mech(0).heat = HEAT.warningAt;
+    steps(1);
+    expect(mech(0).heat).toBeCloseTo(HEAT.warningAt - COOL * DT, 9);
+    mech(0).heat = HEAT.warningAt + 0.5;
+    steps(1);
+    expect(mech(0).heat).toBeCloseTo(HEAT.warningAt + 0.5 - HOT_COOL * DT, 9);
+  });
+
+  it('keeps heat between zero and the maximum', async () => {
+    const { mech, steps, run } = await start([armed, dummy()]);
+    const m = mech(0);
+    // Start just under the top, so the first shot pushes past it and has to be clamped.
+    m.heat = HEAT.max - 5;
+    let top = 0;
+    for (let i = 0; i < 1200; i++) {
+      steps(1, { fire: [true, true, false] });
+      expect(m.heat).toBeGreaterThanOrEqual(0);
+      expect(m.heat).toBeLessThanOrEqual(HEAT.max);
+      top = Math.max(top, m.heat);
+    }
+    expect(top).toBeGreaterThan(HEAT.max - 1);
+    m.heat = 2;
+    run(1, { flush: true });
+    expect(m.heat).toBe(0);
+  });
+
   it('stops at zero, and warns once on the way up', async () => {
     const { mech, steps, events, run } = await start([armed]);
     expect(run(1).heat).toBe(0);

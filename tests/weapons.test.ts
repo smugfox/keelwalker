@@ -232,14 +232,15 @@ describe('arc cutter', () => {
   });
 });
 
-describe('weapons that come later', () => {
-  it('are carried without firing or crashing', async () => {
-    const later = loadout('rivetGun', 'needleArray');
-    later.mounts.shoulder = { weapon: 'flareRack', group: 2 };
-    const { run, events, mech } = await start([unit({ loadout: later }), dummy()]);
-    run(5, { fire: [true, true, true] });
-    expect(events('fire')).toHaveLength(0);
-    expect(events('dryFire')).toHaveLength(0);
+describe('a full loadout', () => {
+  it('fires every mount by its own group', async () => {
+    const full = loadout('rivetGun', 'needleArray');
+    full.mounts.shoulder = { weapon: 'flareRack', group: 2 };
+    const { steps, events, mech } = await start([unit({ loadout: full }), dummy()]);
     expect(mech(0).weapons).toHaveLength(3);
+    steps(1, { fire: [true, false, false] });
+    expect(events('fire')).toMatchObject([{ weapon: 'rivetGun', part: 'leftArm' }]);
+    steps(1, { fire: [false, true, true] });
+    expect(events('fire')).toMatchObject([{ weapon: 'needleArray', part: 'rightArm' }, { weapon: 'flareRack', part: 'hull' }]);
   });
 });

@@ -2,6 +2,9 @@ import type { MechState, PhysicsPort, SimConfig, SimState } from '../types';
 import type { EventQueue } from './events';
 import type { HitQueue } from './hits';
 import type { MechMemory } from './mech';
+import type { DroneMind } from './drones';
+import type { Pilot } from './pilots';
+import type { Rng } from './rng';
 
 /** What the rule modules share. One per Sim. */
 export interface World {
@@ -10,7 +13,14 @@ export interface World {
   readonly physics: PhysicsPort;
   readonly config: SimConfig;
   /** Same index as state.mechs. */
-  readonly memory: readonly MechMemory[];
+  readonly memory: MechMemory[];
+  readonly pilots: Pilot[];
+  /** Same index as state.drones. */
+  readonly minds: DroneMind[];
+  /** For new pilots and drones. Each takes a fork. */
+  readonly rng: Rng;
+  /** For the spread of the guns. */
+  readonly shotRng: Rng;
   /** Hits found this step. Applied together, so the order of mechs never decides who shoots first. */
   readonly hits: HitQueue;
 }
