@@ -1,6 +1,8 @@
 import type { MechCommands } from '../types';
 
-const DRIVING_KEYS = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyX']);
+const SIM_KEYS = new Set([
+  'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyX', 'KeyC', 'KeyF', 'KeyO', 'Digit1', 'Digit2',
+]);
 
 /** Physical key positions, so WASD stays in place on any layout. */
 export class KeyboardInput {
@@ -14,7 +16,7 @@ export class KeyboardInput {
     target.addEventListener(
       'keydown',
       (e) => {
-        if (!DRIVING_KEYS.has(e.code) || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (!SIM_KEYS.has(e.code) || e.ctrlKey || e.metaKey || e.altKey) return;
         if (!e.repeat) this.tapped.add(e.code);
         this.held.add(e.code);
       },
@@ -30,11 +32,17 @@ export class KeyboardInput {
     this.tapped.clear();
   }
 
-  /** Call once per sim step. */
+  /** Call once per sim step, before the mouse, which adds to the triggers. */
   sample(out: MechCommands): void {
     out.throttle = this.down('KeyW') - this.down('KeyS');
     out.turn = this.down('KeyD') - this.down('KeyA');
     out.stop = this.down('KeyX') === 1;
+    out.recenter = this.down('KeyC') === 1;
+    out.flush = this.down('KeyF') === 1;
+    out.override = this.down('KeyO') === 1;
+    out.fire[0] = this.down('Digit1') === 1;
+    out.fire[1] = this.down('Digit2') === 1;
+    out.fire[2] = false;
     this.tapped.clear();
   }
 
