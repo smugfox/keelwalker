@@ -2,7 +2,8 @@ import type { GunId, PartId, Vec3 } from '../types';
 import { copyVec, vec } from './math';
 
 export interface Hit {
-  mech: number;
+  /** Unit id of what was hit. */
+  unit: number;
   part: PartId;
   damage: number;
   shooter: number;
@@ -13,7 +14,7 @@ export interface Hit {
 }
 
 const blank = (): Hit => ({
-  mech: -1,
+  unit: -1,
   part: 'hull',
   damage: 0,
   shooter: -1,
@@ -28,7 +29,7 @@ export class HitQueue {
   private readonly pool: Hit[] = Array.from({ length: 32 }, blank);
 
   push(
-    mech: number,
+    unit: number,
     part: PartId,
     damage: number,
     shooter: number,
@@ -42,7 +43,7 @@ export class HitQueue {
       this.pool.push(h);
     }
     this.length++;
-    h.mech = mech;
+    h.unit = unit;
     h.part = part;
     h.damage = damage;
     h.shooter = shooter;

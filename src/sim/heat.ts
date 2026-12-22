@@ -56,6 +56,8 @@ export const updateHeat = (w: World, m: MechState): void => {
   if (m.heat >= HEAT.max && m.overrideTime <= 0 && !m.shutdown) shutDown(w, m);
 
   let cooled = HEAT.coolingPerSecond * (m.heat > HEAT.warningAt ? 1 - HEAT.warningCoolingLoss : 1) * dt;
+  // The brine helps the cooling, not the coolant.
+  if (m.inBrine) cooled *= HEAT.brineCoolingMultiplier;
   if (m.flushTime > 0) {
     cooled += (HEAT.flushHeat / HEAT.flushSeconds) * Math.min(dt, m.flushTime);
     m.flushTime = countDown(m.flushTime, dt);

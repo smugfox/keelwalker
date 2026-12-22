@@ -1,10 +1,14 @@
+import { LOCK } from '../data/combat';
 import { STEP_SECONDS } from '../data/sim';
 import { WEAPONS } from '../data/weapons';
 import type { MechCommands, MechState, RayHit, Vec3, WeaponSpec, WeaponState } from '../types';
 import { shotLine } from './aim';
+import { tilt } from './frames';
 import { addHeat } from './heat';
-import { copyVec, countDown, vec } from './math';
-import { mountPart } from './mech';
+import { land } from './impact';
+import { DEG, copyVec, countDown, vec } from './math';
+import { type Salvo, mountPart } from './mech';
+import { lob } from './mortar';
 import { launch } from './projectiles';
 import { type World, memoryOf } from './world';
 
@@ -13,30 +17,36 @@ const from = vec();
 const along = vec();
 const hit: RayHit = { distance: 0, point: vec(), normal: vec(), owner: -1, part: null };
 
-/** The kinds that work so far. Others can be carried but do nothing. */
-export const isBuilt = (spec: WeaponSpec): boolean => spec.kind === 'beam' || spec.kind === 'slug';
-
+/** The part it's mounted on is still there. */
 export const weaponWorks = (m: MechState, w: WeaponState): boolean =>
-  isBuilt(WEAPONS[w.id]) && m.parts[mountPart(w.mount)].frame > 0;
+  m.parts[mountPart(w.mount)].frame > 0;
 
 /** Uses the pose and aim point from the end of the last step, which is what the physics world shows. */
 export const updateWeapons = (w: World, m: MechState, c: MechCommands): void => {
-  const { dryFired } = memoryOf(w, m);
+  const { dryFired, salvos } = memoryOf(w, m);
   for (let i = 0; i < m.weapons.length; i++) {
     const weapon = m.weapons[i];
-    if (!weapon) continue;
+    const salvo = salvos[i];
+    if (!weapon || !salvo) continue;
     const spec = WEAPONS[weapon.id];
+    // A cycle that isn't a whole number of steps ends between two of them. The next one starts that much
+    // earlier, or a fast gun held down would lose a tenth of its rounds.
+    const late = weapon.cooldown > 0 ? Math.min(0, weapon.cooldown - dt) : 0;
     weapon.cooldown = countDown(weapon.cooldown, dt);
     const held = c.fire[weapon.group];
     if (!held) dryFired[i] = false;
     if (held && !m.shutdown && weapon.cooldown === 0 && weapon.beam <= 0 && weaponWorks(m, weapon)) {
-      if (weapon.ammo !== 0) pull(w, m, weapon, spec);
+      if (weapon.ammo !== 0) {
+        pull(w, m, weapon, spec, salvo);
+        if (late < -1e-9) weapon.cooldown += late;
+      }
       else if (!dryFired[i]) {
         dryFired[i] = true;
         report(w, m, weapon, 'dryFire');
       }
     }
     if (weapon.beam > 0 && spec.kind === 'beam') burn(w, m, weapon, spec);
+    if (salvo.left > 0 && spec.kind === 'homing') sendFlares(w, m, weapon, spec, salvo);
   }
 };
 
@@ -48,9 +58,11 @@ const report = (w: World, m: MechState, weapon: WeaponState, kind: 'fire' | 'dry
   copyVec(from, e.position);
 };
 
-const pull = (w: World, m: MechState, weapon: WeaponState, spec: WeaponSpec): void => {
+const pull = (w: World, m: MechState, weapon: WeaponState, spec: WeaponSpec, salvo: Salvo): void => {
   weapon.cooldown = spec.cycle;
-  if (weapon.ammo !== null) weapon.ammo--;
+  const rounds = Math.min(weapon.ammo ?? Infinity, spec.kind === 'homing' ? spec.count : 1);
+  if (weapon.ammo !== null) weapon.ammo -= rounds;
+  // This also works out `from` and `along`.
   report(w, m, weapon, 'fire');
   switch (spec.kind) {
     case 'beam':
@@ -61,7 +73,45 @@ const pull = (w: World, m: MechState, weapon: WeaponState, spec: WeaponSpec): vo
       addHeat(w, m, spec.heat);
       launch(w, m.id, weapon.id, spec.speed, from, along);
       break;
+    case 'stream':
+      addHeat(w, m, spec.heat);
+      scatter(w, along, spec.spreadDeg);
+      launch(w, m.id, weapon.id, spec.speed, from, along);
+      break;
+    case 'pulse':
+      addHeat(w, m, spec.heat);
+      if (w.physics.castRay(from, along, spec.range, m.id, hit)) land(w, m.id, weapon.id, hit, along);
+      break;
+    case 'homing':
+      addHeat(w, m, spec.heat);
+      salvo.left = rounds;
+      salvo.timer = 0;
+      salvo.target = weapon.lock >= 1 ? m.target : -1;
+      break;
+    case 'arc': {
+      addHeat(w, m, spec.heat);
+      const speed = lob(w, m, from, spec.range, spec.speed, along);
+      launch(w, m.id, weapon.id, speed, from, along);
+      break;
+    }
   }
+};
+
+/** Somewhere in a cone of `spreadDeg` around the aim, evenly over its circle. */
+export const scatter = (w: World, along: Vec3, spreadDeg: number): void =>
+  tilt(along, spreadDeg * DEG * Math.sqrt(w.shotRng.next()), 2 * Math.PI * w.shotRng.next());
+
+type HomingSpec = Extract<WeaponSpec, { kind: 'homing' }>;
+
+/** A salvo goes on by itself once it has started, each flare from where the rack is by then. */
+const sendFlares = (w: World, m: MechState, weapon: WeaponState, spec: HomingSpec, salvo: Salvo): void => {
+  salvo.timer = countDown(salvo.timer, dt);
+  if (salvo.timer > 0) return;
+  salvo.timer = LOCK.staggerSeconds;
+  salvo.left--;
+  shotLine(w, m, weapon.mount, from, along);
+  if (salvo.target >= 0) tilt(along, LOCK.fanDeg * DEG, (2 * Math.PI * salvo.left) / spec.count);
+  launch(w, m.id, weapon.id, spec.speed, from, along, salvo.target);
 };
 
 type BeamSpec = Extract<WeaponSpec, { kind: 'beam' }>;

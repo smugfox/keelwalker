@@ -21,6 +21,12 @@ export const wrapAngle = (a: number): number => a - 2 * Math.PI * Math.round(a /
  */
 export const countDown = (time: number, dt: number): number => (time - dt > 1e-9 ? time - dt : 0);
 
+export const distance = (a: Readonly<Vec3>, b: Readonly<Vec3>): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+
+/** Over the ground. */
+export const flatDistance = (a: { readonly x: number; readonly z: number }, b: { readonly x: number; readonly z: number }): number =>
+  Math.hypot(a.x - b.x, a.z - b.z);
+
 export const vec = (): Vec3 => ({ x: 0, y: 0, z: 0 });
 
 export const copyVec = (from: Readonly<Vec3>, to: Vec3): void => {
