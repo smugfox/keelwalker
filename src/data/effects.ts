@@ -43,6 +43,8 @@ export const EFFECT_LIMITS = {
   gravity: 24,
   /** A shell isn't drawn until it is this far out, meters. */
   clearOfGun: 2.5,
+  /** A wreck farther than this from the player casts no shadow, meters. */
+  wreckShadow: 45,
 } as const;
 
 /** How a projectile in flight is drawn: a streak with a glowing head. */

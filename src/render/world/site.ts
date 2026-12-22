@@ -88,7 +88,7 @@ export const pumphouseShape = (w: number, h: number, d: number): Kits => {
   }
   // Pipe runs in the bays of the long faces, with flanges and valve wheels.
   for (const sz of [-1, 1]) {
-    const z = sz * (d / 2 - 0.34);
+    const z = sz * (d / 2 - 0.44);
     for (const [y, r, paint] of [[2.6, 0.3, PIPE], [3.5, 0.18, PIPE_PALE]] as const) {
       plain.tint(paint).cyl(r, r, w - 1.6, { y, z, rz: Math.PI / 2 }, 8);
       for (let i = -5; i <= 5; i += 2) plain.tint(STEEL).cyl(r * 1.45, r * 1.45, 0.18, { x: (i * w) / 12, y, z, rz: Math.PI / 2 }, 8);
@@ -107,7 +107,7 @@ export const pumphouseShape = (w: number, h: number, d: number): Kits => {
     for (const z of [-d * 0.24, d * 0.24]) {
       plain.tint(PIPE).cyl(0.9, 0.9, 0.9, { x: sx * (w / 2 - 0.45), y: 3.4, z, rz: Math.PI / 2 }, 10);
       plain.tint(STEEL).cyl(1.05, 1.05, 0.22, { x: sx * (w / 2 - 0.11), y: 3.4, z, rz: Math.PI / 2 }, 10);
-      plain.tint(PIPE).cyl(0.55, 0.55, 3.2, { x: sx * (w / 2 - 0.5), y: 1.7, z }, 8);
+      plain.tint(PIPE).cyl(0.55, 0.55, 3.2, { x: sx * (w / 2 - 0.55), y: 1.7, z }, 8);
     }
   }
 
@@ -128,8 +128,8 @@ export const pumphouseShape = (w: number, h: number, d: number): Kits => {
       sheet.tint(TANK_BAND).taper(tw - 0.6, h - floor - tall, td - 0.6, 0.55, 0.55, { x, y: floor + tall + (h - floor - tall) / 2, z });
       plain.tint(STEEL).cyl(0.5, 0.5, 0.3, { x, y: h - 0.15, z }, 8);
       // A ladder up the outer face, and a gauge lamp.
-      for (const rail of [-0.3, 0.3]) plain.tint(STEEL).box(0.08, tall, 0.08, { x: x + sx * (tw / 2 + 0.06), y: floor + tall / 2, z: z + rail });
-      for (let r = 0; r < 12; r++) plain.tint(STEEL).box(0.06, 0.05, 0.66, { x: x + sx * (tw / 2 + 0.06), y: floor + 0.4 + (r * (tall - 0.6)) / 12, z });
+      for (const rail of [-0.3, 0.3]) plain.tint(STEEL).box(0.08, tall, 0.08, { x: x + sx * (tw / 2 + 0.03), y: floor + tall / 2, z: z + rail });
+      for (let r = 0; r < 12; r++) plain.tint(STEEL).box(0.06, 0.05, 0.66, { x: x + sx * (tw / 2 + 0.03), y: floor + 0.4 + (r * (tall - 0.6)) / 12, z });
       glow.tint(LAMP).box(0.5, 0.18, 0.08, { x, y: floor + tall * 0.7, z: z + sz * (td / 2 + 0.02) });
     }
   }

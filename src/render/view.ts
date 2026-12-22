@@ -5,6 +5,7 @@ import {
 } from 'three';
 import { CAMERA } from '../data/controls';
 import { DRONES } from '../data/drones';
+import { EFFECT_LIMITS } from '../data/effects';
 import { type FeelSpec, HAZE } from '../data/feel';
 import { LAYOUTS } from '../data/layout';
 import { terrainHeight } from '../data/terrain';
@@ -216,7 +217,12 @@ export class View {
     this.site.update(state, this.seconds);
     for (let i = 0; i < state.mechs.length; i++) {
       const mech = state.mechs[i];
-      if (mech) this.mechs[i]?.update(mech, alpha, dt);
+      const drawn = this.mechs[i];
+      if (!mech || !drawn) continue;
+      drawn.update(mech, alpha, dt);
+      // A wreck left behind gives up its shadow, to keep the draw calls in budget.
+      const own = state.mechs[0]?.pose.position;
+      drawn.shadow = mech.alive || !own || Math.hypot(drawn.shown.x - own.x, drawn.shown.z - own.z) < EFFECT_LIMITS.wreckShadow;
     }
     const player = this.mechs[0];
     const mech = state.mechs[0];

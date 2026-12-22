@@ -1,4 +1,4 @@
-import { BoxGeometry, Color, Group, Matrix4, Mesh, MeshLambertMaterial, Object3D, Vector3 } from 'three';
+import { BoxGeometry, Color, Group, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, Vector3 } from 'three';
 import type { FeelSpec } from '../../data/feel';
 import type { ChassisLayout, ChassisSpec, MechState, PartId, ReadonlyDeep, Vec3 } from '../../types';
 import { type HeightAt, type Leg, Walk, type WalkInput } from './walk';
@@ -61,6 +61,7 @@ export class GreyMech {
   private readonly flash: Record<PartId, number> = { hull: 0, leftArm: 0, rightArm: 0, leftLeg: 0, rightLeg: 0 };
   private readonly health: Record<PartId, number> = { hull: -1, leftArm: -1, rightArm: -1, leftLeg: -1, rightLeg: -1 };
   private fallen = 0;
+  private shadowed = true;
 
   constructor(
     private readonly spec: Readonly<ChassisSpec>,
@@ -166,6 +167,15 @@ export class GreyMech {
     }
     this.right.set(cos, 0, -sin);
     this.group.quaternion.setFromAxisAngle(this.right, -(FALL_ANGLE - Math.atan(slope)) * share);
+  }
+
+  /** Whether it throws a shadow. Each one costs as many draw calls as the mech itself. */
+  set shadow(on: boolean) {
+    if (on === this.shadowed) return;
+    this.shadowed = on;
+    this.group.traverse((o) => {
+      if (o instanceof Mesh && !(o.material instanceof MeshBasicMaterial)) o.castShadow = on;
+    });
   }
 
   /** Recoil, for designs that show it. */
