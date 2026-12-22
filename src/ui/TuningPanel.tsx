@@ -22,13 +22,9 @@ export const TuningPanel = ({ game }: { game: Game }) => {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // The mouse is needed for the sliders. Giving it up normally pauses, which would hide what they do.
+  // The mouse is needed for the sliders.
   useEffect(() => {
-    if (!open || !document.pointerLockElement) return;
-    const resume = (): void => game.setPaused(false);
-    document.addEventListener('pointerlockchange', resume, { once: true });
-    document.exitPointerLock();
-    return () => document.removeEventListener('pointerlockchange', resume);
+    if (open) game.freeMouse();
   }, [open, game]);
 
   if (!open) return null;

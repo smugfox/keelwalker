@@ -9,6 +9,8 @@ export const GAIT = {
   turnBlendSpeed: 4,
   /** Slower than this counts as standing, and the raised foot comes down. */
   restSpeed: 0.05,
+  /** Moving less than this in a step, meters, is standing too, whatever the throttle says. */
+  stuckTravel: 1e-4,
   /** How the last foot comes down, in steps per second squared and steps per second. */
   settleAcceleration: 5,
   settleRate: 2.5,
@@ -32,6 +34,8 @@ export const SHOTS = {
   convergeDeg: 20,
   /** If the aim point is less than this far ahead of the muzzle, the shot goes straight along the aim. */
   minConverge: 3,
+  /** A muzzle inside something is pulled back until it's this far clear, meters. */
+  muzzleClearance: 0.15,
   /** Projectiles in flight at once. When full, the oldest is replaced. */
   poolSize: 128,
 } as const;

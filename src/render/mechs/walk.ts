@@ -1,4 +1,4 @@
-import type { FeelSpec } from '../../data/feel';
+import { type FeelSpec, WALK } from '../../data/feel';
 import type { ChassisLayout, Vec3 } from '../../types';
 
 /** Ground height under a point. */
@@ -41,6 +41,8 @@ interface LegState extends Leg {
   swing: number;
   /** 0 at lift-off, 1 at the landing and while planted. */
   landed: number;
+  /** How far through the swing it was when it set off from `from`. */
+  start: number;
 }
 
 const vec = (): Vec3 => ({ x: 0, y: 0, z: 0 });
@@ -64,6 +66,7 @@ const createLeg = (side: -1 | 1): LegState => ({
   to: vec(),
   swing: 1,
   landed: 1,
+  start: 0,
 });
 
 /** Share of a leg's full length it may stretch to, so the knee never locks straight. */
@@ -133,7 +136,7 @@ export class Walk {
       this.home(leg, input.x, input.z, input.legYaw, 0, leg.foot);
       leg.footYaw = input.legYaw;
       leg.planted = true;
-      this.liftOff(leg);
+      this.liftOff(leg, 0);
     }
   }
 
@@ -164,7 +167,9 @@ export class Walk {
     out.y = this.heightAt(out.x, out.z);
   }
 
-  private liftOff(leg: LegState): void {
+  /** `start` is how far through the swing it already is. */
+  private liftOff(leg: LegState, start: number): void {
+    leg.start = Math.min(start, 0.999);
     leg.from.x = leg.foot.x;
     leg.from.y = leg.foot.y;
     leg.from.z = leg.foot.z;
@@ -179,24 +184,23 @@ export class Walk {
     const cycle = fract((input.steps - (leg.side < 0 ? 0 : 1)) / 2 + shift);
     const planted = cycle <= duty;
     const target = leg.to;
+    // However the cycle jumps, a foot never moves faster than this.
+    const furthest = (WALK.footSpeed + WALK.footSpeedPerSpeed * Math.abs(input.speed)) * dt;
 
     if (planted) {
       leg.landed = 1;
-      // Wherever the swing got to is where the foot stays.
-      if (!leg.planted) leg.foot.y = this.heightAt(leg.foot.x, leg.foot.z);
+      // Wherever the swing got to is where the foot stays. One cut short still has to come down.
+      leg.foot.y = Math.max(this.heightAt(leg.foot.x, leg.foot.z), leg.foot.y - furthest);
     } else {
-      if (leg.planted) {
-        this.liftOff(leg);
-        leg.swing = this.direction;
-      } else if (leg.swing !== this.direction) {
-        // Turned back mid-swing: head for where it came from, starting from where it was going.
-        leg.from.x = target.x;
-        leg.from.y = target.y;
-        leg.from.z = target.z;
-        leg.swing = this.direction;
-      }
       const forward = (cycle - duty) / (1 - duty);
       const t = this.direction > 0 ? forward : 1 - forward;
+      if (leg.planted || leg.swing !== this.direction) {
+        // Turned back mid-swing, or lifted late: go on from where the foot is, in the time that's left.
+        const late = !leg.planted || t > 0.3;
+        this.liftOff(leg, late ? t : 0);
+        leg.from.y = this.heightAt(leg.foot.x, leg.foot.z);
+        leg.swing = this.direction;
+      }
       leg.landed = t;
       const stepsLeft = (1 - t) * 2 * (1 - duty);
       const secondsLeft = Math.min(1, stepsLeft / Math.max(0.3, Math.abs(this.rate)));
@@ -204,14 +208,18 @@ export class Walk {
       const ahead = this.direction * this.stride * (stepsLeft + duty);
       this.home(leg, input.x, input.z, yaw, ahead, target);
       // A slow start and a quick stamp down read as mass.
-      const across = smooth(t);
+      const across = smooth(clamp((t - leg.start) / (1 - leg.start), 0, 1));
       const up = lerp(stamp(1 - forward), stamp(forward), 0.5 + 0.5 * this.sense);
       const dragging = input.lostLeg === (leg.side < 0 ? 0 : 1);
       const lift = this.layout.hipHeight * this.feel.footLift * (0.45 + 0.55 * pace) * (dragging ? 0.08 : 1);
-      leg.foot.x = lerp(leg.from.x, target.x, across);
-      leg.foot.z = lerp(leg.from.z, target.z, across);
+      const dx = lerp(leg.from.x, target.x, across) - leg.foot.x;
+      const dz = lerp(leg.from.z, target.z, across) - leg.foot.z;
+      const share = Math.min(1, furthest / Math.max(1e-6, Math.hypot(dx, dz)));
+      leg.foot.x += dx * share;
+      leg.foot.z += dz * share;
       const ground = this.heightAt(leg.foot.x, leg.foot.z);
-      leg.foot.y = Math.max(ground, lerp(leg.from.y, target.y, across)) + lift * up;
+      const wantedY = Math.max(ground, lerp(leg.from.y, target.y, across)) + lift * up;
+      leg.foot.y = Math.max(ground, leg.foot.y + clamp(wantedY - leg.foot.y, -furthest, furthest));
       leg.footYaw = lerp(leg.fromYaw, yaw, across);
     }
     leg.planted = planted;
@@ -224,7 +232,7 @@ export class Walk {
       (2 * reach);
     const swing = planted ? 0 : (cycle - duty) / (1 - duty);
     // Toe drops as it peels off, then levels out for the landing.
-    const peel = -0.45 * Math.sin(Math.PI * Math.min(1, swing * 1.6)) * pace;
+    const peel = -WALK.toePeel * Math.sin(Math.PI * Math.min(1, swing * 1.6)) * pace;
     leg.footPitch = lerp(leg.footPitch, Math.atan(slope) + peel, 1 - Math.exp(-dt / 0.05));
   }
 
@@ -235,8 +243,8 @@ export class Walk {
 
     // Lowest just after a landing, highest as the planted leg passes under the body.
     const sinceLanding = fract(input.steps);
-    const limping = input.lostLeg >= 0 && (Math.floor(input.steps) & 1) === input.lostLeg ? 2.4 : 1;
-    const dip = 0.5 + 0.5 * Math.cos(2 * Math.PI * (sinceLanding - 0.16 * this.sense));
+    const limping = input.lostLeg >= 0 && (Math.floor(input.steps) & 1) === input.lostLeg ? WALK.limpDip : 1;
+    const dip = 0.5 + 0.5 * Math.cos(2 * Math.PI * (sinceLanding - WALK.dipDelay * this.sense));
     const bob = -feel.bodyBob * layout.hipHeight * activity * dip * limping;
 
     // Weight sits over whichever foot is on the ground.
@@ -246,7 +254,7 @@ export class Walk {
     const cos = Math.cos(input.legYaw);
     body.x = input.x + cos * sway;
     body.z = input.z - sin * sway;
-    body.roll = over * 0.035 * activity * (limping > 1 ? 2.5 : 1);
+    body.roll = over * WALK.roll * activity * (limping > 1 ? WALK.limpRoll : 1);
     body.pitch = this.lean;
 
     // Follow the feet as well as the ground under the middle, or a bump between them would show.

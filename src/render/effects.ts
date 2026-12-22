@@ -12,6 +12,9 @@ const BEAMS = 12;
 const SLUGS = 48;
 const FLASHES = 48;
 const PUFFS = 256;
+/** Beam ends are remembered for this many mechs, with this many weapons each. */
+const MECHS = 16;
+const MOUNTS = 3;
 /** Seconds between sparks where a beam ends. */
 const SPARK_EVERY = 0.07;
 /** A slug isn't drawn until it is this far out. Right at the gun it would fill the cockpit view. */
@@ -129,6 +132,9 @@ export class Effects {
     new MeshLambertMaterial({ transparent: true, opacity: 0.7, depthWrite: false }),
     2.5,
   );
+  /** Each beam's end after the last two steps seen, so it can be drawn in between. */
+  private readonly ends = Array.from({ length: MECHS * MOUNTS }, () => ({ on: false, from: new Vector3(), to: new Vector3() }));
+  private seenTick = -1;
   private sparkClock = 0;
   private seed = 1;
 
@@ -149,6 +155,8 @@ export class Effects {
     this.puffs.reset();
     this.beamCore.count = this.beamSheath.count = this.slugs.count = this.tracers.count = 0;
     this.sparkClock = 0;
+    this.seenTick = -1;
+    for (const end of this.ends) end.on = false;
   }
 
   handle(events: EventReader): void {
@@ -156,7 +164,8 @@ export class Effects {
   }
 
   update(state: SimView, mechs: readonly GreyMech[], alpha: number, dt: number): void {
-    this.drawBeams(state, mechs, dt);
+    this.trackBeams(state);
+    this.drawBeams(state, mechs, alpha, dt);
     this.drawSlugs(state, alpha);
     this.flashes.update(dt);
     this.puffs.update(dt);
@@ -220,7 +229,27 @@ export class Effects {
     }
   }
 
-  private drawBeams(state: SimView, mechs: readonly GreyMech[], dt: number): void {
+  private trackBeams(state: SimView): void {
+    if (state.tick === this.seenTick) return;
+    this.seenTick = state.tick;
+    for (let i = 0; i < this.ends.length; i++) {
+      const end = this.ends[i];
+      const mech = state.mechs[Math.floor(i / MOUNTS)];
+      const weapon = mech?.weapons[i % MOUNTS];
+      if (!end) continue;
+      if (!mech?.alive || !weapon || weapon.beam <= 0) {
+        end.on = false;
+        continue;
+      }
+      const { x, y, z } = weapon.beamEnd;
+      if (end.on) end.from.copy(end.to);
+      else end.from.set(x, y, z);
+      end.to.set(x, y, z);
+      end.on = true;
+    }
+  }
+
+  private drawBeams(state: SimView, mechs: readonly GreyMech[], alpha: number, dt: number): void {
     this.sparkClock += dt;
     const spark = this.sparkClock >= SPARK_EVERY;
     if (spark) this.sparkClock %= SPARK_EVERY;
@@ -233,8 +262,9 @@ export class Effects {
         const weapon = mech.weapons[i];
         if (!weapon || weapon.beam <= 0 || n >= BEAMS) continue;
         this.muzzle(drawn, mech.chassis, weapon.mount, this.a);
-        const end = weapon.beamEnd;
-        this.b.set(end.x, end.y, end.z);
+        const tip = this.ends[m * MOUNTS + i];
+        if (!tip?.on) continue;
+        const end = this.b.lerpVectors(tip.from, tip.to, alpha);
         this.stretch(this.a, this.b, 0.12, this.beamCore, n);
         this.stretch(this.a, this.b, 0.32, this.beamSheath, n);
         n++;

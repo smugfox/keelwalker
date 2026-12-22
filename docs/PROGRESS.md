@@ -10,6 +10,27 @@ Newest first. Keep each entry short.
 - **Decisions, and why:**
 - **Next step:**
 
+## 2026-12-22, phase 1
+
+- **Phase:** 1, grey box. Built, reviewed and fixed. Waiting for the human to say the movement feels right.
+- **Done:** Movement, torso twist, heat, part damage, arc cutter, deck gun, a standing target and a slow enemy. Procedural walk with planted feet. Mouse and keyboard, chase and cockpit cameras, crosshair, text HUD, generated sounds. F4 tuning panel with copy as JSON.
+- **First playtest:** Movement feels good. Fixed since: the laser's sound was too high, the view moved too much to aim, and the enemy's laser couldn't be dodged. The enemy now fires slugs only, with a looser aim. A and D still swing the aim with the legs. Holding the aim still instead was offered and turned down for now.
+- **Review fixes:** feet jumping on stops and reversals, walls stopping a mech that slides along them, guns firing from inside walls, a switched-off enemy walking on, wrecks and the cockpit view sinking into the ground, camera jump cuts on the hill, a foot hanging while pushing a wall, laser tip stepping on fast displays, keys dropped by F4 and restart, and a double P staying paused. `tests/regressions.test.ts` covers most of them.
+- **Broken or unfinished:**
+  - Sound levels in `audio.ts` and particle sizes in `effects.ts` are still inline, against rule 5. Move them when the real sound and effects are designed.
+  - Dragging the step length slider while walking makes planted feet slide. It doesn't happen at a fixed default value.
+  - With a target within 20 degrees of the crosshair, shots at something far behind it land about 1 degree off. That is the price of being able to lead a moving target.
+  - Nothing has been checked by hand on real hardware except by the human: frame rate, sound, browsers other than Chromium.
+- **Open questions for the human:**
+  - Heat never gets past about 58 of 100 with these two weapons, so shutdown and coolant can't be judged yet. The numbers are the spec's.
+  - The spec says a lost arm passes half of further damage to the hull. In the game shots pass through where the arm was. Change the game or the spec?
+  - Broken legs also pass half to the hull, which the spec only says for arms.
+  - The fight runs before the first click, so an idle player gets shot at.
+- **Decisions, and why:**
+  - Sliding along a wall costs the share of speed that points into it.
+  - Wall directions come from Rapier's contact query. A sweep that starts at a surface can report one up to 40 degrees off.
+- **Next step:** Human plays and sends F4 numbers. Then `prompts/02-art.md`, only after they say the movement feels right.
+
 ## 2026-12-22, phase 0
 
 - **Phase:** 0, foundation. Done.

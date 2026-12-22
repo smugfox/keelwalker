@@ -36,6 +36,8 @@ export interface Game {
   readonly stats: Readonly<Stats>;
   readonly paused: boolean;
   setPaused(paused: boolean): void;
+  /** Gives the mouse back without pausing. */
+  freeMouse(): void;
   /** Starts the fight again with the current tuning. */
   restart(): Promise<void>;
   readonly tuning: Tuning;
@@ -164,8 +166,6 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
       audio.reset();
       holdAim();
       old.dispose();
-      input.release();
-      mouse.release();
     } finally {
       restarting = false;
     }
@@ -207,6 +207,7 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
       return loop.paused;
     },
     setPaused,
+    freeMouse: () => mouse.unlock(),
     onPauseChange(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

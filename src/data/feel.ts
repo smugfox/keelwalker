@@ -31,3 +31,30 @@ export const FEEL: FeelSpec = {
   cameraLag: 0.16,
   mouseSensitivity: 1,
 };
+
+/** Finer points of the walk. These have no sliders. */
+export const WALK = {
+  /** Fastest a swinging foot may move, m/s: standing, and added per m/s of travel. */
+  footSpeed: 8,
+  footSpeedPerSpeed: 5,
+  /** How far the toe drops as a foot peels off, radians. */
+  toePeel: 0.45,
+  /** The body is lowest this share of a step after a landing. */
+  dipDelay: 0.16,
+  /** Side to side roll, radians. */
+  roll: 0.035,
+  /** With a lost leg, the dip and the roll over it are this much bigger. */
+  limpDip: 2.4,
+  limpRoll: 2.5,
+} as const;
+
+/** The spring the camera's shake hangs on. */
+export const SHAKE = {
+  /** Radians per second. */
+  stiffness: 17,
+  damping: 0.45,
+  /** No pile of hits swings the view further than this. */
+  limitDeg: 2,
+  /** Distance at which another mech's footfall shakes half as much, meters. */
+  halfDistance: 25,
+} as const;

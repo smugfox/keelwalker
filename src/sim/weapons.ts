@@ -41,7 +41,7 @@ export const updateWeapons = (w: World, m: MechState, c: MechCommands): void => 
 };
 
 const report = (w: World, m: MechState, weapon: WeaponState, kind: 'fire' | 'dryFire'): void => {
-  shotLine(m, weapon.mount, from, along);
+  shotLine(w, m, weapon.mount, from, along);
   const e = w.events.push(kind, w.state.tick, m.id);
   e.weapon = weapon.id;
   e.part = mountPart(weapon.mount);
@@ -76,7 +76,7 @@ const burn = (w: World, m: MechState, weapon: WeaponState, spec: BeamSpec): void
 };
 
 const traceBeam = (w: World, m: MechState, weapon: WeaponState, spec: BeamSpec, end: Vec3): boolean => {
-  shotLine(m, weapon.mount, from, along);
+  shotLine(w, m, weapon.mount, from, along);
   if (w.physics.castRay(from, along, spec.range, m.id, hit)) {
     copyVec(hit.point, end);
     return true;

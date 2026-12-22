@@ -7,6 +7,8 @@ const PARTS: readonly PartId[] = ['hull', 'leftArm', 'rightArm', 'leftLeg', 'rig
 const WRECKED = new Color(0x2a2724);
 const FLASH = new Color(0xffffff);
 const FALL_SECONDS = 1.4;
+/** How far it tips on the flat, radians. Short of a right angle, since the hull has a front. */
+const FALL_ANGLE = 1.35;
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 const box = (x: number, y: number, z: number, material: MeshLambertMaterial): Mesh => {
@@ -44,7 +46,7 @@ export class GreyMech {
     private readonly spec: Readonly<ChassisSpec>,
     private readonly layout: ChassisLayout,
     feel: Readonly<FeelSpec>,
-    heightAt: HeightAt,
+    private readonly heightAt: HeightAt,
     color: number,
   ) {
     this.walk = new Walk(layout, feel, heightAt);
@@ -73,7 +75,6 @@ export class GreyMech {
     this.torso.add(hullMesh, brow, waist, ...this.arms);
     this.torso.rotation.order = 'YXZ';
     this.pelvis.rotation.order = 'YXZ';
-    this.group.rotation.order = 'YXZ';
     this.group.add(this.pelvis, this.torso);
   }
 
@@ -101,7 +102,8 @@ export class GreyMech {
     // The group sits at the feet, so a destroyed mech can topple around them.
     this.group.position.set(shown.x, shown.y, shown.z);
     this.fallen = mech.alive ? 0 : Math.min(1, this.fallen + dt / FALL_SECONDS);
-    this.group.rotation.x = -1.35 * this.fallen * this.fallen;
+    if (this.fallen > 0) this.topple(this.fallen * this.fallen);
+    else this.group.quaternion.identity();
 
     const { body } = walk;
     const x = body.x - shown.x;
@@ -117,6 +119,21 @@ export class GreyMech {
 
     this.placeLeg(this.legs[0], walk.legs[0]);
     this.placeLeg(this.legs[1], walk.legs[1]);
+  }
+
+  /** Falls on its face, onto the ground that is there. */
+  private topple(share: number): void {
+    const { shown, layout } = this;
+    const sin = Math.sin(shown.legYaw);
+    const cos = Math.cos(shown.legYaw);
+    const length = layout.torsoHeight + layout.boxes.hull.center.y;
+    let slope = -Infinity;
+    for (let i = 1; i <= 2; i++) {
+      const ahead = (length * i) / 2;
+      slope = Math.max(slope, (this.heightAt(shown.x - sin * ahead, shown.z - cos * ahead) - shown.y) / ahead);
+    }
+    this.right.set(cos, 0, -sin);
+    this.group.quaternion.setFromAxisAngle(this.right, -(FALL_ANGLE - Math.atan(slope)) * share);
   }
 
   dispose(): void {

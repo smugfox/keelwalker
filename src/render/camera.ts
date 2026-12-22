@@ -59,24 +59,39 @@ const boxEntry = (box: StaticBox, from: Readonly<Vec3>, to: Readonly<Vec3>, marg
 
 const SAMPLES = 16;
 
-/** Share of the way from `from` to `to` that is clear of terrain and boxes. */
-export const clearShare = (scene: SceneSpec, from: Readonly<Vec3>, to: Readonly<Vec3>): number => {
+/** Share of the way from `from` to `to` that is clear of boxes. */
+const boxShare = (scene: SceneSpec, from: Readonly<Vec3>, to: Readonly<Vec3>): number => {
   let share = 1;
   for (let i = 0; i < scene.boxes.length; i++) {
     const box = scene.boxes[i];
     if (box) share = Math.min(share, boxEntry(box, from, to, CAMERA.clearance));
   }
-  for (let i = 1; i <= SAMPLES; i++) {
-    const t = i / SAMPLES;
-    if (t > share) break;
-    const x = from.x + (to.x - from.x) * t;
-    const z = from.z + (to.z - from.z) * t;
-    if (from.y + (to.y - from.y) * t < terrainHeight(scene.terrain, x, z) + CAMERA.clearance) {
-      return (i - 1) / SAMPLES;
-    }
-  }
   return share;
 };
+
+const buried = (scene: SceneSpec, from: Readonly<Vec3>, to: Readonly<Vec3>, t: number): boolean =>
+  from.y + (to.y - from.y) * t <
+  terrainHeight(scene.terrain, from.x + (to.x - from.x) * t, from.z + (to.z - from.z) * t) + CAMERA.clearance;
+
+/** Share of the way from `from` to `to` that is clear of terrain. */
+const groundShare = (scene: SceneSpec, from: Readonly<Vec3>, to: Readonly<Vec3>): number => {
+  for (let i = 1; i <= SAMPLES; i++) {
+    if (!buried(scene, from, to, i / SAMPLES)) continue;
+    // Narrowed down, or the camera would move in steps of a sixteenth.
+    let clear = (i - 1) / SAMPLES;
+    let blocked = i / SAMPLES;
+    for (let k = 0; k < 6; k++) {
+      const middle = (clear + blocked) / 2;
+      if (buried(scene, from, to, middle)) blocked = middle;
+      else clear = middle;
+    }
+    return clear;
+  }
+  return 1;
+};
+
+export const clearShare = (scene: SceneSpec, from: Readonly<Vec3>, to: Readonly<Vec3>): number =>
+  Math.min(boxShare(scene, from, to), groundShare(scene, from, to));
 
 /** The player's two views, and the shake on both. */
 export class CameraRig {
@@ -90,6 +105,7 @@ export class CameraRig {
   private readonly spot = new Vector3();
   private readonly eye = new Vector3();
   private pull = 1;
+  private groundPull = 1;
   private fresh = true;
 
   constructor(
@@ -125,7 +141,7 @@ export class CameraRig {
       this.x.snap(shown.x);
       this.y.snap(shown.y);
       this.z.snap(shown.z);
-      this.pull = 1;
+      this.pull = this.groundPull = 1;
     }
     const lag = this.feel.cameraLag;
     this.feet.set(this.x.step(shown.x, dt, lag), this.y.step(shown.y, dt, lag), this.z.step(shown.z, dt, lag));
@@ -151,14 +167,19 @@ export class CameraRig {
       // Only the position trails. If the direction did too, the crosshair would swim across the screen.
       chaseSpot(layout, this.feet, yaw, pitch, this.spot);
       this.anchor.set(this.feet.x, this.feet.y + layout.torsoHeight + layout.eye.y + CAMERA.anchorUp, this.feet.z);
-      const share = clearShare(this.scene, this.anchor, this.spot);
-      // In at once, out gently.
+      const ground = groundShare(this.scene, this.anchor, this.spot);
+      const ease = ground < this.groundPull ? CAMERA.terrainSeconds : CAMERA.releaseSeconds;
+      this.groundPull = ground + (this.groundPull - ground) * Math.exp(-dt / ease);
+      const share = boxShare(this.scene, this.anchor, this.spot);
+      // In at once for a wall, out gently. Terrain eases both ways, since the floor below keeps the
+      // camera out of the ground and a crest passing behind the mech would otherwise be a jump cut.
       this.pull = share < this.pull ? share : share + (this.pull - share) * Math.exp(-dt / CAMERA.releaseSeconds);
-      camera.position.lerpVectors(this.anchor, this.spot, this.pull);
-      const floor = terrainHeight(this.scene.terrain, camera.position.x, camera.position.z) + CAMERA.clearance;
-      if (camera.position.y < floor) camera.position.y = floor;
+      camera.position.lerpVectors(this.anchor, this.spot, Math.min(this.pull, this.groundPull));
       viewPitch = pitch - CAMERA.tiltDeg * DEG;
     }
+    // Also in the cockpit, which goes down with the wreck.
+    const floor = terrainHeight(this.scene.terrain, camera.position.x, camera.position.z) + CAMERA.clearance;
+    if (camera.position.y < floor) camera.position.y = floor;
     camera.rotation.set(
       viewPitch + this.shake.pitch.value * shaking,
       yaw,

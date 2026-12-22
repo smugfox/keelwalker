@@ -15,6 +15,8 @@ const RAY_GROUPS = groups(SOLID | HITBOX, SOLID | HITBOX);
 
 /** Gap kept between a mover and a wall. */
 const SKIN = 0.05;
+/** Each slide keeps a little less, or it would hit the wall it's already touching. */
+const SKIN_STEP = 0.015;
 /** Sliding also moves this far off the wall. Exactly parallel motion would count as still touching. */
 const CLEARANCE = 0.001;
 /** A mover follows ground that drops away by up to this much in one step. */
@@ -122,7 +124,7 @@ class RapierPhysics implements PhysicsPort {
       this.sweep.x = x;
       this.sweep.z = z;
       const hit = this.world.castShape(
-        this.v, NO_ROTATION, this.sweep, m.shape, SKIN, 1, false, undefined, MOVER_GROUPS, m.collider,
+        this.v, NO_ROTATION, this.sweep, m.shape, SKIN - i * SKIN_STEP, 1, false, undefined, MOVER_GROUPS, m.collider,
       );
       const t = hit ? hit.time_of_impact : 1;
       feet.x += x * t;
@@ -130,10 +132,16 @@ class RapierPhysics implements PhysicsPort {
       if (!hit) break;
       x *= 1 - t;
       z *= 1 - t;
-      const length = Math.hypot(hit.normal1.x, hit.normal1.z);
+      // A sweep that starts right at a surface gives a normal that can be off by 40 degrees. The
+      // closest points give the real one.
+      this.v.x = feet.x;
+      this.v.z = feet.z;
+      const touch = hit.collider.contactShape(m.shape, this.v, NO_ROTATION, SKIN * 2);
+      const normal = touch && touch.distance > 0 ? touch.normal1 : hit.normal1;
+      const length = Math.hypot(normal.x, normal.z);
       if (length < 1e-6) break;
-      const nx = hit.normal1.x / length;
-      const nz = hit.normal1.z / length;
+      const nx = normal.x / length;
+      const nz = normal.z / length;
       const into = x * nx + z * nz;
       if (into < CLEARANCE) {
         x += (CLEARANCE - into) * nx;

@@ -18,6 +18,8 @@ import { updateBeamEnds, updateWeapons } from './weapons';
 import type { World } from './world';
 
 const NO_COMMANDS = createCommands();
+/** Nobody at the controls. The throttle stays where it was left, so it has to be cut. */
+const IDLE: MechCommands = { ...createCommands(), stop: true };
 const center = vec();
 
 /** Builds the world from its config and steps it. The rules are in the modules around it. */
@@ -108,7 +110,7 @@ export class Sim {
     const pilot = this.config.units[m.id]?.pilot;
     if (pilot === 'commands') return commands[m.id] ?? NO_COMMANDS;
     const own = this.pilots[m.id];
-    return pilot === 'slowGunner' && own ? flySlowGunner(this.world, m, own) : NO_COMMANDS;
+    return pilot === 'slowGunner' && own ? flySlowGunner(this.world, m, own) : IDLE;
   }
 
   /** Brings the physics world up to date, then everything that is read off it. */

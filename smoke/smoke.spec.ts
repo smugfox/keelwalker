@@ -168,3 +168,25 @@ test('opens the tuning panel mid-drive without pausing, and changes how the mech
   // At 1 m/s² it can't be faster than the seconds that have passed.
   expect(speed.speed).toBeLessThan(speed.seconds);
 });
+
+test('keeps held keys through F4 and a restart, and a quick double P resumes', async ({ page }) => {
+  await page.mouse.click(640, 360);
+  await page.waitForFunction(() => window.keelwalker?.hud.locked);
+  await page.keyboard.down('KeyW');
+  await page.keyboard.press('F4');
+  await page.waitForFunction(() => !window.keelwalker?.hud.locked);
+  await page.waitForFunction(() => window.keelwalker?.state.mechs[0]?.throttle === 1);
+  await page.keyboard.press('KeyR');
+  await page.waitForFunction(() => (window.keelwalker?.state.tick ?? 1e9) < 60);
+  await page.waitForFunction(() => window.keelwalker?.state.mechs[0]?.throttle === 1);
+  await page.keyboard.up('KeyW');
+
+  await page.mouse.click(640, 360);
+  await page.waitForFunction(() => window.keelwalker?.hud.locked);
+  await page.evaluate(() => {
+    for (let i = 0; i < 2; i++) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP', key: 'p', bubbles: true }));
+  });
+  await page.waitForFunction(() => !window.keelwalker?.hud.locked);
+  await page.waitForTimeout(100);
+  expect(await page.evaluate(() => window.keelwalker?.paused)).toBe(false);
+});

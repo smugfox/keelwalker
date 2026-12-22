@@ -1,13 +1,13 @@
+import { SHAKE } from '../data/feel';
+
 const DEG = Math.PI / 180;
 
-/** Stiffness (radians per second) and damping of the spring the camera hangs on. */
-const W = 17;
-const ZETA = 0.45;
+const W = SHAKE.stiffness;
+const ZETA = SHAKE.damping;
 const WD = W * Math.sqrt(1 - ZETA * ZETA);
 /** Peak deflection per unit of starting speed, times W. */
 const PEAK = Math.exp((-ZETA / Math.sqrt(1 - ZETA * ZETA)) * Math.acos(ZETA));
-/** No pile of hits swings the view further than this, radians. */
-const LIMIT = 2 * DEG;
+const LIMIT = SHAKE.limitDeg * DEG;
 
 /** An underdamped spring at rest at zero, solved exactly so the frame rate doesn't matter. */
 export class Spring {
@@ -37,7 +37,7 @@ export class Spring {
 }
 
 /** How much of an event's weight is left after `distance` meters. */
-export const falloff = (distance: number): number => 1 / (1 + (distance / 25) ** 2);
+export const falloff = (distance: number): number => 1 / (1 + (distance / SHAKE.halfDistance) ** 2);
 
 /** Camera kicks in pitch and roll, radians. */
 export class Shake {

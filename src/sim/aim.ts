@@ -11,6 +11,8 @@ const foe = vec();
 
 const eye = vec();
 const aim = vec();
+const middle = vec();
+const outward = vec();
 const hit: RayHit = { distance: 0, point: vec(), normal: vec(), owner: -1, part: null };
 
 /** Moves the wanted aim, then the torso and guns toward it. */
@@ -82,9 +84,29 @@ export const updateAimPoint = (w: World, m: MechState): void => {
   m.aimPoint.z = eye.z + aim.z * reach;
 };
 
+/**
+ * Muzzles reach past the capsule that keeps a mech out of walls. One that is inside something is
+ * moved back toward the middle of the mech until it's clear.
+ */
+const pullOut = (w: World, m: MechState, muzzle: Vec3): void => {
+  const { x, z } = m.pose.position;
+  const reach = Math.hypot(muzzle.x - x, muzzle.z - z);
+  if (reach < 1e-6) return;
+  middle.x = x;
+  middle.y = muzzle.y;
+  middle.z = z;
+  outward.x = (muzzle.x - x) / reach;
+  outward.z = (muzzle.z - z) / reach;
+  if (!w.physics.castRay(middle, outward, reach, m.id, hit)) return;
+  const clear = Math.max(0, hit.distance - SHOTS.muzzleClearance);
+  muzzle.x = x + outward.x * clear;
+  muzzle.z = z + outward.z * clear;
+};
+
 /** Where a shot from this mount starts, and its unit direction. */
-export const shotLine = (m: MechState, mount: MountId, from: Vec3, along: Vec3): void => {
+export const shotLine = (w: World, m: MechState, mount: MountId, from: Vec3, along: Vec3): void => {
   torsoPoint(m, LAYOUTS[m.chassis].muzzles[mount], from);
+  pullOut(w, m, from);
   aimDirection(m.pose, along);
   const x = m.aimPoint.x - from.x;
   const y = m.aimPoint.y - from.y;

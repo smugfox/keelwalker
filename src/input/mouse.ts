@@ -4,7 +4,7 @@ import type { MechCommands } from '../types';
 export interface MouseHooks {
   /** The canvas was clicked while the pointer was free. */
   onEngage(): void;
-  /** The pointer lock went away, usually through Esc. */
+  /** The pointer lock went away without `unlock`, usually through Esc. */
   onLockLost(): void;
   /** Read on every step, since it can be changed while playing. */
   sensitivity(): number;
@@ -23,6 +23,8 @@ export class MouseInput {
   private readonly held: [boolean, boolean] = [false, false];
   private readonly tapped: [boolean, boolean] = [false, false];
   private wasLocked = false;
+  /** The game itself is letting go, so nothing was lost. The event comes later. */
+  private lettingGo = false;
   private readonly abort = new AbortController();
 
   constructor(
@@ -48,7 +50,8 @@ export class MouseInput {
     on(canvas, 'contextmenu', (e) => e.preventDefault());
     on(doc, 'pointerlockchange', () => {
       const locked = this.locked;
-      const lost = this.wasLocked && !locked;
+      const lost = this.wasLocked && !locked && !this.lettingGo;
+      this.lettingGo = false;
       this.wasLocked = locked;
       this.release();
       if (lost) this.hooks.onLockLost();
@@ -71,7 +74,9 @@ export class MouseInput {
   }
 
   unlock(): void {
-    if (this.locked) this.doc.exitPointerLock();
+    if (!this.locked) return;
+    this.lettingGo = true;
+    this.doc.exitPointerLock();
   }
 
   release(): void {

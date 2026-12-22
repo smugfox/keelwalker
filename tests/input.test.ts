@@ -49,6 +49,17 @@ describe('MouseInput', () => {
     expect(c.aimPitch).toBeCloseTo(5 * CONTROLS.mouseRadiansPerPixel);
   });
 
+  it('reports a lock lost to the browser, but not one the game gave up', () => {
+    const { mouse, setLocked, seen } = setupMouse();
+    setLocked(true);
+    mouse.unlock();
+    expect(mouse.locked).toBe(false);
+    expect(seen.lost).toBe(0);
+    setLocked(true);
+    setLocked(false);
+    expect(seen.lost).toBe(1);
+  });
+
   it('scales the aim with the live sensitivity', () => {
     const { mouse, move, setLocked, seen } = setupMouse();
     setLocked(true);

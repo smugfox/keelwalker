@@ -16,7 +16,7 @@ export const moveMech = (w: World, m: MechState, c: MechCommands): void => {
   const memory = memoryOf(w, m);
   turnLegs(m, memory, c, spec);
   const wanted = driveSpeed(m, memory, c, spec);
-  const travelled = travel(w, m, memory);
+  const travelled = travel(w, m, memory, wanted);
   if (m.grounded) walk(w, m, memory, spec, wanted, travelled);
 };
 
@@ -90,7 +90,7 @@ const driveSpeed = (m: MechState, memory: MechMemory, c: MechCommands, spec: Cha
 };
 
 /** Returns the signed distance covered along the leg facing. */
-const travel = (w: World, m: MechState, memory: MechMemory): number => {
+const travel = (w: World, m: MechState, memory: MechMemory, wanted: number): number => {
   const pose = m.pose;
   m.verticalSpeed = m.grounded ? 0 : m.verticalSpeed - GRAVITY * dt;
   const forwardX = -Math.sin(pose.legYaw);
@@ -104,9 +104,13 @@ const travel = (w: World, m: MechState, memory: MechMemory): number => {
   copyVec(moved.normal, memory.groundNormal);
 
   const made = moved.x * forwardX + moved.z * forwardZ;
-  if (Math.abs(distance) > 1e-6 && made / distance < BLOCKED_RATIO) {
+  const kept = Math.abs(distance) > 1e-6 ? Math.max(0, made / distance) : 1;
+  if (kept < BLOCKED_RATIO) {
     const before = m.speed;
-    m.speed = made / dt;
+    // A share of the speed being asked for, not of the last step's, or a slide along a wall would
+    // shrink every step until it stopped.
+    const cap = kept * Math.max(Math.abs(wanted), Math.abs(before));
+    m.speed = Math.sign(before) * Math.min(Math.abs(before), cap);
     const lost = Math.abs(before) - Math.abs(m.speed);
     if (lost > 1) {
       const e = w.events.push('collision', w.state.tick, m.id);
@@ -133,7 +137,9 @@ const walk = (
   const pose = m.pose;
   const before = pose.steps;
   const speed = Math.abs(m.speed);
-  if (speed < GAIT.restSpeed && Math.abs(wanted) < GAIT.restSpeed && m.legTurnRate === 0) {
+  // Pushing against a wall counts as standing, so no foot is left in the air.
+  const idle = Math.abs(wanted) < GAIT.restSpeed || Math.abs(travelled) < GAIT.stuckTravel;
+  if (speed < GAIT.restSpeed && idle && m.legTurnRate === 0) {
     const landing = Math.round(before);
     if (before === landing) {
       memory.settleRate = 0;

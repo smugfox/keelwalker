@@ -25,6 +25,8 @@ export const CAMERA = {
   clearance: 1.2,
   /** Footfalls shake the view this much as hard as hits and gunfire, so walking doesn't spoil the aim. */
   footfallShake: 0.3,
+  /** Seconds to ease in when terrain comes between the camera and the mech. */
+  terrainSeconds: 0.12,
   /** Seconds to ease back out after being pulled in. */
   releaseSeconds: 0.35,
 } as const;
