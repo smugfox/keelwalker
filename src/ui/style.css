@@ -1,0 +1,44 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #d9d4c7;
+  font: 14px/1.4 system-ui, sans-serif;
+}
+#view {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+#ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.debug,
+.help,
+.paused,
+.failed {
+  position: absolute;
+  margin: 0;
+  padding: 8px 12px;
+  color: #fff;
+  background: rgb(30 28 24 / 85%);
+}
+.debug {
+  top: 12px;
+  left: 12px;
+  font: 13px/1.5 ui-monospace, Consolas, monospace;
+}
+.help {
+  bottom: 12px;
+  left: 12px;
+}
+.paused,
+.failed {
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 18px;
+}

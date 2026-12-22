@@ -1,0 +1,48 @@
+import type { MechCommands } from '../types';
+
+const DRIVING_KEYS = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyX']);
+
+/** Physical key positions, so WASD stays in place on any layout. */
+export class KeyboardInput {
+  private readonly held = new Set<string>();
+  /** Taps shorter than a frame still count for one step. */
+  private readonly tapped = new Set<string>();
+  private readonly abort = new AbortController();
+
+  constructor(target: Window) {
+    const { signal } = this.abort;
+    target.addEventListener(
+      'keydown',
+      (e) => {
+        if (!DRIVING_KEYS.has(e.code) || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (!e.repeat) this.tapped.add(e.code);
+        this.held.add(e.code);
+      },
+      { signal },
+    );
+    target.addEventListener('keyup', (e) => this.held.delete(e.code), { signal });
+    // No keyup arrives while another window has focus, so let go of everything.
+    target.addEventListener('blur', () => this.release(), { signal });
+  }
+
+  release(): void {
+    this.held.clear();
+    this.tapped.clear();
+  }
+
+  /** Call once per sim step. */
+  sample(out: MechCommands): void {
+    out.throttle = this.down('KeyW') - this.down('KeyS');
+    out.turn = this.down('KeyD') - this.down('KeyA');
+    out.stop = this.down('KeyX') === 1;
+    this.tapped.clear();
+  }
+
+  dispose(): void {
+    this.abort.abort();
+  }
+
+  private down(code: string): number {
+    return this.held.has(code) || this.tapped.has(code) ? 1 : 0;
+  }
+}
