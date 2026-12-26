@@ -30,11 +30,11 @@ Tried and rejected by the human: a fishing boat on legs, a steam tug on legs, an
 3. World and lighting
 4. Damage states
 5. HUD layout, type and components
-6. ~~Mech lab layout~~ Done as a design, below. Not built yet.
+6. ~~Mech lab layout~~ Designed and approved, below. The mech view and the paints are built; the screens are not.
 
 ## Mech lab and menus
 
-Status: design for review, 2026-12-26. Nothing here is built. Mockups are in `docs/art/lab/` (open the `.html` files in a browser, no build step), screenshots in `docs/art/lab/shots/`.
+Status: approved by the human as it is, 2026-12-26. Built so far: the four paints and the lab's mech view (see "The live mech, as built"). The screens are still to build. Mockups are in `docs/art/lab/` (open the `.html` files in a browser, no build step), screenshots in `docs/art/lab/shots/`.
 
 | Screen | Mockup | Shots (1920x1080, and `-1280` for 1280x720) |
 |---|---|---|
@@ -145,6 +145,8 @@ Between the two sizes the columns stay fixed and the stage takes the slack. Abov
 
 Olive is today's player paint, unchanged. The others are `PaintD` and `Camo` overrides of it; the rest of `PLAYER_D` stays. They were rendered on the model to check them: `docs/art/lab/img/trawler-sand.png`, `-primer.png`, `-soot.png`. No grey: grey splinter is the enemy's.
 
+Built: the table is `PAINTS` in `src/render/mechs/paints.ts`, with the enemy's paint as a fifth row. A mech's paint is its loadout's `paint`. Its hull shape still follows its side. The paint id `grey` is not a paint: a drawn mech that carries it (the test range, test loadouts) gets its side's own, olive or enemy.
+
 **Stage (center).** Chassis name 20 px bold top left, role and mass under it in 13 px `dim`. The mech (see "The live mech"). On it:
 
 - A height rule down the left edge of the mech's box: a tick each meter from 0 to 13, longer at 0, 5 and 10 with labels, and a brighter tick with a dotted line at this chassis's height, labeled ("11.0 m"). The camera never moves, so the rule shows how much bigger an Icebreaker is than a Skiff.
@@ -242,6 +244,30 @@ One model, one fixed camera, lit to be read.
 
 In the mockups the mech is the real model, rendered to PNG with exactly these settings (`docs/art/lab/img/`), and the tag positions are placed by eye.
 
+### The live mech, as built
+
+`src/render/world/labView.ts`, class `LabView`. Its use is written at the top of the file. It matches the section above, with these additions and differences:
+
+- `projectMounts()` gives, for each mount, the muzzle, the bracket box and `hidden`: true when the hull or the other arm is in front of the muzzle. With the mech turned away, draw that mount's line and brackets dashed or leave them out; the tag stays.
+- `projectHeight(meters)` gives the canvas point for a height above the floor, for the ticks of the height rule.
+- Chassis and paint previews go through `setLoadout`; `setPreview` is for a part on a mount.
+- The stance is the walk at rest after 90 steps of settling. It is the same for every fit of a chassis, so a part swaps in without the mech shifting.
+- Geometry is kept for the last 16 fits. The four paints' textures are baked in the background after the first draw.
+
+Shots of it, 589x736, in `docs/art/lab/build/`:
+
+| Shot | Shows |
+|---|---|
+| `trawler-olive`, `-sand`, `-primer`, `-soot` | The four paints |
+| `skiff-olive`, `icebreaker-olive` | The stand-ins, same camera |
+| `trawler-empty-left`, `trawler-empty-all` | Blanking plates on the arms, a bare hardpoint on the deck |
+| `trawler-preview-needle`, `trawler-preview-mortar` | `setPreview` on an arm and on the shoulder |
+| `marks-trawler`, `-skiff`, `-icebreaker` | The projected muzzles, bracket boxes and height rule, drawn over it by a test page |
+| `marks-turn-1`, `-turn-3`, `-back`, `-side` | Turned by E once, E three times, and dragged to the back and side. Hidden mounts are dashed |
+| `game-mission-chase`, `game-mission-player`, `game-range-enemy` | The field after the change. The last two match `main` pixel for pixel |
+
+Measured, software renderer: 23 draw calls and 16.6k triangles a draw, shadow pass and floor included (12 and 8.4k for the mech, as in the field). No draws while nothing changes. First loadout 220 ms, of which most is baking one paint; a new fit or chassis 5 to 11 ms; a paint already baked 10 ms; a fit seen before under 1 ms.
+
 ### Numbers
 
 - **Plating bonus.** `max(0, payload - tons) × 2.5%`, applied to every part's plating, as `createMech` does. Show whole numbers, rounded the way the HUD rounds them.
@@ -305,8 +331,8 @@ Recommendation: **the first layout, mech first** (`lab.html`).
 
 ### Needed from others before building
 
-- **Lead, `types.ts`:** a `PaintId` (`'olive' | 'sand' | 'primer' | 'soot'`) in place of `paint: string`; today every loadout says `'grey'` and nothing reads it.
+- ~~**Lead, `types.ts`:** a `PaintId`.~~ Done.
 - **Gameplay:** a function that runs the sustained fire test on the real heat and weapon code and returns seconds to shutdown or null, peak heat, the 0.25 s trace, and the first weapon to run dry. Fast enough to preview on hover: there are 45 distinct weapon sets, so either under about 5 ms each or all of them worked out once when the lab opens.
 - **Gameplay or builder:** a tally for results: shots fired, hits and damage for each of the player's weapons; enemies destroyed by type; shutdowns, overrides, coolant used. Check whether today's events carry enough (who fired, what was hit, for how much) before adding any.
-- **Art director, at build time:** the three new paints in `lookD` and `trawlerD`, and the lab's own small scene (camera and lights above).
+- ~~**Art director, at build time:** the three new paints, and the lab's own small scene.~~ Done, see "The live mech, as built".
 - **Builder:** the HUD's font stack to match this one.
