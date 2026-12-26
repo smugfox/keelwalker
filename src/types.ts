@@ -38,6 +38,10 @@ export type EnemyKind = 'runner' | 'hunter' | 'breaker';
 /** The small enemies. */
 export type DroneKind = 'skimmer' | 'crawler';
 export type DroneGunId = 'lightRivetGun' | 'lightDeckGun';
+/** Paints the player can pick in the mech lab. Grey is kept for the enemy. */
+export type PlayerPaintId = 'olive' | 'sand' | 'primer' | 'soot';
+/** Every paint: the player's, the enemy's, and the grey of the test range. */
+export type PaintId = PlayerPaintId | 'enemy' | 'grey';
 /** Anything a shot can come from. */
 export type GunId = WeaponId | DroneGunId;
 export type Difficulty = 'easy' | 'normal' | 'hard';
@@ -274,7 +278,57 @@ export interface MountFit {
 export interface Loadout {
   chassis: ChassisId;
   mounts: Record<MountId, MountFit | null>;
-  paint: string;
+  paint: PaintId;
+}
+
+// ---------------------------------------------------------------- mech lab
+
+/** Why a loadout can't launch. A loadout can hold any of these while it's being edited in the lab. */
+export type LoadoutProblem =
+  | { kind: 'overPayload'; tons: number }
+  | { kind: 'wrongMount'; mount: MountId; weapon: WeaponId }
+  | { kind: 'noWeapons' };
+
+export interface LoadoutCheck {
+  /** Tons of the fitted weapons. */
+  weaponTons: number;
+  /** Chassis payload minus weapon tons. Negative when over. */
+  spareTons: number;
+  /** Extra plating from spare payload, as a fraction: max(0, spare) times 2.5%. */
+  bonusPlating: number;
+  /** Empty when the loadout can launch. */
+  problems: readonly LoadoutProblem[];
+}
+
+/**
+ * Every fire group held from heat 0, no coolant, no brine, on the real heat and weapon rules.
+ * Depends on the weapons only, not the chassis.
+ */
+export interface SustainedFire {
+  /** Seconds to the first shutdown, or null if there is none within the test. */
+  secondsToShutdown: number | null;
+  peakHeat: number;
+  /** Heat every `SUSTAINED_FIRE.sampleSeconds` over the first `SUSTAINED_FIRE.traceSeconds`, starting at 0 s. */
+  heatTrace: readonly number[];
+  /** The first weapon to run out of ammo, and when, or null. */
+  firstDry: { weapon: WeaponId; seconds: number } | null;
+}
+
+/** What the results screen shows, counted from sim events for unit 0. */
+export interface MissionTally {
+  seconds: number;
+  wavesCleared: number;
+  won: boolean;
+  objectiveHealth: number;
+  objectiveMax: number;
+  /** One row per fitted player weapon, in mount order. A flare rack salvo counts each flare. */
+  weapons: readonly { mount: MountId; weapon: WeaponId; fired: number; hit: number; damage: number }[];
+  /** Destroyed and sent, per enemy kind, mechs then drones. */
+  enemies: readonly { kind: EnemyKind | DroneKind; destroyed: number; sent: number }[];
+  shutdowns: number;
+  overrides: number;
+  coolantUsed: number;
+  coolantMax: number;
 }
 
 /** A solid, yaw-rotated box in the scene. `center` is the box center. */

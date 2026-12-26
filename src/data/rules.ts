@@ -46,3 +46,12 @@ export const DAMAGE: DamageSpec = {
   // Spec: 2.5% extra plating per spare ton.
   platingPerSpareTon: 0.025,
 };
+
+/** The mech lab's sustained fire test. */
+export const SUSTAINED_FIRE = {
+  /** How long the test runs before it calls a loadout one that never shuts down. */
+  maxSeconds: 120,
+  /** The heat trace in the lab covers this much of the test. */
+  traceSeconds: 60,
+  sampleSeconds: 0.25,
+} as const;

@@ -256,7 +256,7 @@ describe('walk cycle', () => {
   it('lands harder for heavier and faster mechs', async () => {
     const force = async (chassis: 'skiff' | 'icebreaker', seconds: number): Promise<number> => {
       const { run, events } = await start([
-        unit({ loadout: { chassis, mounts: { leftArm: null, rightArm: null, shoulder: null }, paint: '' } }),
+        unit({ loadout: { chassis, mounts: { leftArm: null, rightArm: null, shoulder: null }, paint: 'grey' } }),
       ]);
       run(seconds, { throttle: 1 });
       return events('footfall').at(-1)?.value ?? NaN;

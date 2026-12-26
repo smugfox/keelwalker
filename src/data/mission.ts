@@ -78,7 +78,7 @@ export const PLAYER_LOADOUT: Loadout = {
     rightArm: { weapon: 'deckGun', group: 1 },
     shoulder: { weapon: 'flareRack', group: 2 },
   },
-  paint: 'player',
+  paint: 'olive',
 };
 
 export const pumphouse = (seed: number, autopilot = false): SimConfig => ({
