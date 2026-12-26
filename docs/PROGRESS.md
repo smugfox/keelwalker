@@ -10,6 +10,14 @@ Newest first. Keep each entry short.
 - **Decisions, and why:**
 - **Next step:**
 
+## 2026-12-26, phase 4 menus built
+
+- **Phase:** 4, mech lab. Step 2, builder: title, lab, pause and results screens, on branch `worktree-agent-ab40f0577cda50940`. Not merged.
+- **Done:** React screens in `src/ui/menus/`, ported from `docs/art/lab/lab.css`. A plain address opens the title; `?autopilot`, `?scene`, `?seed` and `?look` go straight into the game. The lab saves valid loadouts to `localStorage` (`keelwalker.loadout`). Keyboard alone works everywhere. Shots in `docs/art/lab/built/`. Unit tests in `tests/ui/`, a title to lab to launch smoke test in `smoke/menus.spec.ts`.
+- **Broken or unfinished:** In this sandbox, 6 smoke tests fail on main as well: headless Chromium has no sound device (AudioContext console error) and refuses pointer lock. `npm run check` passes, but its timing tests fail if a browser is running at the same time.
+- **Decisions, and why:** The human's 8 answers, as given. Resume takes the pointer back from a key press; Chromium allows that.
+- **Next step:** The lead reviews the diff and merges. Then the human plays it.
+
 ## 2026-12-26, phase 4 design
 
 - **Phase:** 4, mech lab. Step 1, design, done. Waiting for the human's notes. Nothing built.

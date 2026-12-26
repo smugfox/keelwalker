@@ -1,5 +1,5 @@
 /* Direction D: a targeting display on the canopy. Thin lines, small type, nothing solid.
-   Type: Consolas, then Lucida Console, DejaVu Sans Mono. All system fonts. */
+   Type: Consolas, then Menlo, DejaVu Sans Mono, Lucida Console. All system fonts. */
 .skd {
   --line: #cdeccb;
   --dim: rgb(205 236 203 / 62%);
@@ -10,7 +10,7 @@
   inset: 0;
   overflow: hidden;
   color: var(--line);
-  font: 400 14px/1.3 Consolas, 'Lucida Console', 'DejaVu Sans Mono', monospace;
+  font: 400 14px/1.3 Consolas, Menlo, 'DejaVu Sans Mono', 'Lucida Console', monospace;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;

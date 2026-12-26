@@ -155,6 +155,10 @@ export class View {
     this.rig.toggle();
   }
 
+  setCameraMode(mode: 'chase' | 'cockpit'): void {
+    this.rig.mode = mode;
+  }
+
   /** Forgets every mech, drone and effect, for a restart. The next frame draws what is there. */
   resetMechs(): void {
     for (const mech of this.mechs) mech.dispose();
