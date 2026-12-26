@@ -1,5 +1,5 @@
 import { DAMAGE } from '../data/rules';
-import { OBJECTIVE_ID, type DroneState, type GunId, type MechState, type PartId, type SimEventKind, type Vec3 } from '../types';
+import { OBJECTIVE_ID, type DroneState, type GunId, type MechState, type MountId, type PartId, type SimEventKind, type Vec3 } from '../types';
 import type { Hit } from './hits';
 import { DEG, copyVec } from './math';
 import { mountPart } from './mech';
@@ -9,10 +9,16 @@ import type { World } from './world';
 /** Beam damage arrives in slices. Anything smaller than this is rounding, not health. */
 const DUST = 1e-6;
 
+/** The mount and shot of the hit being applied, for the events it causes. */
+let causeMount: MountId | null = null;
+let causeShot = -1;
+
 /** Applies everything the queue collected this step, then empties it. */
 export const resolveHits = (w: World): void => {
   for (let i = 0; i < w.hits.length; i++) {
     const h = w.hits.at(i);
+    causeMount = h.mount;
+    causeShot = h.shot;
     const drone = droneOf(w, h.unit);
     if (drone) damageDrone(w, drone, h);
     if (h.unit === OBJECTIVE_ID) damageObjective(w, h);
@@ -22,6 +28,8 @@ export const resolveHits = (w: World): void => {
     const damage = h.damage * (rear ? DAMAGE.rearHullMultiplier : 1);
     damagePart(w, m, h.part, damage, h.shooter, h.weapon, h.point);
   }
+  causeMount = null;
+  causeShot = -1;
   w.hits.clear();
 };
 
@@ -57,6 +65,8 @@ const reportHit = (w: World, kind: SimEventKind, h: Hit, at: Readonly<Vec3>, val
   e.weapon = h.weapon;
   copyVec(at, e.position);
   e.value = value;
+  e.mount = causeMount;
+  e.shot = causeShot;
 };
 
 /** A shot from behind travels the same way the torso faces. */
@@ -84,6 +94,8 @@ const report = (
   e.weapon = weapon;
   copyVec(at, e.position);
   e.value = value;
+  e.mount = causeMount;
+  e.shot = causeShot;
 };
 
 /**

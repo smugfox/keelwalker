@@ -63,6 +63,7 @@ export class Sim {
     this.world = {
       state: this.state, events: this.events, physics, config, memory: [], pilots: [], minds: [],
       rng: this.rng, shotRng: new Rng(seed ^ 0x5bd1e995), hits: new HitQueue(),
+      flying: this.state.projectiles.map(() => ({ mount: null, shot: -1 })), nextShot: 0,
     };
     for (const unit of units) addMech(this.world, unit);
     this.finish();

@@ -1,4 +1,4 @@
-import type { MechState, PhysicsPort, SimConfig, SimState } from '../types';
+import type { MechState, MountId, PhysicsPort, SimConfig, SimState } from '../types';
 import type { EventQueue } from './events';
 import type { HitQueue } from './hits';
 import type { MechMemory } from './mech';
@@ -23,6 +23,10 @@ export interface World {
   readonly shotRng: Rng;
   /** Hits found this step. Applied together, so the order of mechs never decides who shoots first. */
   readonly hits: HitQueue;
+  /** By projectile slot: the mount and shot it came from, as in SimEvent. */
+  readonly flying: { mount: MountId | null; shot: number }[];
+  /** The id the next shot of a mech's weapon gets. */
+  nextShot: number;
 }
 
 export const memoryOf = (w: World, m: MechState): MechMemory => {
