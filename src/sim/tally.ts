@@ -35,6 +35,10 @@ const kindOf = (state: SimView, id: number): number => {
   return m && m.team === 'enemy' ? kindIndex(m.pilot) : -1;
 };
 
+/** Drones and the enemy's mechs. Not the objective, and not the player's own splash. */
+const isFoe = (state: SimView, id: number): boolean =>
+  (id >= DRONE_ID && id < OBJECTIVE_ID) || state.mechs[id]?.team === 'enemy';
+
 /**
  * Counts a mission for the results screen, for unit 0. Feed it every batch of events before they are cleared,
  * with the state as it is after them. Nothing is allocated while counting; `tally` builds the result.
@@ -83,7 +87,7 @@ export class MissionTallyCounter {
           break;
         case 'partDamaged':
         case 'droneDamaged':
-          if (e.other === PLAYER && e.mech !== PLAYER && kindOf(state, e.mech) >= 0) this.landed(mountIndex(e.mount), e.shot, e.value);
+          if (e.other === PLAYER && isFoe(state, e.mech)) this.landed(mountIndex(e.mount), e.shot, e.value);
           break;
         case 'spawn':
           this.count(this.sent, kindOf(state, e.mech), 1);
