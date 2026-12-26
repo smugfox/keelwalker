@@ -1,13 +1,14 @@
 import { LOB, SHOTS } from '../data/combat';
 import { GRAVITY, STEP_SECONDS } from '../data/sim';
 import { GUNS } from '../data/weapons';
-import type { GunId, ProjectileState, RayHit, Vec3 } from '../types';
+import type { GunId, MountId, ProjectileState, RayHit, Vec3 } from '../types';
 import { land } from './impact';
 import { DEG, clamp, copyVec, distance, vec } from './math';
 import { isAlive, unitCenter } from './units';
 import type { World } from './world';
 
 const dt = STEP_SECONDS;
+type Source = World['flying'][number];
 const hit: RayHit = { distance: 0, point: vec(), normal: vec(), owner: -1, part: null };
 const along = vec();
 const wanted = vec();
@@ -24,19 +25,19 @@ export const createProjectiles = (): ProjectileState[] =>
     age: 0,
   }));
 
-/** A free slot, or the one that has been flying longest. */
-const slot = (pool: ProjectileState[]): ProjectileState | undefined => {
-  let oldest = pool[0];
+/** The index of a free slot, or of the one that has been flying longest. */
+const slot = (pool: ProjectileState[]): number => {
+  let oldest = 0;
   for (let i = 0; i < pool.length; i++) {
     const p = pool[i];
     if (!p) continue;
-    if (!p.active) return p;
-    if (oldest && p.age > oldest.age) oldest = p;
+    if (!p.active) return i;
+    if (p.age > (pool[oldest]?.age ?? Infinity)) oldest = i;
   }
   return oldest;
 };
 
-/** `target` is the unit id it homes on, or -1. */
+/** `target` is the unit id it homes on, or -1. `mount` and `shot` say which of a mech's shots it is. */
 export const launch = (
   w: World,
   owner: number,
@@ -45,9 +46,15 @@ export const launch = (
   from: Readonly<Vec3>,
   direction: Readonly<Vec3>,
   target = -1,
+  mount: MountId | null = null,
+  shot = -1,
 ): void => {
-  const p = slot(w.state.projectiles);
-  if (!p) return;
+  const index = slot(w.state.projectiles);
+  const p = w.state.projectiles[index];
+  const source = w.flying[index];
+  if (!p || !source) return;
+  source.mount = mount;
+  source.shot = shot;
   p.active = true;
   p.weapon = weapon;
   p.owner = owner;
@@ -65,30 +72,31 @@ export const updateProjectiles = (w: World): void => {
   const pool = w.state.projectiles;
   for (let i = 0; i < pool.length; i++) {
     const p = pool[i];
-    if (!p?.active) continue;
+    const source = w.flying[i];
+    if (!p?.active || !source) continue;
     const kind = GUNS[p.weapon].kind;
-    if (kind === 'arc') fall(w, p);
+    if (kind === 'arc') fall(w, p, source);
     else {
       if (kind === 'homing') home(w, p);
-      fly(w, p);
+      fly(w, p, source);
     }
   }
 };
 
 /** Straight ahead, up to the range of the gun. */
-const fly = (w: World, p: ProjectileState): void => {
+const fly = (w: World, p: ProjectileState, source: Source): void => {
   const speed = Math.hypot(p.velocity.x, p.velocity.y, p.velocity.z);
   const left = GUNS[p.weapon].range - speed * p.age;
   const reach = Math.min(speed * dt, left);
   along.x = p.velocity.x / speed;
   along.y = p.velocity.y / speed;
   along.z = p.velocity.z / speed;
-  sweep(w, p, reach);
+  sweep(w, p, source, reach);
   if (reach >= left) p.active = false;
 };
 
 /** A parabola. The step along it is exact, so it lands where the launch was worked out to. */
-const fall = (w: World, p: ProjectileState): void => {
+const fall = (w: World, p: ProjectileState, source: Source): void => {
   const { velocity } = p;
   along.x = velocity.x * dt;
   along.y = velocity.y * dt - (GRAVITY * dt * dt) / 2;
@@ -98,18 +106,18 @@ const fall = (w: World, p: ProjectileState): void => {
   along.x /= reach;
   along.y /= reach;
   along.z /= reach;
-  sweep(w, p, reach);
+  sweep(w, p, source, reach);
   if (p.age > LOB.maxAge) p.active = false;
 };
 
 /** Moves it `reach` further, or to whatever is in the way. */
-const sweep = (w: World, p: ProjectileState, reach: number): void => {
+const sweep = (w: World, p: ProjectileState, source: Source, reach: number): void => {
   copyVec(p.position, p.prevPosition);
   p.age += dt;
   if (reach > 0 && w.physics.castRay(p.position, along, reach, p.owner, hit)) {
     copyVec(hit.point, p.position);
     p.active = false;
-    land(w, p.owner, p.weapon, hit, along);
+    land(w, p.owner, p.weapon, hit, along, source.mount, source.shot);
     return;
   }
   p.position.x += along.x * Math.max(0, reach);

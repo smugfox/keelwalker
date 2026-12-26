@@ -9,6 +9,8 @@ const blank = (): SimEvent => ({
   weapon: null,
   position: { x: 0, y: 0, z: 0 },
   value: 0,
+  mount: null,
+  shot: -1,
 });
 
 /** Reuses its records. It grows only when a frame has more events than any before it. */
@@ -32,6 +34,8 @@ export class EventQueue implements EventReader {
     e.weapon = null;
     e.position.x = e.position.y = e.position.z = 0;
     e.value = 0;
+    e.mount = null;
+    e.shot = -1;
     return e;
   }
 

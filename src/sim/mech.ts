@@ -1,5 +1,5 @@
 import { NERVE } from '../data/enemies';
-import { DAMAGE, HEAT } from '../data/rules';
+import { HEAT } from '../data/rules';
 import { WEAPONS } from '../data/weapons';
 import type {
   ChassisSpec,
@@ -14,6 +14,7 @@ import type {
   Vec3,
   WeaponState,
 } from '../types';
+import { checkLoadout } from './loadout';
 import { copyVec, vec } from './math';
 
 export const PARTS: readonly PartId[] = ['hull', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg'];
@@ -67,8 +68,8 @@ const createWeapons = (loadout: Loadout): WeaponState[] => {
 
 export const createMech = (id: number, unit: UnitSpec, spec: ChassisSpec): MechState => {
   const weapons = createWeapons(unit.loadout);
-  const tons = weapons.reduce((sum, w) => sum + WEAPONS[w.id].tons, 0);
-  const plating = 1 + Math.max(0, spec.payload - tons) * DAMAGE.platingPerSpareTon;
+  // The same sum the mech lab shows.
+  const plating = 1 + checkLoadout(unit.loadout, spec).bonusPlating;
   return {
     id,
     team: unit.team,
@@ -113,6 +114,8 @@ export interface Salvo {
   timer: number;
   /** Unit id the flares home on, or -1. */
   target: number;
+  /** The shot id of the next flare. */
+  shot: number;
 }
 
 /** Per-mech memory that isn't part of the public state. */
@@ -123,6 +126,8 @@ export interface MechMemory {
   recenterHeld: boolean;
   /** By weapon index: this trigger press already clicked on an empty magazine. */
   dryFired: boolean[];
+  /** By weapon index: the shot id of its last pull. A beam keeps it for the whole burn. */
+  shots: number[];
   /** By weapon index: what is still to come of a salvo. */
   salvos: Salvo[];
   /** By weapon index: rounds the repair pad has started to load, below 1. */
@@ -144,7 +149,8 @@ export const createMemory = (weapons: number): MechMemory => ({
   overrideHeld: false,
   recenterHeld: false,
   dryFired: Array.from({ length: weapons }, () => false),
-  salvos: Array.from({ length: weapons }, () => ({ left: 0, timer: 0, target: -1 })),
+  shots: Array.from({ length: weapons }, () => -1),
+  salvos: Array.from({ length: weapons }, () => ({ left: 0, timer: 0, target: -1, shot: -1 })),
   loading: Array.from({ length: weapons }, () => 0),
   lockTarget: -1,
   aimSolid: false,

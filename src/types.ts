@@ -613,6 +613,17 @@ export interface SimEvent {
   position: Vec3;
   /** Damage, impact speed, footfall force, wave number, or 1 for won and 0 for lost, depending on kind. */
   value: number;
+  /**
+   * For what a mech's weapon did ('fire', 'dryFire', 'impact', and the damage, broken, destroyed events it
+   * caused): the shooter's mount. null otherwise.
+   */
+  mount: MountId | null;
+  /**
+   * Which shot of a mech's weapon it was, or -1. The sim numbers shots from 0 in the order they leave. A beam
+   * is one shot for its whole burn, and each flare of a salvo is its own: for 'fire' this is the first of them,
+   * and `value` is how many shots the pull sent.
+   */
+  shot: number;
 }
 
 export interface EventReader {
