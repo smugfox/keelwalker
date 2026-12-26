@@ -5,6 +5,7 @@ import {
 import { LAYOUTS } from '../../data/layout';
 import { terrainHeight } from '../../data/terrain';
 import type { Loadout, StaticBox } from '../../types';
+import { PaintShop, paintOf } from '../mechs/paints';
 import { type ShipParts, shipDesign } from '../mechs/ship';
 import { trawlerD } from '../mechs/trawlerD';
 import { Kit } from './kit';
@@ -14,7 +15,7 @@ import {
   solidMesh, terrainGeometry,
 } from './stage';
 import { SPRITE_LIGHT, SpriteBatch } from './sprites';
-import { type Maps, armorMaps, concreteMaps, groundMaps, sheetMaps } from './surface';
+import { type Maps, concreteMaps, groundMaps, sheetMaps } from './surface';
 
 /**
  * Direction D: a battlefield late in the day. Low sun through dust haze, broken cloud, dry stony
@@ -558,19 +559,13 @@ export const createLookD = (ctx: LookContext): Look => {
   marks.receiveShadow = true;
   stage.world.add(marks);
 
-  // Two paint jobs: soft blotches in olive and umber, and hard splinters in slate and rust.
-  const paints = [
-    sharpen(armorMaps({ mid: 0x97a283, dark: 0x66594b, splinter: false, seed: 3 })),
-    sharpen(armorMaps({ mid: 0x9da1a8, dark: 0x8f7468, splinter: true, seed: 8 })),
-  ] as const;
-  const styles = paints.map((maps) => ({
-    paint: () => new MeshStandardMaterial({ ...maps, bumpScale: 1.6, roughness: 1, metalness: 0.2, vertexColors: true }),
-  }));
-  // Mech geometry is built once for each kind and fit, and shared by every mech drawn from it.
+  // Paint is the loadout's. Its textures are baked the first time a mech wears it.
+  const shop = new PaintShop(anisotropy);
+  // Mech geometry is built once for each kind, fit and paint, and shared by every mech drawn from it.
   const built = new Map<string, ShipParts>();
   const parts = (loadout: Readonly<Loadout>, enemy: boolean): ShipParts => {
     const { chassis, mounts } = loadout;
-    const key = `${enemy} ${chassis} ${mounts.leftArm?.weapon} ${mounts.rightArm?.weapon} ${mounts.shoulder?.weapon}`;
+    const key = `${enemy} ${paintOf(loadout.paint, enemy)} ${chassis} ${mounts.leftArm?.weapon} ${mounts.rightArm?.weapon} ${mounts.shoulder?.weapon}`;
     let found = built.get(key);
     if (!found) {
       found = trawlerD(LAYOUTS[chassis], loadout, enemy);
@@ -579,6 +574,9 @@ export const createLookD = (ctx: LookContext): Look => {
     }
     return found;
   };
+  // The enemy's paint, for the drones, and the paint of whoever is there from the start.
+  shop.maps('enemy');
+  for (const unit of config.units) shop.maps(paintOf(unit.loadout.paint, unit.team !== 'player'));
   // The mission's enemies are built now, so that a wave arriving doesn't stall the fight.
   if (config.mission) for (const loadout of Object.values(config.mission.loadouts)) parts(loadout, true);
   SPRITE_LIGHT.sun.value.set(SUN.x, SUN.y, SUN.z).normalize();
@@ -592,11 +590,9 @@ export const createLookD = (ctx: LookContext): Look => {
     design(unit, index) {
       const layout = LAYOUTS[unit.loadout.chassis];
       const enemy = unit.team !== 'player';
-      const style = styles[enemy ? 1 : 0] ?? styles[0];
-      if (!style) throw new Error('no paint');
-      return stage.adopt(index, shipDesign(parts(unit.loadout, enemy), style, layout));
+      return stage.adopt(index, shipDesign(parts(unit.loadout, enemy), shop.style(paintOf(unit.loadout.paint, enemy)), layout));
     },
-    dronePaint: () => new MeshStandardMaterial({ ...paints[1], bumpScale: 1.6, roughness: 1, metalness: 0.2, vertexColors: true }),
+    dronePaint: () => shop.material('enemy'),
     sitePaint: () => ({
       concrete: new MeshStandardMaterial({ ...concrete, bumpScale: 1.5, roughness: 1, metalness: 0, vertexColors: true }),
       sheet: new MeshStandardMaterial({ ...sheet, bumpScale: 1, roughness: 1, metalness: 0.1, vertexColors: true }),

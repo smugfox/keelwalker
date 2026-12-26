@@ -1,39 +1,13 @@
 import { LAYOUTS } from '../../data/layout';
 import type { ChassisLayout, Loadout, WeaponId } from '../../types';
 import type { Kit, P2, Place } from '../world/kit';
+import { PAINTS, type PaintD, paintOf } from './paints';
 import { ALONG_X, ALONG_Z, Draft, SLOTS, type ShipParts } from './ship';
 
 /**
  * The Trawler as a 55 ton war machine: a hunched hull between wide shoulders, a small armored
  * cockpit high in the nose, weapon pods for arms, and thick legs on exposed joints.
  */
-export interface PaintD {
-  base: number;
-  /** Second shade of the base coat, for overlapping plates. */
-  alt: number;
-  /** Frames and structure under the armor. */
-  dark: number;
-  metal: number;
-  steel: number;
-  cable: number;
-  glass: number;
-  /** Stenciled numbers. */
-  mark: number;
-  /** Unit stripe. */
-  stripe: number;
-  light: number;
-  lens: number;
-  number: string;
-}
-
-export const PLAYER_D: PaintD = {
-  base: 0x58573f, alt: 0x4b4e39, dark: 0x2a2b26, metal: 0x4b4c4c, steel: 0x9b9c9a, cable: 0x1a1a1b, glass: 0x0a1014,
-  mark: 0xb5af92, stripe: 0x7c3423, light: 0xffe9b8, lens: 0x9fe8ff, number: '27',
-};
-export const ENEMY_D: PaintD = {
-  base: 0x777a7d, alt: 0x64686c, dark: 0x2b2c2f, metal: 0x444446, steel: 0x8e8f92, cable: 0x161617, glass: 0x140c0c,
-  mark: 0xc9c9c2, stripe: 0xb08a2a, light: 0xff3b24, lens: 0xff8a5c, number: '61',
-};
 
 const SOOT = 0x1c1a18;
 const DUST = 0x6f6554;
@@ -501,9 +475,11 @@ const weather = (d: Draft): void => {
  * The one design serves every chassis until the other two are drawn. It is built to the Trawler's
  * size with this chassis's leg bones, then each moving piece is stretched to the chassis's frame,
  * so joints and hitboxes stay where the layout puts them.
+ *
+ * The side decides the hull's shape, `enemy`. The loadout decides its paint.
  */
 export const trawlerD = (layout: ChassisLayout, loadout: Readonly<Loadout>, enemy: boolean): ShipParts => {
-  const p = enemy ? ENEMY_D : PLAYER_D;
+  const p = PAINTS[paintOf(loadout.paint, enemy)].colors;
   const d = new Draft();
   const own = LAYOUTS.trawler.boxes.hull.half;
   const tall = layout.boxes.hull.half.y / own.y;

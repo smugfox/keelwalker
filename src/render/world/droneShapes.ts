@@ -4,7 +4,7 @@
  */
 import type { BufferGeometry } from 'three';
 import { DRONES } from '../../data/drones';
-import { ENEMY_D } from '../mechs/trawlerD';
+import { ENEMY_D } from '../mechs/paints';
 import { Kit, type P2 } from './kit';
 
 /** How high the crawler's turret ring and its gun sit above the ground. */
