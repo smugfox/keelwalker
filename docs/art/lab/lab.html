@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mech lab: mockup</title>
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<div class="frame">
+<div class="hdr"><b class="s20">Mech lab</b><span class="s13 dim">Saved</span><span class="grow"></span>
+
+<span class="btn"><span class="key">Esc</span> Back</span><span class="btn"><span class="key">R</span> Reset</span><span class="btn primary"><span class="key">L</span> Launch: Pumphouse</span></div>
+<div class="cols main">
+<div class="col">
+<div class="lbl"><span>Chassis</span><span class="x">Hull, arms, legs: plating / frame</span></div>
+<div class="ctab" role="radiogroup" aria-label="Chassis">
+<div class="k"></div><div class="head" role="radio" aria-checked="false" tabindex="-1"><b>Skiff</b><span>30 t</span></div><div class="head on" role="radio" aria-checked="true" tabindex="0"><b><span class="mark">&#9679;</span>Trawler</b><span>55 t</span></div><div class="head" role="radio" aria-checked="false" tabindex="-1"><b>Icebreaker</b><span>85 t</span></div>
+<div class="k">Role</div><div class=""><span class="s13 role">Scout</span></div><div class="on"><span class="s13 role">All-rounder</span></div><div class=""><span class="s13 role">Brawler</span></div>
+<div class="k">Speed m/s</div><div class="">24</div><div class="on">17</div><div class="">11</div>
+<div class="k">Turn &deg;/s</div><div class="">75</div><div class="on">52</div><div class="">34</div>
+<div class="k">Twist &deg;/s</div><div class="">130</div><div class="on">95</div><div class="">65</div>
+<div class="k">Payload t</div><div class=""><b>14</b></div><div class="on"><b>22</b></div><div class=""><b>31</b></div>
+<div class="k">Height m</div><div class="">8.8</div><div class="on">11.0</div><div class="">13.0</div>
+<div class="k">Hull</div><div class="">52 / 40</div><div class="on">84 / 62</div><div class="">130 / 98</div>
+<div class="k">Arms</div><div class="">28 / 20</div><div class="on">45 / 33</div><div class="">70 / 52</div>
+<div class="k">Legs</div><div class="">40 / 28</div><div class="on last">62 / 46</div><div class="">100 / 72</div>
+</div>
+<div class="gap"></div>
+<div class="lbl"><span>Paint</span></div>
+<div class="paints" role="radiogroup" aria-label="Paint"><div class="paint is-on" role="radio" aria-checked="true"><span class="sw" style="background:linear-gradient(135deg, #58573f 0 55%, #3a3a2b 55%);--stripe:#7c3423"></span><span class="nm">Olive<span class="pat">Blotch</span></span></div><div class="paint" role="radio" aria-checked="false"><span class="sw" style="background:linear-gradient(135deg, #8f7f5e 0 55%, #64563f 55%);--stripe:#2f3b33"></span><span class="nm">Sand<span class="pat">Blotch</span></span></div><div class="paint" role="radio" aria-checked="false"><span class="sw" style="background:linear-gradient(135deg, #624236 0 55%, #41302a 55%);--stripe:#b5af92"></span><span class="nm">Primer<span class="pat">Splinter</span></span></div><div class="paint" role="radio" aria-checked="false"><span class="sw" style="background:linear-gradient(135deg, #4b5049 0 55%, #2c302b 55%);--stripe:#a8842c"></span><span class="nm">Soot<span class="pat">Splinter</span></span></div></div>
+</div>
+<div class="stage">
+<h1>Trawler<span>All-rounder &middot; 55 t</span></h1>
+<div class="mechbox c-trawler">
+<img src="img/trawler-default.png" alt="Trawler with the current loadout, seen from the front left">
+<svg viewBox="0 0 840 1050" preserveAspectRatio="none" aria-hidden="true"><line x1="4" y1="987" x2="4" y2="226.5"/><line x1="4" y1="987" x2="22" y2="987"/><line x1="4" y1="928.5" x2="12" y2="928.5"/><line x1="4" y1="870" x2="12" y2="870"/><line x1="4" y1="811.5" x2="12" y2="811.5"/><line x1="4" y1="753" x2="12" y2="753"/><line x1="4" y1="694.5" x2="22" y2="694.5"/><line x1="4" y1="636" x2="12" y2="636"/><line x1="4" y1="577.5" x2="12" y2="577.5"/><line x1="4" y1="519" x2="12" y2="519"/><line x1="4" y1="460.5" x2="12" y2="460.5"/><line x1="4" y1="402" x2="22" y2="402"/><line x1="4" y1="343.5" x2="12" y2="343.5"/><line x1="4" y1="285" x2="12" y2="285"/><line x1="4" y1="226.5" x2="12" y2="226.5"/><line class="hot" x1="4" y1="343.5" x2="34" y2="343.5"/><line x1="34" y1="343.5" x2="230" y2="343.5" stroke-dasharray="2 5"/><polyline class="wide sel" points="714,600 660,535"/><polyline class="tight sel" points="640,615 585,583"/><path class="hot" d="M510,503V487H526 M644,487H660V503 M660,567V583H644 M526,583H510V567"/><polyline class="wide" points="110,485 165,527"/><polyline class="tight" points="150,490 205,487"/><polyline class="wide" points="697,222 550,305"/><polyline class="tight" points="588,180 465,240"/></svg>
+<span class="tick" style="top:94.00%">0 m</span><span class="tick" style="top:66.14%">5 m</span><span class="tick own" style="top:32.71%">11.0 m</span>
+<div class="mtag t-leftArm is-on">L arm &middot; grp 1<b>Arc cutter</b></div><div class="mtag t-rightArm">R arm &middot; grp 2<b>Deck gun</b></div><div class="mtag t-shoulder">Shldr &middot; grp 3<b>Flare rack</b></div>
+</div>
+<div class="view"><span class="key">Q</span> <span class="key">E</span> turn &nbsp; <span class="key">Home</span> front</div>
+</div>
+<div class="col">
+<div class="lbl"><span>Mounts</span><span>Fire group: 1 <span class="key">LMB</span> 2 <span class="key">RMB</span> 3 <span class="key">MMB</span></span></div>
+<div class="row mount is-on"><span class="slot">Left arm</span><span class="name">Arc cutter</span><span class="r">5 t</span><span class="grp" role="radiogroup" aria-label="Fire group"><i class="is-on">1</i><i class="">2</i><i class="">3</i></span></div>
+<div class="row mount"><span class="slot">Right arm</span><span class="name">Deck gun</span><span class="r">10 t</span><span class="grp" role="radiogroup" aria-label="Fire group"><i class="">1</i><i class="is-on">2</i><i class="">3</i></span></div>
+<div class="row mount"><span class="slot">Shoulder</span><span class="name">Flare rack</span><span class="r">7 t</span><span class="grp" role="radiogroup" aria-label="Fire group"><i class="">1</i><i class="">2</i><i class="is-on">3</i></span></div>
+<div class="gap"></div>
+<div class="lbl"><span>Fit left arm</span><span>arm weapons</span></div>
+<div role="listbox" aria-label="Weapons for the left arm">
+<div class="row thead"><span class="name">Weapon</span><span>t</span><span>Dmg</span><span>Heat</span><span>Cycle</span><span>Range</span><span>Ammo</span></div>
+<div class="row opt is-empty" role="option" aria-selected="false"><span class="name">Empty</span><span>0</span><span class="dim">&ndash;</span><span class="dim">&ndash;</span><span class="dim">&ndash;</span><span class="dim">&ndash;</span><span class="dim">&ndash;</span></div>
+<div class="row opt is-on" role="option" aria-selected="true"><span class="name">Arc cutter</span><span>5</span><span>34</span><span>24</span><span>4.5</span><span>450</span><span><span title="No ammo needed">&infin;</span></span></div>
+<div class="row opt" role="option" aria-selected="false"><span class="name">Needle array</span><span>3</span><span>12</span><span>7</span><span>1.1</span><span>250</span><span><span title="No ammo needed">&infin;</span></span></div>
+<div class="row opt" role="option" aria-selected="false"><span class="name">Rivet gun</span><span class="warn" title="Would be over payload">6!</span><span>1.5</span><span>0.8</span><span>0.12</span><span>300</span><span>400</span></div>
+<div class="row opt" role="option" aria-selected="false"><span class="name">Deck gun</span><span class="warn" title="Would be over payload">10!</span><span>50</span><span>14</span><span>5</span><span>650</span><span>16</span></div>
+<div class="row opt is-off" role="option" aria-disabled="true"><span class="name">Flare rack</span><span class="why">Shoulder mount only</span></div>
+<div class="row opt is-off" role="option" aria-disabled="true"><span class="name">Depth mortar</span><span class="why">Shoulder mount only</span></div>
+<div class="inspect plain"><b>Arc cutter.</b> Beam. Must be held on target for 0.7 s. 7.6 damage and 5.3 heat a second.</div>
+</div>
+</div>
+</div>
+<div class="cols band">
+<div class="inst"><div class="lbl"><span>Firepower</span><span>All firing, all hits</span></div>
+<div class="read"><span class="big">26.7</span><span class="cap">damage a second</span></div>
+<div class="lines"><span class="slot">L arm</span><span>Arc cutter</span><span class="r">7.6</span><span class="slot">R arm</span><span>Deck gun</span><span class="r">10.0</span><span class="slot">Shldr</span><span>Flare rack</span><span class="r">9.2</span></div></div>
+<div class="inst"><div class="lbl"><span>Payload and plating</span><span><b>22</b> of <b>22 t</b> used<span class="x"> &middot; each spare ton adds 2.5% plating</span></span></div>
+<div class="read"><span class="big">+0%</span><span class="cap">plating</span></div>
+<div class="bar" role="img" aria-label="22 of 22 tons used"><div class="w" style="width:22.727%">5 t</div><div class="w" style="width:45.455%">10 t</div><div class="w" style="width:31.818%">7 t</div><div class="limit" style="left:100.000%"></div></div><div class="under"><span style="width:22.727%">L arm</span><span style="width:45.455%">R arm</span><span style="width:31.818%">Shldr</span></div><div class="foot">Plating: hull <b>84</b> &middot; arms <b>45</b> &middot; legs <b>62</b><span class="x"> &middot; frame does not change</span></div></div>
+<div class="inst heat"><div class="lbl"><span>Sustained fire</span><span>Every trigger held, from cold</span></div>
+<div class="read"><span class="big">15.0 s</span><span class="cap">to shutdown</span></div>
+<div class="trace"><svg viewBox="0 0 60 100" preserveAspectRatio="none" aria-hidden="true"><line class="lim" x1="0" y1="0" x2="60" y2="0"/><line class="wrn" x1="0" y1="30" x2="60" y2="30"/><polyline class="heat" points="0.00,100.0 0.25,61.2 0.50,54.4 0.75,49.3 1.00,51.0 1.25,52.8 1.50,54.5 1.75,56.3 2.00,58.0 2.25,59.8 2.50,61.5 2.75,63.3 3.00,65.0 3.25,66.8 3.50,68.5 3.75,70.3 4.00,72.0 4.25,73.8 4.50,75.5 4.75,68.7 5.00,61.9 5.25,42.8 5.50,44.5 5.75,46.3 6.00,48.0 6.25,31.8 6.50,33.5 6.75,35.3 7.00,37.0 7.25,38.7 7.50,40.5 7.75,42.2 8.00,44.0 8.25,45.8 8.50,47.5 8.75,49.3 9.00,51.0 9.25,44.2 9.50,37.4 9.75,32.3 10.00,34.0 10.25,21.5 10.50,23.0 10.75,24.5 11.00,25.9 11.25,27.4 11.50,28.9 11.75,30.5 12.00,32.2 12.25,15.7 12.50,17.2 12.75,18.7 13.00,20.2 13.25,21.7 13.50,23.2 13.75,16.1 14.00,9.0 14.25,3.6 14.50,5.1 14.75,6.6 15.00,8.1 15.02,0.0"/><line class="stop" x1="15.016666666666667" y1="0" x2="15.016666666666667" y2="100"/></svg><span class="y100">Shutdown</span><span class="y70">Warning</span><span class="x0">0</span><span class="x60">60 s</span><span class="xs" style="left:25.03%">15.0 s</span></div>
+<div class="foot">Heat in <b>11.1</b> a second &middot; cooling <b>7.0</b> a second</div></div>
+</div>
+<div class="ftr"><span><b>Tab</b> next section</span><span><b>&uarr; &darr; &larr; &rarr;</b> move</span><span><b>Enter</b> fit</span><span><b>1 2 3</b> fire group</span><span><b>Del</b> empty the mount</span><span><b>Q E</b> turn mech</span><span class="grow"></span><span class="x">Hovering or focusing a part shows what it would change</span></div>
+</div>
+<section class="note"><h2>State 1. A part is previewed</h2><p>Keyboard focus is on Needle array in the right arm list (the caret and the outline). Mouse hover does the same thing. The mech shows the part in dashed brackets, the three instruments show what would change, and nothing is fitted until Enter or a click. Plating goes up, and fire time goes down: the trade-off in one glance.</p></section>
+<div class="frame">
+<div class="hdr"><b class="s20">Mech lab</b><span class="s13 dim">Saved</span><span class="grow"></span>
+
+<span class="btn"><span class="key">Esc</span> Back</span><span class="btn"><span class="key">R</span> Reset</span><span class="btn primary"><span class="key">L</span> Launch: Pumphouse</span></div>
+<div class="cols main">
+<div class="col">
+<div class="lbl"><span>Chassis</span><span class="x">Hull, arms, legs: plating / frame</span></div>
+<div class="ctab" role="radiogroup" aria-label="Chassis">
+<div class="k"></div><div class="head" role="radio" aria-checked="false" tabindex="-1"><b>Skiff</b><span>30 t</span></div><div class="head on" role="radio" aria-checked="true" tabindex="0"><b><span class="mark">&#9679;</span>Trawler</b><span>55 t</span></div><div class="head" role="radio" aria-checked="false" tabindex="-1"><b>Icebreaker</b><span>85 t</span></div>
+<div class="k">Role</div><div class=""><span class="s13 role">Scout</span></div><div class="on"><span class="s13 role">All-rounder</span></div><div class=""><span class="s13 role">Brawler</span></div>
+<div class="k">Speed m/s</div><div class="">24</div><div class="on">17</div><div class="">11</div>
+<div class="k">Turn &deg;/s</div><div class="">75</div><div class="on">52</div><div class="">34</div>
+<div class="k">Twist &deg;/s</div><div class="">130</div><div class="on">95</div><div class="">65</div>
+<div class="k">Payload t</div><div class=""><b>14</b></div><div class="on"><b>22</b></div><div class=""><b>31</b></div>
+<div class="k">Height m</div><div class="">8.8</div><div class="on">11.0</div><div class="">13.0</div>
+<div class="k">Hull</div><div class="">52 / 40</div><div class="on">84 / 62</div><div class="">130 / 98</div>
+<div class="k">Arms</div><div class="">28 / 20</div><div class="on">45 / 33</div><div class="">70 / 52</div>
+<div class="k">Legs</div><div class="">40 / 28</div><div class="on last">62 / 46</div><div class="">100 / 72</div>
+</div>
+<div class="gap"></div>
+<div class="lbl"><span>Paint</span></div>
+<div class="paints" role="radiogroup" aria-label="Paint"><div class="paint is-on" role="radio" aria-checked="true"><span class="sw" style="background:linear-gradient(135deg, #58573f 0 55%, #3a3a2b 55%);--stripe:#7c3423"></span><span class="nm">Olive<span class="pat">Blotch</span></span></div><div class="paint" role="radio" aria-checked="false"><span class="sw" style="background:linear-gradient(135deg, #8f7f5e 0 55%, #64563f 55%);--stripe:#2f3b33"></span><span class="nm">Sand<span class="pat">Blotch</span></span></div><div class="paint" role="radio" aria-checked="false"><span class="sw" style="background:linear-gradient(135deg, #624236 0 55%, #41302a 55%);--stripe:#b5af92"></span><span class="nm">Primer<span class="pat">Splinter</span></span></div><div class="paint" role="radio" aria-checked="false"><span class="sw" style="background:linear-gradient(135deg, #4b5049 0 55%, #2c302b 55%);--stripe:#a8842c"></span><span class="nm">Soot<span class="pat">Splinter</span></span></div></div>
+</div>
+<div class="stage">
+<h1>Trawler<span>All-rounder &middot; 55 t</span></h1>
+<div class="mechbox c-trawler">
+<img src="img/trawler-needle.png" alt="Trawler with the current loadout, seen from the front left">
+<svg viewBox="0 0 840 1050" preserveAspectRatio="none" aria-hidden="true"><line x1="4" y1="987" x2="4" y2="226.5"/><line x1="4" y1="987" x2="22" y2="987"/><line x1="4" y1="928.5" x2="12" y2="928.5"/><line x1="4" y1="870" x2="12" y2="870"/><line x1="4" y1="811.5" x2="12" y2="811.5"/><line x1="4" y1="753" x2="12" y2="753"/><line x1="4" y1="694.5" x2="22" y2="694.5"/><line x1="4" y1="636" x2="12" y2="636"/><line x1="4" y1="577.5" x2="12" y2="577.5"/><line x1="4" y1="519" x2="12" y2="519"/><line x1="4" y1="460.5" x2="12" y2="460.5"/><line x1="4" y1="402" x2="22" y2="402"/><line x1="4" y1="343.5" x2="12" y2="343.5"/><line x1="4" y1="285" x2="12" y2="285"/><line x1="4" y1="226.5" x2="12" y2="226.5"/><line class="hot" x1="4" y1="343.5" x2="34" y2="343.5"/><line x1="34" y1="343.5" x2="230" y2="343.5" stroke-dasharray="2 5"/><polyline class="wide" points="714,600 660,535"/><polyline class="tight" points="640,615 585,583"/><polyline class="wide sel" points="110,485 165,527"/><polyline class="tight sel" points="150,490 205,487"/><path class="dash" d="M165,503V487H181 M229,487H245V503 M245,551V567H229 M181,567H165V551"/><polyline class="wide" points="697,222 550,305"/><polyline class="tight" points="588,180 465,240"/></svg>
+<span class="tick" style="top:94.00%">0 m</span><span class="tick" style="top:66.14%">5 m</span><span class="tick own" style="top:32.71%">11.0 m</span>
+<div class="mtag t-leftArm">L arm &middot; grp 1<b>Arc cutter</b></div><div class="mtag t-rightArm is-on is-preview">R arm &middot; <em>preview</em><b>Needle array</b></div><div class="mtag t-shoulder">Shldr &middot; grp 3<b>Flare rack</b></div>
+</div>
+<div class="view"><span class="key">Q</span> <span class="key">E</span> turn &nbsp; <span class="key">Home</span> front</div>
+</div>
+<div class="col">
+<div class="lbl"><span>Mounts</span><span>Fire group: 1 <span class="key">LMB</span> 2 <span class="key">RMB</span> 3 <span class="key">MMB</span></span></div>
+<div class="row mount"><span class="slot">Left arm</span><span class="name">Arc cutter</span><span class="r">5 t</span><span class="grp" role="radiogroup" aria-label="Fire group"><i class="is-on">1</i><i class="">2</i><i class="">3</i></span></div>
+<div class="row mount is-on"><span class="slot">Right arm</span><span class="name">Deck gun</span><span class="r">10 t</span><span class="grp" role="radiogroup" aria-label="Fire group"><i class="">1</i><i class="is-on">2</i><i class="">3</i></span></div>
+<div class="row mount"><span class="slot">Shoulder</span><span class="name">Flare rack</span><span class="r">7 t</span><span class="grp" role="radiogroup" aria-label="Fire group"><i class="">1</i><i class="">2</i><i class="is-on">3</i></span></div>
+<div class="gap"></div>
+<div class="lbl"><span>Fit right arm</span><span>arm weapons</span></div>
+<div role="listbox" aria-label="Weapons for the right arm">
+<div class="row thead"><span class="name">Weapon</span><span>t</span><span>Dmg</span><span>Heat</span><span>Cycle</span><span>Range</span><span>Ammo</span></div>
+<div class="row opt is-empty" role="option" aria-selected="false"><span class="name">Empty</span><span>0</span><span class="dim">&ndash;</span><span class="dim">&ndash;</span><span class="dim">&ndash;</span><span class="dim">&ndash;</span><span class="dim">&ndash;</span></div>
+<div class="row opt" role="option" aria-selected="false"><span class="name">Arc cutter</span><span>5</span><span>34</span><span>24</span><span>4.5</span><span>450</span><span><span title="No ammo needed">&infin;</span></span></div>
+<div class="row opt is-focus" role="option" aria-selected="false"><span class="name">Needle array</span><span>3</span><span>12</span><span>7</span><span>1.1</span><span>250</span><span><span title="No ammo needed">&infin;</span></span></div>
+<div class="row opt" role="option" aria-selected="false"><span class="name">Rivet gun</span><span>6</span><span>1.5</span><span>0.8</span><span>0.12</span><span>300</span><span>400</span></div>
+<div class="row opt is-on" role="option" aria-selected="true"><span class="name">Deck gun</span><span>10</span><span>50</span><span>14</span><span>5</span><span>650</span><span>16</span></div>
+<div class="row opt is-off" role="option" aria-disabled="true"><span class="name">Flare rack</span><span class="why">Shoulder mount only</span></div>
+<div class="row opt is-off" role="option" aria-disabled="true"><span class="name">Depth mortar</span><span class="why">Shoulder mount only</span></div>
+<div class="inspect plain"><b>Needle array.</b> Fast short pulse. 10.9 damage and 6.4 heat a second.</div>
+</div>
+</div>
+</div>
+<div class="cols band">
+<div class="inst"><div class="lbl"><span>Firepower</span><span>All firing, all hits</span></div>
+<div class="read"><span class="big">27.6</span><span class="delta">&#9650; 0.9 more</span><span class="cap">damage a second</span></div>
+<div class="lines"><span class="slot">L arm</span><span>Arc cutter</span><span class="r">7.6</span><span class="slot">R arm</span><span>Needle array <span class="s13 dim">preview</span></span><span class="r">10.9</span><span class="slot">Shldr</span><span>Flare rack</span><span class="r">9.2</span></div></div>
+<div class="inst"><div class="lbl"><span>Payload and plating</span><span><b>15</b> of <b>22 t</b> used<span class="x"> &middot; each spare ton adds 2.5% plating</span></span></div>
+<div class="read"><span class="big">+17.5%</span><span class="delta">&#9650; 17.5 more</span><span class="cap">plating</span></div>
+<div class="bar" role="img" aria-label="15 of 22 tons used"><div class="w" style="width:22.727%">5 t</div><div class="w cand" style="width:13.636%">3 t</div><div class="w" style="width:31.818%">7 t</div><div class="spare" style="width:31.818%">7 t</div><div class="limit" style="left:100.000%"></div></div><div class="under"><span style="width:22.727%">L arm</span><span style="width:13.636%">R arm</span><span style="width:31.818%">Shldr</span><span style="width:31.818%">Spare</span></div><div class="foot">Plating: hull <b><span class="was">84 &rarr;</span> 99</b> &middot; arms <b><span class="was">45 &rarr;</span> 53</b> &middot; legs <b><span class="was">62 &rarr;</span> 73</b><span class="x"> &middot; frame does not change</span></div></div>
+<div class="inst heat"><div class="lbl"><span>Sustained fire</span><span>Every trigger held, from cold</span></div>
+<div class="read"><span class="big">9.4 s</span><span class="delta warn">&#9660; 5.6 s shorter</span><span class="cap">to shutdown</span></div>
+<div class="trace"><svg viewBox="0 0 60 100" preserveAspectRatio="none" aria-hidden="true"><line class="lim" x1="0" y1="0" x2="60" y2="0"/><line class="wrn" x1="0" y1="30" x2="60" y2="30"/><polyline class="old" points="0.00,100.0 0.25,61.2 0.50,54.4 0.75,49.3 1.00,51.0 1.25,52.8 1.50,54.5 1.75,56.3 2.00,58.0 2.25,59.8 2.50,61.5 2.75,63.3 3.00,65.0 3.25,66.8 3.50,68.5 3.75,70.3 4.00,72.0 4.25,73.8 4.50,75.5 4.75,68.7 5.00,61.9 5.25,42.8 5.50,44.5 5.75,46.3 6.00,48.0 6.25,31.8 6.50,33.5 6.75,35.3 7.00,37.0 7.25,38.7 7.50,40.5 7.75,42.2 8.00,44.0 8.25,45.8 8.50,47.5 8.75,49.3 9.00,51.0 9.25,44.2 9.50,37.4 9.75,32.3 10.00,34.0 10.25,21.5 10.50,23.0 10.75,24.5 11.00,25.9 11.25,27.4 11.50,28.9 11.75,30.5 12.00,32.2 12.25,15.7 12.50,17.2 12.75,18.7 13.00,20.2 13.25,21.7 13.50,23.2 13.75,16.1 14.00,9.0 14.25,3.6 14.50,5.1 14.75,6.6 15.00,8.1 15.02,0.0"/><polyline class="cand" points="0.00,100.0 0.25,68.2 0.50,61.4 0.75,56.3 1.00,58.0 1.25,52.8 1.50,54.5 1.75,56.3 2.00,58.0 2.25,52.8 2.50,54.5 2.75,56.3 3.00,58.0 3.25,59.8 3.50,54.5 3.75,56.3 4.00,58.0 4.25,59.8 4.50,54.5 4.75,47.7 5.00,40.9 5.25,35.8 5.50,37.5 5.75,32.3 6.00,34.0 6.25,17.5 6.50,19.0 6.75,13.5 7.00,14.9 7.25,16.4 7.50,17.9 7.75,12.4 8.00,13.9 8.25,15.4 8.50,16.9 8.75,18.4 9.00,12.8 9.25,5.8 9.45,0.0"/><line class="stop" x1="9.45" y1="0" x2="9.45" y2="100"/></svg><span class="y100">Shutdown</span><span class="y70">Warning</span><span class="x0">0</span><span class="x60">60 s</span><span class="xs" style="left:15.75%">9.4 s</span></div>
+<div class="foot">Heat in <b>14.7</b> a second &middot; cooling <b>7.0</b> a second</div></div>
+</div>
+<div class="ftr"><span><b>Tab</b> next section</span><span><b>&uarr; &darr; &larr; &rarr;</b> move</span><span><b>Enter</b> fit</span><span><b>1 2 3</b> fire group</span><span><b>Del</b> empty the mount</span><span><b>Q E</b> turn mech</span><span class="grow"></span><span class="x">Hovering or focusing a part shows what it would change</span></div>
+</div>
+<section class="note"><h2>State 2. Invalid: over payload</h2><p>Depth mortar on the shoulder makes 23 t on a 22 t chassis. The loadout is allowed to exist so that it can be fixed from any mount. It says why in the payload instrument and beside Launch. Launch is dashed and does nothing; it can still take focus (shown), so a keyboard user reads the reason. Nothing is saved while invalid.</p></section>
+<div class="frame">
+<div class="hdr"><b class="s20">Mech lab</b><span class="s13 bad">Not saved: Over payload by 1 t</span><span class="grow"></span>
+<span class="bad plain">Can't launch: over payload by 1 t.</span>
+<span class="btn"><span class="key">Esc</span> Back</span><span class="btn"><span class="key">R</span> Reset</span><span class="btn primary is-disabled is-focus" aria-disabled="true"><span class="key">L</span> Launch: Pumphouse</span></div>
+<div class="cols main">
+<div class="col">
+<div class="lbl"><span>Chassis</span><span class="x">Hull, arms, legs: plating / frame</span></div>
+<div class="ctab" role="radiogroup" aria-label="Chassis">
+<div class="k"></div><div class="head" role="radio" aria-checked="false" tabindex="-1"><b>Skiff</b><span>30 t</span></div><div class="head on" role="radio" aria-checked="true" tabindex="0"><b><span class="mark">&#9679;</span>Trawler</b><span>55 t</span></div><div class="head" role="radio" aria-checked="false" tabindex="-1"><b>Icebreaker</b><span>85 t</span></div>
+<div class="k">Role</div><div class=""><span class="s13 role">Scout</span></div><div class="on"><span class="s13 role">All-rounder</span></div><div class=""><span class="s13 role">Brawler</span></div>
+<div class="k">Speed m/s</div><div class="">24</div><div class="on">17</div><div class="">11</div>
+<div class="k">Turn &deg;/s</div><div class="">75</div><div class="on">52</div><div class="">34</div>
+<div class="k">Twist &deg;/s</div><div class="">130</div><div class="on">95</div><div class="">65</div>
+<div class="k">Payload t</div><div class=""><b>14</b></div><div class="on"><b>22</b></div><div class=""><b>31</b></div>
+<div class="k">Height m</div><div class="">8.8</div><div class="on">11.0</div><div class="">13.0</div>
+<div class="k">Hull</div><div class="">52 / 40</div><div class="on">84 / 62</div><div class="">130 / 98</div>
+<div class="k">Arms</div><div class="">28 / 20</div><div class="on">45 / 33</div><div class="">70 / 52</div>
+<div class="k">Legs</div><div class="">40 / 28</div><div class="on last">62 / 46</div><div class="">100 / 72</div>
+</div>
+<div class="gap"></div>
+<div class="lbl"><span>Paint</span></div>
+<div class="paints" role="radiogroup" aria-label="Paint"><div class="paint is-on" role="radio" aria-checked="true"><span class="sw" style="background:linear-gradient(135deg, #58573f 0 55%, #3a3a2b 55%);--stripe:#7c3423"></span><span class="nm">Olive<span class="pat">Blotch</span></span></div><div class="paint" role="radio" aria-checked="false"><span class="sw" style="background:linear-gradient(135deg, #8f7f5e 0 55%, #64563f 55%);--stripe:#2f3b33"></span><span class="nm">Sand<span class="pat">Blotch</span></span></div><div class="paint" role="radio" aria-checked="false"><span class="sw" style="background:linear-gradient(135deg, #624236 0 55%, #41302a 55%);--stripe:#b5af92"></span><span class="nm">Primer<span class="pat">Splinter</span></span></div><div class="paint" role="radio" aria-checked="false"><span class="sw" style="background:linear-gradient(135deg, #4b5049 0 55%, #2c302b 55%);--stripe:#a8842c"></span><span class="nm">Soot<span class="pat">Splinter</span></span></div></div>
+</div>
+<div class="stage">
+<h1>Trawler<span>All-rounder &middot; 55 t</span></h1>
+<div class="mechbox c-trawler">
+<img src="img/trawler-over.png" alt="Trawler with the current loadout, seen from the front left">
+<svg viewBox="0 0 840 1050" preserveAspectRatio="none" aria-hidden="true"><line x1="4" y1="987" x2="4" y2="226.5"/><line x1="4" y1="987" x2="22" y2="987"/><line x1="4" y1="928.5" x2="12" y2="928.5"/><line x1="4" y1="870" x2="12" y2="870"/><line x1="4" y1="811.5" x2="12" y2="811.5"/><line x1="4" y1="753" x2="12" y2="753"/><line x1="4" y1="694.5" x2="22" y2="694.5"/><line x1="4" y1="636" x2="12" y2="636"/><line x1="4" y1="577.5" x2="12" y2="577.5"/><line x1="4" y1="519" x2="12" y2="519"/><line x1="4" y1="460.5" x2="12" y2="460.5"/><line x1="4" y1="402" x2="22" y2="402"/><line x1="4" y1="343.5" x2="12" y2="343.5"/><line x1="4" y1="285" x2="12" y2="285"/><line x1="4" y1="226.5" x2="12" y2="226.5"/><line class="hot" x1="4" y1="343.5" x2="34" y2="343.5"/><line x1="34" y1="343.5" x2="230" y2="343.5" stroke-dasharray="2 5"/><polyline class="wide" points="714,600 660,535"/><polyline class="tight" points="640,615 585,583"/><polyline class="wide" points="110,485 165,527"/><polyline class="tight" points="150,490 205,487"/><polyline class="wide sel" points="697,222 550,305"/><polyline class="tight sel" points="588,180 465,240"/><path class="hot" d="M380,256V240H396 M534,240H550V256 M550,354V370H534 M396,370H380V354"/></svg>
+<span class="tick" style="top:94.00%">0 m</span><span class="tick" style="top:66.14%">5 m</span><span class="tick own" style="top:32.71%">11.0 m</span>
+<div class="mtag t-leftArm">L arm &middot; grp 1<b>Arc cutter</b></div><div class="mtag t-rightArm">R arm &middot; grp 2<b>Deck gun</b></div><div class="mtag t-shoulder is-on">Shldr &middot; grp 3<b>Depth mortar</b></div>
+</div>
+<div class="view"><span class="key">Q</span> <span class="key">E</span> turn &nbsp; <span class="key">Home</span> front</div>
+</div>
+<div class="col">
+<div class="lbl"><span>Mounts</span><span>Fire group: 1 <span class="key">LMB</span> 2 <span class="key">RMB</span> 3 <span class="key">MMB</span></span></div>
+<div class="row mount"><span class="slot">Left arm</span><span class="name">Arc cutter</span><span class="r">5 t</span><span class="grp" role="radiogroup" aria-label="Fire group"><i class="is-on">1</i><i class="">2</i><i class="">3</i></span></div>
+<div class="row mount"><span class="slot">Right arm</span><span class="name">Deck gun</span><span class="r">10 t</span><span class="grp" role="radiogroup" aria-label="Fire group"><i class="">1</i><i class="is-on">2</i><i class="">3</i></span></div>
+<div class="row mount is-on"><span class="slot">Shoulder</span><span class="name">Depth mortar</span><span class="r">8 t</span><span class="grp" role="radiogroup" aria-label="Fire group"><i class="">1</i><i class="">2</i><i class="is-on">3</i></span></div>
+<div class="gap"></div>
+<div class="lbl"><span>Fit shoulder</span><span>shoulder weapons</span></div>
+<div role="listbox" aria-label="Weapons for the shoulder">
+<div class="row thead"><span class="name">Weapon</span><span>t</span><span>Dmg</span><span>Heat</span><span>Cycle</span><span>Range</span><span>Ammo</span></div>
+<div class="row opt is-empty" role="option" aria-selected="false"><span class="name">Empty</span><span>0</span><span class="dim">&ndash;</span><span class="dim">&ndash;</span><span class="dim">&ndash;</span><span class="dim">&ndash;</span><span class="dim">&ndash;</span></div>
+<div class="row opt" role="option" aria-selected="false"><span class="name">Flare rack</span><span>7</span><span>11&times;5</span><span>18</span><span>6</span><span>600</span><span>70</span></div>
+<div class="row opt is-on" role="option" aria-selected="true"><span class="name">Depth mortar</span><span>8</span><span>45</span><span>16</span><span>6</span><span>500</span><span>14</span></div>
+<div class="row opt is-off" role="option" aria-disabled="true"><span class="name">Arc cutter</span><span class="why">Arm mount only</span></div>
+<div class="row opt is-off" role="option" aria-disabled="true"><span class="name">Needle array</span><span class="why">Arm mount only</span></div>
+<div class="row opt is-off" role="option" aria-disabled="true"><span class="name">Rivet gun</span><span class="why">Arm mount only</span></div>
+<div class="row opt is-off" role="option" aria-disabled="true"><span class="name">Deck gun</span><span class="why">Arm mount only</span></div>
+<div class="inspect plain"><b>Depth mortar.</b> Arcs over cover. 12 m splash. 7.5 damage and 2.7 heat a second.</div>
+</div>
+</div>
+</div>
+<div class="cols band">
+<div class="inst"><div class="lbl"><span>Firepower</span><span>All firing, all hits</span></div>
+<div class="read"><span class="big">25.1</span><span class="cap">damage a second</span></div>
+<div class="lines"><span class="slot">L arm</span><span>Arc cutter</span><span class="r">7.6</span><span class="slot">R arm</span><span>Deck gun</span><span class="r">10.0</span><span class="slot">Shldr</span><span>Depth mortar</span><span class="r">7.5</span></div></div>
+<div class="inst"><div class="lbl"><span>Payload and plating</span><span><b>23</b> of <b>22 t</b> used<span class="x"> &middot; each spare ton adds 2.5% plating</span></span></div>
+<div class="read"><span class="big bad">1 t over</span><span class="cap">payload</span></div>
+<div class="bar" role="img" aria-label="23 of 22 tons used"><div class="w" style="width:21.739%">5 t</div><div class="w" style="width:43.478%">10 t</div><div class="w" style="width:30.435%">8 t</div><div class="over" style="width:4.348%"></div><div class="limit bad" style="left:95.652%"></div></div><div class="under"><span style="width:21.739%">L arm</span><span style="width:43.478%">R arm</span><span style="width:34.783%">Shldr</span></div><div class="msg bad plain">Over payload by 1 t. Swap or empty a mount, or pick a chassis that carries more. You can't launch like this.</div></div>
+<div class="inst heat"><div class="lbl"><span>Sustained fire</span><span>Every trigger held, from cold</span></div>
+<div class="read"><span class="big">18.1 s</span><span class="cap">to shutdown</span></div>
+<div class="trace"><svg viewBox="0 0 60 100" preserveAspectRatio="none" aria-hidden="true"><line class="lim" x1="0" y1="0" x2="60" y2="0"/><line class="wrn" x1="0" y1="30" x2="60" y2="30"/><polyline class="heat" points="0.00,100.0 0.25,63.2 0.50,56.4 0.75,51.3 1.00,53.0 1.25,54.8 1.50,56.5 1.75,58.3 2.00,60.0 2.25,61.8 2.50,63.5 2.75,65.3 3.00,67.0 3.25,68.8 3.50,70.5 3.75,72.3 4.00,74.0 4.25,75.8 4.50,77.5 4.75,70.7 5.00,63.9 5.25,44.8 5.50,46.5 5.75,48.3 6.00,50.0 6.25,35.8 6.50,37.5 6.75,39.3 7.00,41.0 7.25,42.8 7.50,44.5 7.75,46.3 8.00,48.0 8.25,49.8 8.50,51.5 8.75,53.3 9.00,55.0 9.25,48.2 9.50,41.4 9.75,36.3 10.00,38.0 10.25,25.5 10.50,27.0 10.75,28.5 11.00,30.0 11.25,31.7 11.50,33.4 11.75,35.2 12.00,36.9 12.25,22.4 12.50,23.9 12.75,25.4 13.00,26.9 13.25,28.4 13.50,29.9 13.75,22.8 14.00,15.7 14.25,10.3 14.50,11.8 14.75,13.3 15.00,14.8 15.25,2.3 15.50,3.8 15.75,5.2 16.00,6.7 16.25,8.2 16.50,9.7 16.75,11.2 17.00,12.7 17.25,14.2 17.50,15.7 17.75,17.1 18.00,18.6 18.10,0.0"/><line class="stop" x1="18.1" y1="0" x2="18.1" y2="100"/></svg><span class="y100">Shutdown</span><span class="y70">Warning</span><span class="x0">0</span><span class="x60">60 s</span><span class="xs" style="left:30.17%">18.1 s</span></div>
+<div class="foot">Heat in <b>10.8</b> a second &middot; cooling <b>7.0</b> a second</div></div>
+</div>
+<div class="ftr"><span><b>Tab</b> next section</span><span><b>&uarr; &darr; &larr; &rarr;</b> move</span><span><b>Enter</b> fit</span><span><b>1 2 3</b> fire group</span><span><b>Del</b> empty the mount</span><span><b>Q E</b> turn mech</span><span class="grow"></span><span class="x">Hovering or focusing a part shows what it would change</span></div>
+</div>
+<section class="note"><h2>State 3. Empty mount, and a loadout that never overheats</h2><p>Left arm is empty: a dashed name on the mount row, a blanking plate on the model, fire groups off. Its 5 t shows as spare payload. Deck gun and Flare rack together never reach shutdown, so the heat figure reads "No limit", with the peak and the weapon that runs dry first. The Needle array row shows mouse hover. Shoulder weapons in an arm list are disabled, with the reason in the row.</p></section>
+<div class="frame">
+<div class="hdr"><b class="s20">Mech lab</b><span class="s13 dim">Saved</span><span class="grow"></span>
+
+<span class="btn"><span class="key">Esc</span> Back</span><span class="btn"><span class="key">R</span> Reset</span><span class="btn primary"><span class="key">L</span> Launch: Pumphouse</span></div>
+<div class="cols main">
+<div class="col">
+<div class="lbl"><span>Chassis</span><span class="x">Hull, arms, legs: plating / frame</span></div>
+<div class="ctab" role="radiogroup" aria-label="Chassis">
+<div class="k"></div><div class="head" role="radio" aria-checked="false" tabindex="-1"><b>Skiff</b><span>30 t</span></div><div class="head on" role="radio" aria-checked="true" tabindex="0"><b><span class="mark">&#9679;</span>Trawler</b><span>55 t</span></div><div class="head" role="radio" aria-checked="false" tabindex="-1"><b>Icebreaker</b><span>85 t</span></div>
+<div class="k">Role</div><div class=""><span class="s13 role">Scout</span></div><div class="on"><span class="s13 role">All-rounder</span></div><div class=""><span class="s13 role">Brawler</span></div>
+<div class="k">Speed m/s</div><div class="">24</div><div class="on">17</div><div class="">11</div>
+<div class="k">Turn &deg;/s</div><div class="">75</div><div class="on">52</div><div class="">34</div>
+<div class="k">Twist &deg;/s</div><div class="">130</div><div class="on">95</div><div class="">65</div>
+<div class="k">Payload t</div><div class=""><b>14</b></div><div class="on"><b>22</b></div><div class=""><b>31</b></div>
+<div class="k">Height m</div><div class="">8.8</div><div class="on">11.0</div><div class="">13.0</div>
+<div class="k">Hull</div><div class="">52 / 40</div><div class="on">84 / 62</div><div class="">130 / 98</div>
+<div class="k">Arms</div><div class="">28 / 20</div><div class="on">45 / 33</div><div class="">70 / 52</div>
+<div class="k">Legs</div><div class="">40 / 28</div><div class="on last">62 / 46</div><div class="">100 / 72</div>
+</div>
+<div class="gap"></div>
+<div class="lbl"><span>Paint</span></div>
+<div class="paints" role="radiogroup" aria-label="Paint"><div class="paint is-on" role="radio" aria-checked="true"><span class="sw" style="background:linear-gradient(135deg, #58573f 0 55%, #3a3a2b 55%);--stripe:#7c3423"></span><span class="nm">Olive<span class="pat">Blotch</span></span></div><div class="paint" role="radio" aria-checked="false"><span class="sw" style="background:linear-gradient(135deg, #8f7f5e 0 55%, #64563f 55%);--stripe:#2f3b33"></span><span class="nm">Sand<span class="pat">Blotch</span></span></div><div class="paint" role="radio" aria-checked="false"><span class="sw" style="background:linear-gradient(135deg, #624236 0 55%, #41302a 55%);--stripe:#b5af92"></span><span class="nm">Primer<span class="pat">Splinter</span></span></div><div class="paint" role="radio" aria-checked="false"><span class="sw" style="background:linear-gradient(135deg, #4b5049 0 55%, #2c302b 55%);--stripe:#a8842c"></span><span class="nm">Soot<span class="pat">Splinter</span></span></div></div>
+</div>
+<div class="stage">
+<h1>Trawler<span>All-rounder &middot; 55 t</span></h1>
+<div class="mechbox c-trawler">
+<img src="img/trawler-empty-left.png" alt="Trawler with the current loadout, seen from the front left">
+<svg viewBox="0 0 840 1050" preserveAspectRatio="none" aria-hidden="true"><line x1="4" y1="987" x2="4" y2="226.5"/><line x1="4" y1="987" x2="22" y2="987"/><line x1="4" y1="928.5" x2="12" y2="928.5"/><line x1="4" y1="870" x2="12" y2="870"/><line x1="4" y1="811.5" x2="12" y2="811.5"/><line x1="4" y1="753" x2="12" y2="753"/><line x1="4" y1="694.5" x2="22" y2="694.5"/><line x1="4" y1="636" x2="12" y2="636"/><line x1="4" y1="577.5" x2="12" y2="577.5"/><line x1="4" y1="519" x2="12" y2="519"/><line x1="4" y1="460.5" x2="12" y2="460.5"/><line x1="4" y1="402" x2="22" y2="402"/><line x1="4" y1="343.5" x2="12" y2="343.5"/><line x1="4" y1="285" x2="12" y2="285"/><line x1="4" y1="226.5" x2="12" y2="226.5"/><line class="hot" x1="4" y1="343.5" x2="34" y2="343.5"/><line x1="34" y1="343.5" x2="230" y2="343.5" stroke-dasharray="2 5"/><polyline class="wide sel" points="714,600 660,535"/><polyline class="tight sel" points="640,615 585,583"/><path class="hot" d="M510,503V487H526 M644,487H660V503 M660,567V583H644 M526,583H510V567"/><polyline class="wide" points="110,485 165,527"/><polyline class="tight" points="150,490 205,487"/><polyline class="wide" points="697,222 550,305"/><polyline class="tight" points="588,180 465,240"/></svg>
+<span class="tick" style="top:94.00%">0 m</span><span class="tick" style="top:66.14%">5 m</span><span class="tick own" style="top:32.71%">11.0 m</span>
+<div class="mtag t-leftArm is-on">L arm<b>Empty</b></div><div class="mtag t-rightArm">R arm &middot; grp 2<b>Deck gun</b></div><div class="mtag t-shoulder">Shldr &middot; grp 3<b>Flare rack</b></div>
+</div>
+<div class="view"><span class="key">Q</span> <span class="key">E</span> turn &nbsp; <span class="key">Home</span> front</div>
+</div>
+<div class="col">
+<div class="lbl"><span>Mounts</span><span>Fire group: 1 <span class="key">LMB</span> 2 <span class="key">RMB</span> 3 <span class="key">MMB</span></span></div>
+<div class="row mount is-on is-empty"><span class="slot">Left arm</span><span class="name">Empty</span><span class="r">0 t</span><span class="grp is-off" role="radiogroup" aria-label="Fire group"><i class="">1</i><i class="">2</i><i class="">3</i></span></div>
+<div class="row mount"><span class="slot">Right arm</span><span class="name">Deck gun</span><span class="r">10 t</span><span class="grp" role="radiogroup" aria-label="Fire group"><i class="">1</i><i class="is-on">2</i><i class="">3</i></span></div>
+<div class="row mount"><span class="slot">Shoulder</span><span class="name">Flare rack</span><span class="r">7 t</span><span class="grp" role="radiogroup" aria-label="Fire group"><i class="">1</i><i class="">2</i><i class="is-on">3</i></span></div>
+<div class="gap"></div>
+<div class="lbl"><span>Fit left arm</span><span>arm weapons</span></div>
+<div role="listbox" aria-label="Weapons for the left arm">
+<div class="row thead"><span class="name">Weapon</span><span>t</span><span>Dmg</span><span>Heat</span><span>Cycle</span><span>Range</span><span>Ammo</span></div>
+<div class="row opt is-on is-empty" role="option" aria-selected="true"><span class="name">Empty</span><span>0</span><span class="dim">&ndash;</span><span class="dim">&ndash;</span><span class="dim">&ndash;</span><span class="dim">&ndash;</span><span class="dim">&ndash;</span></div>
+<div class="row opt" role="option" aria-selected="false"><span class="name">Arc cutter</span><span>5</span><span>34</span><span>24</span><span>4.5</span><span>450</span><span><span title="No ammo needed">&infin;</span></span></div>
+<div class="row opt is-hover" role="option" aria-selected="false"><span class="name">Needle array</span><span>3</span><span>12</span><span>7</span><span>1.1</span><span>250</span><span><span title="No ammo needed">&infin;</span></span></div>
+<div class="row opt" role="option" aria-selected="false"><span class="name">Rivet gun</span><span class="warn" title="Would be over payload">6!</span><span>1.5</span><span>0.8</span><span>0.12</span><span>300</span><span>400</span></div>
+<div class="row opt" role="option" aria-selected="false"><span class="name">Deck gun</span><span class="warn" title="Would be over payload">10!</span><span>50</span><span>14</span><span>5</span><span>650</span><span>16</span></div>
+<div class="row opt is-off" role="option" aria-disabled="true"><span class="name">Flare rack</span><span class="why">Shoulder mount only</span></div>
+<div class="row opt is-off" role="option" aria-disabled="true"><span class="name">Depth mortar</span><span class="why">Shoulder mount only</span></div>
+<div class="inspect plain"><b>Needle array.</b> Fast short pulse. 10.9 damage and 6.4 heat a second.</div>
+</div>
+</div>
+</div>
+<div class="cols band">
+<div class="inst"><div class="lbl"><span>Firepower</span><span>All firing, all hits</span></div>
+<div class="read"><span class="big">19.2</span><span class="cap">damage a second</span></div>
+<div class="lines"><span class="slot">L arm</span><span class="dim">Empty</span><span class="r">&ndash;</span><span class="slot">R arm</span><span>Deck gun</span><span class="r">10.0</span><span class="slot">Shldr</span><span>Flare rack</span><span class="r">9.2</span></div></div>
+<div class="inst"><div class="lbl"><span>Payload and plating</span><span><b>17</b> of <b>22 t</b> used<span class="x"> &middot; each spare ton adds 2.5% plating</span></span></div>
+<div class="read"><span class="big">+12.5%</span><span class="cap">plating</span></div>
+<div class="bar" role="img" aria-label="17 of 22 tons used"><div class="w" style="width:45.455%">10 t</div><div class="w" style="width:31.818%">7 t</div><div class="spare" style="width:22.727%">5 t</div><div class="limit" style="left:100.000%"></div></div><div class="under"><span style="width:45.455%">R arm</span><span style="width:31.818%">Shldr</span><span style="width:22.727%">Spare</span></div><div class="foot">Plating: hull <b>95</b> &middot; arms <b>51</b> &middot; legs <b>70</b><span class="x"> &middot; frame does not change</span></div></div>
+<div class="inst heat"><div class="lbl"><span>Sustained fire</span><span>Every trigger held, from cold</span></div>
+<div class="read"><span class="big">No limit</span><span class="cap">Heat peaks at 32 of 100<br>Deck gun runs dry at 75 s</span></div>
+<div class="trace"><svg viewBox="0 0 60 100" preserveAspectRatio="none" aria-hidden="true"><line class="lim" x1="0" y1="0" x2="60" y2="0"/><line class="wrn" x1="0" y1="30" x2="60" y2="30"/><polyline class="heat" points="0.00,100.0 0.25,69.8 0.50,71.5 0.75,73.3 1.00,75.0 1.25,76.8 1.50,78.5 1.75,80.3 2.00,82.0 2.25,83.8 2.50,85.5 2.75,87.3 3.00,89.0 3.25,90.8 3.50,92.5 3.75,94.3 4.00,96.0 4.25,97.8 4.50,99.5 4.75,100.0 5.00,100.0 5.25,87.8 5.50,89.5 5.75,91.3 6.00,93.0 6.25,76.8 6.50,78.5 6.75,80.3 7.00,82.0 7.25,83.8 7.50,85.5 7.75,87.3 8.00,89.0 8.25,90.8 8.50,92.5 8.75,94.3 9.00,96.0 9.25,97.8 9.50,99.5 9.75,100.0 10.00,100.0 10.25,87.8 10.50,89.5 10.75,91.3 11.00,93.0 11.25,94.8 11.50,96.5 11.75,98.3 12.00,100.0 12.25,83.8 12.50,85.5 12.75,87.3 13.00,89.0 13.25,90.8 13.50,92.5 13.75,94.3 14.00,96.0 14.25,97.8 14.50,99.5 14.75,100.0 15.00,100.0 15.25,87.8 15.50,89.5 15.75,91.3 16.00,93.0 16.25,94.8 16.50,96.5 16.75,98.3 17.00,100.0 17.25,100.0 17.50,100.0 17.75,100.0 18.00,100.0 18.25,83.8 18.50,85.5 18.75,87.3 19.00,89.0 19.25,90.8 19.50,92.5 19.75,94.3 20.00,96.0 20.25,83.8 20.50,85.5 20.75,87.3 21.00,89.0 21.25,90.8 21.50,92.5 21.75,94.3 22.00,96.0 22.25,97.8 22.50,99.5 22.75,100.0 23.00,100.0 23.25,100.0 23.50,100.0 23.75,100.0 24.00,100.0 24.25,83.8 24.50,85.5 24.75,87.3 25.00,89.0 25.25,76.8 25.50,78.5 25.75,80.3 26.00,82.0 26.25,83.8 26.50,85.5 26.75,87.3 27.00,89.0 27.25,90.8 27.50,92.5 27.75,94.3 28.00,96.0 28.25,97.8 28.50,99.5 28.75,100.0 29.00,100.0 29.25,100.0 29.50,100.0 29.75,100.0 30.00,100.0 30.25,69.8 30.50,71.5 30.75,73.3 31.00,75.0 31.25,76.8 31.50,78.5 31.75,80.3 32.00,82.0 32.25,83.8 32.50,85.5 32.75,87.3 33.00,89.0 33.25,90.8 33.50,92.5 33.75,94.3 34.00,96.0 34.25,97.8 34.50,99.5 34.75,100.0 35.00,100.0 35.25,87.8 35.50,89.5 35.75,91.3 36.00,93.0 36.25,76.8 36.50,78.5 36.75,80.3 37.00,82.0 37.25,83.8 37.50,85.5 37.75,87.3 38.00,89.0 38.25,90.8 38.50,92.5 38.75,94.3 39.00,96.0 39.25,97.8 39.50,99.5 39.75,100.0 40.00,100.0 40.25,87.8 40.50,89.5 40.75,91.3 41.00,93.0 41.25,94.8 41.50,96.5 41.75,98.3 42.00,100.0 42.25,83.8 42.50,85.5 42.75,87.3 43.00,89.0 43.25,90.8 43.50,92.5 43.75,94.3 44.00,96.0 44.25,97.8 44.50,99.5 44.75,100.0 45.00,100.0 45.25,87.8 45.50,89.5 45.75,91.3 46.00,93.0 46.25,94.8 46.50,96.5 46.75,98.3 47.00,100.0 47.25,100.0 47.50,100.0 47.75,100.0 48.00,100.0 48.25,83.8 48.50,85.5 48.75,87.3 49.00,89.0 49.25,90.8 49.50,92.5 49.75,94.3 50.00,96.0 50.25,83.8 50.50,85.5 50.75,87.3 51.00,89.0 51.25,90.8 51.50,92.5 51.75,94.3 52.00,96.0 52.25,97.8 52.50,99.5 52.75,100.0 53.00,100.0 53.25,100.0 53.50,100.0 53.75,100.0 54.00,100.0 54.25,83.8 54.50,85.5 54.75,87.3 55.00,89.0 55.25,76.8 55.50,78.5 55.75,80.3 56.00,82.0 56.25,83.8 56.50,85.5 56.75,87.3 57.00,89.0 57.25,90.8 57.50,92.5 57.75,94.3 58.00,96.0 58.25,97.8 58.50,99.5 58.75,100.0 59.00,100.0 59.25,100.0 59.50,100.0 59.75,100.0 60.00,100.0"/></svg><span class="y100">Shutdown</span><span class="y70">Warning</span><span class="x0">0</span><span class="x60">60 s</span></div>
+<div class="foot">Heat in <b>5.8</b> a second &middot; cooling <b>7.0</b> a second</div></div>
+</div>
+<div class="ftr"><span><b>Tab</b> next section</span><span><b>&uarr; &darr; &larr; &rarr;</b> move</span><span><b>Enter</b> fit</span><span><b>1 2 3</b> fire group</span><span><b>Del</b> empty the mount</span><span><b>Q E</b> turn mech</span><span class="grow"></span><span class="x">Hovering or focusing a part shows what it would change</span></div>
+</div>
+<section class="note"><h2>State 4. Skiff, a stand-in model</h2><p>The Skiff and Icebreaker are the Trawler scaled. The camera does not move, so the height rule shows the real difference, and a dashed note says the model is a stand-in. Also here: focus on a mount row, hover on a chassis column and on a paint, and an empty shoulder mount.</p></section>
+<div class="frame">
+<div class="hdr"><b class="s20">Mech lab</b><span class="s13 dim">Saved</span><span class="grow"></span>
+
+<span class="btn"><span class="key">Esc</span> Back</span><span class="btn"><span class="key">R</span> Reset</span><span class="btn primary"><span class="key">L</span> Launch: Pumphouse</span></div>
+<div class="cols main">
+<div class="col">
+<div class="lbl"><span>Chassis</span><span class="x">Hull, arms, legs: plating / frame</span></div>
+<div class="ctab" role="radiogroup" aria-label="Chassis">
+<div class="k"></div><div class="head on" role="radio" aria-checked="true" tabindex="0"><b><span class="mark">&#9679;</span>Skiff</b><span>30 t</span></div><div class="head" role="radio" aria-checked="false" tabindex="-1"><b>Trawler</b><span>55 t</span></div><div class="head is-hover" role="radio" aria-checked="false" tabindex="-1"><b>Icebreaker</b><span>85 t</span></div>
+<div class="k">Role</div><div class="on"><span class="s13 role">Scout</span></div><div class=""><span class="s13 role">All-rounder</span></div><div class="hov"><span class="s13 role">Brawler</span></div>
+<div class="k">Speed m/s</div><div class="on">24</div><div class="">17</div><div class="hov">11</div>
+<div class="k">Turn &deg;/s</div><div class="on">75</div><div class="">52</div><div class="hov">34</div>
+<div class="k">Twist &deg;/s</div><div class="on">130</div><div class="">95</div><div class="hov">65</div>
+<div class="k">Payload t</div><div class="on"><b>14</b></div><div class=""><b>22</b></div><div class="hov"><b>31</b></div>
+<div class="k">Height m</div><div class="on">8.8</div><div class="">11.0</div><div class="hov">13.0</div>
+<div class="k">Hull</div><div class="on">52 / 40</div><div class="">84 / 62</div><div class="hov">130 / 98</div>
+<div class="k">Arms</div><div class="on">28 / 20</div><div class="">45 / 33</div><div class="hov">70 / 52</div>
+<div class="k">Legs</div><div class="on last">40 / 28</div><div class="">62 / 46</div><div class="hov">100 / 72</div>
+</div>
+<div class="gap"></div>
+<div class="lbl"><span>Paint</span></div>
+<div class="paints" role="radiogroup" aria-label="Paint"><div class="paint is-on" role="radio" aria-checked="true"><span class="sw" style="background:linear-gradient(135deg, #58573f 0 55%, #3a3a2b 55%);--stripe:#7c3423"></span><span class="nm">Olive<span class="pat">Blotch</span></span></div><div class="paint is-hover" role="radio" aria-checked="false"><span class="sw" style="background:linear-gradient(135deg, #8f7f5e 0 55%, #64563f 55%);--stripe:#2f3b33"></span><span class="nm">Sand<span class="pat">Blotch</span></span></div><div class="paint" role="radio" aria-checked="false"><span class="sw" style="background:linear-gradient(135deg, #624236 0 55%, #41302a 55%);--stripe:#b5af92"></span><span class="nm">Primer<span class="pat">Splinter</span></span></div><div class="paint" role="radio" aria-checked="false"><span class="sw" style="background:linear-gradient(135deg, #4b5049 0 55%, #2c302b 55%);--stripe:#a8842c"></span><span class="nm">Soot<span class="pat">Splinter</span></span></div></div>
+</div>
+<div class="stage">
+<h1>Skiff<span>Scout &middot; 30 t</span><span class="standin">Stand-in model: Trawler shape, scaled</span></h1>
+<div class="mechbox c-skiff">
+<img src="img/skiff-default.png" alt="Skiff with the current loadout, seen from the front left">
+<svg viewBox="0 0 840 1050" preserveAspectRatio="none" aria-hidden="true"><line x1="4" y1="987" x2="4" y2="226.5"/><line x1="4" y1="987" x2="22" y2="987"/><line x1="4" y1="928.5" x2="12" y2="928.5"/><line x1="4" y1="870" x2="12" y2="870"/><line x1="4" y1="811.5" x2="12" y2="811.5"/><line x1="4" y1="753" x2="12" y2="753"/><line x1="4" y1="694.5" x2="22" y2="694.5"/><line x1="4" y1="636" x2="12" y2="636"/><line x1="4" y1="577.5" x2="12" y2="577.5"/><line x1="4" y1="519" x2="12" y2="519"/><line x1="4" y1="460.5" x2="12" y2="460.5"/><line x1="4" y1="402" x2="22" y2="402"/><line x1="4" y1="343.5" x2="12" y2="343.5"/><line x1="4" y1="285" x2="12" y2="285"/><line x1="4" y1="226.5" x2="12" y2="226.5"/><line class="hot" x1="4" y1="472.19999999999993" x2="34" y2="472.19999999999993"/><line x1="34" y1="472.19999999999993" x2="230" y2="472.19999999999993" stroke-dasharray="2 5"/><polyline class="wide" points="690,650 595,598"/><polyline class="tight" points="610,668 545,634"/><polyline class="wide" points="140,540 230,592"/><polyline class="tight" points="190,548 262,560"/><polyline class="wide sel" points="680,330 525,430"/><polyline class="tight sel" points="590,330 470,400"/><path class="hot" d="M415,416V400H431 M509,400H525V416 M525,444V460H509 M431,460H415V444"/></svg>
+<span class="tick" style="top:94.00%">0 m</span><span class="tick" style="top:66.14%">5 m</span><span class="tick own" style="top:44.97%">8.8 m</span>
+<div class="mtag t-leftArm">L arm &middot; grp 1<b>Needle array</b></div><div class="mtag t-rightArm">R arm &middot; grp 1<b>Rivet gun</b></div><div class="mtag t-shoulder is-on">Shldr<b>Empty</b></div>
+</div>
+<div class="view"><span class="key">Q</span> <span class="key">E</span> turn &nbsp; <span class="key">Home</span> front</div>
+</div>
+<div class="col">
+<div class="lbl"><span>Mounts</span><span>Fire group: 1 <span class="key">LMB</span> 2 <span class="key">RMB</span> 3 <span class="key">MMB</span></span></div>
+<div class="row mount"><span class="slot">Left arm</span><span class="name">Needle array</span><span class="r">3 t</span><span class="grp" role="radiogroup" aria-label="Fire group"><i class="is-on">1</i><i class="">2</i><i class="">3</i></span></div>
+<div class="row mount"><span class="slot">Right arm</span><span class="name">Rivet gun</span><span class="r">6 t</span><span class="grp" role="radiogroup" aria-label="Fire group"><i class="is-on">1</i><i class="">2</i><i class="">3</i></span></div>
+<div class="row mount is-on is-empty is-focus"><span class="slot">Shoulder</span><span class="name">Empty</span><span class="r">0 t</span><span class="grp is-off" role="radiogroup" aria-label="Fire group"><i class="">1</i><i class="">2</i><i class="">3</i></span></div>
+<div class="gap"></div>
+<div class="lbl"><span>Fit shoulder</span><span>shoulder weapons</span></div>
+<div role="listbox" aria-label="Weapons for the shoulder">
+<div class="row thead"><span class="name">Weapon</span><span>t</span><span>Dmg</span><span>Heat</span><span>Cycle</span><span>Range</span><span>Ammo</span></div>
+<div class="row opt is-on is-empty" role="option" aria-selected="true"><span class="name">Empty</span><span>0</span><span class="dim">&ndash;</span><span class="dim">&ndash;</span><span class="dim">&ndash;</span><span class="dim">&ndash;</span><span class="dim">&ndash;</span></div>
+<div class="row opt" role="option" aria-selected="false"><span class="name">Flare rack</span><span class="warn" title="Would be over payload">7!</span><span>11&times;5</span><span>18</span><span>6</span><span>600</span><span>70</span></div>
+<div class="row opt" role="option" aria-selected="false"><span class="name">Depth mortar</span><span class="warn" title="Would be over payload">8!</span><span>45</span><span>16</span><span>6</span><span>500</span><span>14</span></div>
+<div class="row opt is-off" role="option" aria-disabled="true"><span class="name">Arc cutter</span><span class="why">Arm mount only</span></div>
+<div class="row opt is-off" role="option" aria-disabled="true"><span class="name">Needle array</span><span class="why">Arm mount only</span></div>
+<div class="row opt is-off" role="option" aria-disabled="true"><span class="name">Rivet gun</span><span class="why">Arm mount only</span></div>
+<div class="row opt is-off" role="option" aria-disabled="true"><span class="name">Deck gun</span><span class="why">Arm mount only</span></div>
+<div class="inspect plain"><b>Empty.</b> Nothing fitted here. Its weight goes to plating.</div>
+</div>
+</div>
+</div>
+<div class="cols band">
+<div class="inst"><div class="lbl"><span>Firepower</span><span>All firing, all hits</span></div>
+<div class="read"><span class="big">23.4</span><span class="cap">damage a second</span></div>
+<div class="lines"><span class="slot">L arm</span><span>Needle array</span><span class="r">10.9</span><span class="slot">R arm</span><span>Rivet gun</span><span class="r">12.5</span><span class="slot">Shldr</span><span class="dim">Empty</span><span class="r">&ndash;</span></div></div>
+<div class="inst"><div class="lbl"><span>Payload and plating</span><span><b>9</b> of <b>14 t</b> used<span class="x"> &middot; each spare ton adds 2.5% plating</span></span></div>
+<div class="read"><span class="big">+12.5%</span><span class="cap">plating</span></div>
+<div class="bar" role="img" aria-label="9 of 14 tons used"><div class="w" style="width:21.429%">3 t</div><div class="w" style="width:42.857%">6 t</div><div class="spare" style="width:35.714%">5 t</div><div class="limit" style="left:100.000%"></div></div><div class="under"><span style="width:21.429%">L arm</span><span style="width:42.857%">R arm</span><span style="width:35.714%">Spare</span></div><div class="foot">Plating: hull <b>59</b> &middot; arms <b>32</b> &middot; legs <b>45</b><span class="x"> &middot; frame does not change</span></div></div>
+<div class="inst heat"><div class="lbl"><span>Sustained fire</span><span>Every trigger held, from cold</span></div>
+<div class="read"><span class="big">15.4 s</span><span class="cap">to shutdown</span></div>
+<div class="trace"><svg viewBox="0 0 60 100" preserveAspectRatio="none" aria-hidden="true"><line class="lim" x1="0" y1="0" x2="60" y2="0"/><line class="wrn" x1="0" y1="30" x2="60" y2="30"/><polyline class="heat" points="0.00,100.0 0.25,93.1 0.50,92.5 0.75,92.6 1.00,92.8 1.25,85.9 1.50,86.1 1.75,86.2 2.00,86.4 2.25,79.5 2.50,79.7 2.75,79.9 3.00,80.0 3.25,80.2 3.50,72.5 3.75,72.7 4.00,72.8 4.25,73.0 4.50,66.1 4.75,66.3 5.00,66.4 5.25,66.6 5.50,66.7 5.75,59.9 6.00,60.0 6.25,60.2 6.50,59.5 6.75,52.7 7.00,52.8 7.25,53.0 7.50,53.1 7.75,46.3 8.00,46.4 8.25,46.6 8.50,46.7 8.75,46.9 9.00,40.0 9.25,40.2 9.50,39.5 9.75,39.7 10.00,32.8 10.25,33.0 10.50,33.1 10.75,33.3 11.00,33.4 11.25,26.3 11.50,26.2 11.75,26.1 12.00,25.9 12.25,18.8 12.50,17.9 12.75,17.8 13.00,17.7 13.25,10.6 13.50,10.5 13.75,10.4 14.00,10.2 14.25,10.1 14.50,3.0 14.75,2.9 15.00,2.8 15.25,2.7 15.42,0.0"/><line class="stop" x1="15.416666666666666" y1="0" x2="15.416666666666666" y2="100"/></svg><span class="y100">Shutdown</span><span class="y70">Warning</span><span class="x0">0</span><span class="x60">60 s</span><span class="xs" style="left:25.69%">15.4 s</span></div>
+<div class="foot">Heat in <b>13.0</b> a second &middot; cooling <b>7.0</b> a second</div></div>
+</div>
+<div class="ftr"><span><b>Tab</b> next section</span><span><b>&uarr; &darr; &larr; &rarr;</b> move</span><span><b>Enter</b> fit</span><span><b>1 2 3</b> fire group</span><span><b>Del</b> empty the mount</span><span><b>Q E</b> turn mech</span><span class="grow"></span><span class="x">Hovering or focusing a part shows what it would change</span></div>
+</div>
+<section class="note"><h2>Every state of every control</h2><p>Not color alone: fitted has a dot, a bar and bold type; focus has a caret and a second outline; disabled has a dash and its reason; invalid has a bang, a dashed edge and words.</p></section>
+<div class="states"><div class="sh"></div><div class="sh">Default</div><div class="sh">Hover</div><div class="sh">Focus</div><div class="sh">Selected / fitted</div><div class="sh">Disabled</div><div class="sh">Invalid / warning</div><div class="sh">Empty</div><div class="sk">Weapon option<br>(list row)</div><div><div class="row opt2 "><span class="name">Rivet gun</span><span>6</span></div></div><div><div class="row opt2 is-hover"><span class="name">Rivet gun</span><span>6</span></div></div><div><div class="row opt2 is-focus"><span class="name">Rivet gun</span><span>6</span></div></div><div><div class="row opt2 is-on"><span class="name">Rivet gun</span><span>6</span></div></div><div><div class="row opt2 is-off"><span class="name">Flare rack</span><span class="s13">Shldr only</span></div></div><div><div class="row opt2 "><span class="name">Deck gun</span><span><span class="warn">10!</span></span></div></div><div><div class="row opt2 is-on is-empty"><span class="name">Empty</span><span>0</span></div></div><div class="sk">Mount row</div><div><div class="row opt2 "><span class="name"><span class="s13 dim">R arm</span> Deck gun</span></div></div><div><div class="row opt2 is-hover"><span class="name"><span class="s13 dim">R arm</span> Deck gun</span></div></div><div><div class="row opt2 is-focus"><span class="name"><span class="s13 dim">R arm</span> Deck gun</span></div></div><div><div class="row opt2 is-on"><span class="name"><span class="s13">R arm</span> Deck gun</span></div></div><div><span class="na">n/a</span></div><div><span class="s13 plain">Over payload belongs to the whole loadout, not one mount. It shows in the payload instrument and beside Launch.</span></div><div><div class="row opt2 is-empty mount" style="height:40px;border-bottom:0;grid-template-columns:1fr"><span class="name">Empty</span></div></div><div class="sk">Fire group</div><div><span class="grp"><i>1</i><i>2</i><i>3</i></span></div><div><span class="grp"><i>1</i><i class="is-hover">2</i><i>3</i></span></div><div><span class="grp"><i>1</i><i class="is-focus" style="outline-offset:2px">2</i><i>3</i></span></div><div><span class="grp"><i>1</i><i class="is-on">2</i><i>3</i></span></div><div><span class="grp is-off"><i>1</i><i>2</i><i>3</i></span></div><div><span class="na">n/a</span></div><div><span class="na">n/a</span></div><div class="sk">Chassis<br>(column head)</div><div><div class="ctab" style="grid-template-columns:1fr"><div class="head"><b>Skiff</b><span>30 t</span></div></div></div><div><div class="ctab" style="grid-template-columns:1fr"><div class="head is-hover"><b>Skiff</b><span>30 t</span></div></div></div><div><div class="ctab" style="grid-template-columns:1fr"><div class="head is-focus"><b>Skiff</b><span>30 t</span></div></div></div><div><div class="ctab" style="grid-template-columns:1fr"><div class="head on"><b><span class="mark">&#9679;</span>Skiff</b><span>30 t</span></div></div></div><div><span class="na">n/a</span></div><div><span class="s13 plain">A chassis is never invalid. The loadout on it can be: see mount row.</span></div><div><span class="na">n/a</span></div><div class="sk">Paint</div><div><div class="paint"><span class="sw" style="background:linear-gradient(135deg,#8f7f5e 0 55%,#64563f 55%);--stripe:#2f3b33"></span><span class="nm">Sand blotch</span></div></div><div><div class="paint is-hover"><span class="sw" style="background:linear-gradient(135deg,#8f7f5e 0 55%,#64563f 55%);--stripe:#2f3b33"></span><span class="nm">Sand blotch</span></div></div><div><div class="paint is-focus"><span class="sw" style="background:linear-gradient(135deg,#8f7f5e 0 55%,#64563f 55%);--stripe:#2f3b33"></span><span class="nm">Sand blotch</span></div></div><div><div class="paint is-on"><span class="sw" style="background:linear-gradient(135deg,#8f7f5e 0 55%,#64563f 55%);--stripe:#2f3b33"></span><span class="nm">Sand blotch</span></div></div><div><span class="na">n/a</span></div><div><span class="na">n/a</span></div><div><span class="na">n/a</span></div><div class="sk">Button</div><div><span class="btn"><span class="key">Esc</span> Back</span></div><div><span class="btn is-hover"><span class="key">Esc</span> Back</span></div><div><span class="btn is-focus"><span class="key">Esc</span> Back</span></div><div><span class="btn primary"><span class="key">L</span> Launch</span></div><div><span class="btn primary is-disabled"><span class="key">L</span> Launch</span></div><div><span class="bad plain s13">Can't launch: over payload by 1 t.</span></div><div><span class="na">n/a</span></div><div class="sk">Menu item<br>(title, pause, results)</div><div><div class="item">Mech lab</div></div><div><div class="item is-hover">Mech lab</div></div><div><div class="item is-focus">Mech lab</div></div><div><span class="s13 plain">Same as focus. A menu has no selection apart from where you are.</span></div><div><div class="item is-off">Resume</div></div><div><div class="item is-ask plain">Quit? Enter again.</div></div><div><span class="na">n/a</span></div></div>
+</body>
+</html>
