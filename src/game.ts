@@ -9,8 +9,9 @@ import { createPhysics } from './physics/rapier';
 import { type AimMarks, View } from './render/view';
 import { createCommands } from './sim/commands';
 import { Sim } from './sim/sim';
+import { MissionTallyCounter } from './sim/tally';
 import { type Stats, StatsMeter } from './stats';
-import type { BrinePool, ChassisSpec, MissionSpec, SimView } from './types';
+import type { BrinePool, ChassisSpec, Difficulty, Loadout, MissionSpec, MissionTally, SimConfig, SimView, UnitSpec } from './types';
 
 /** Live values. Changing them takes effect on the next step or frame. */
 export interface Tuning {
@@ -54,6 +55,38 @@ export interface Game {
   onPauseChange(listener: () => void): () => void;
 }
 
+/** What the title, lab, pause and results screens drive. */
+export interface GameControl extends Game {
+  readonly loadout: Loadout;
+  readonly difficulty: Difficulty;
+  /** Builds a fresh mission with this mech and difficulty. Pause is left as it is. */
+  setup(loadout: Loadout, difficulty: Difficulty): Promise<void>;
+  /** Hands the controls to the player: cockpit view, enemies on, no pause. Call `takeMouse` first, from the key press. */
+  launch(): void;
+  /** Asks for pointer lock. Only works from a click or key press. */
+  takeMouse(): void;
+  /** A menu has the keyboard: R, V and the drive keys do nothing in the game. */
+  setMenu(open: boolean): void;
+  /** Stops drawing and stepping, for while the lab covers the screen. */
+  setSuspended(suspended: boolean): void;
+  /** The title's fixed photo camera on the player's mech, or the normal one. */
+  setTitleCamera(on: boolean): void;
+  toggleMute(): void;
+  /** The results of the mission so far, or null on the test range. */
+  tally(): MissionTally | null;
+}
+
+/** Starting options. Without them the game plays at once with the default mech, as it always has. */
+export interface GameOptions {
+  loadout?: Loadout;
+  difficulty?: Difficulty;
+  /** Start paused, behind a menu. */
+  menu?: boolean;
+}
+
+/** The title's photo camera, from docs/ART.md, "Title". */
+const TITLE_PHOTO = { focus: 0, az: 35, dist: 34, height: 2.5, lookAt: 7, fov: 38 } as const;
+
 /** `?seed=N`. Without it, every load gets a different seed. */
 const readSeed = (): number => {
   const raw = new URLSearchParams(location.search).get('seed');
@@ -61,11 +94,19 @@ const readSeed = (): number => {
   return Number.isFinite(n) ? n >>> 0 : crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
 };
 
-export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
+export const startGame = async (canvas: HTMLCanvasElement, options: GameOptions = {}): Promise<GameControl> => {
   // `?scene=range` is the test range: two standing targets and one slow enemy, with no mission.
   const query = new URLSearchParams(location.search);
   const autopilot = query.get('autopilot') === '1';
-  const config = query.get('scene') === 'range' ? greyBox(readSeed()) : pumphouse(readSeed(), autopilot);
+  const base = query.get('scene') === 'range' ? greyBox(readSeed()) : pumphouse(readSeed(), autopilot);
+  // A copy whose player unit and difficulty the lab and title can change between missions.
+  const units: UnitSpec[] = base.units.map((u) => ({ ...u }));
+  const config: SimConfig = { ...base, units };
+  const you = units[0];
+  if (you && options.loadout) you.loadout = options.loadout;
+  if (options.difficulty) config.difficulty = options.difficulty;
+  let menu = options.menu === true;
+  let suspended = false;
   const feel = { ...FEEL };
   let physics = await createPhysics();
   let sim = new Sim(physics, config);
@@ -93,6 +134,7 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
   holdAim();
   const frameListeners = new Set<() => void>();
   const meter = new StatsMeter();
+  let tally = config.mission ? new MissionTallyCounter(sim.state) : null;
   const commands = [createCommands()];
   const player = commands[0] ?? createCommands();
   const listeners = new Set<() => void>();
@@ -110,6 +152,7 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
       // Effects, shake and sound read the events once, before they're cleared.
       view.handleEvents(sim.events, sim.state);
       audio.handle(sim.events, sim.state);
+      tally?.add(sim.events, sim.state);
       sim.events.clear();
       view.setZoom(input.zoom);
       view.render(sim.state, alpha, loop.running ? Math.min(dt, 0.1) : 0);
@@ -125,7 +168,7 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
   resize();
 
   const syncHidden = (): void => {
-    loop.setHidden(document.hidden);
+    loop.setHidden(document.hidden || suspended);
     input.release();
     mouse.release();
     audio.setActive(!document.hidden && !loop.paused);
@@ -136,6 +179,10 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
 
   // Asks for the next frame last, so an error stops the game instead of repeating 60 times a second.
   const tick = (now: number): void => {
+    if (suspended) {
+      requestAnimationFrame(tick);
+      return;
+    }
     loop.frame(now);
     const { calls, triangles } = view.renderer.info.render;
     meter.addFrame(now, calls, triangles);
@@ -147,7 +194,7 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
   if (!playerUnit) throw new Error('No player unit');
   // The enemy waits until someone has taken the controls.
   let enemyOn = true;
-  let engaged = autopilot;
+  let engaged = autopilot && !menu;
   const orderEnemy = (): void => {
     config.enemiesActive = enemyOn && engaged;
   };
@@ -157,7 +204,9 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
     orderEnemy();
   };
   const tuning: Tuning = {
-    chassis: config.chassis[playerUnit.loadout.chassis],
+    get chassis() {
+      return config.chassis[playerUnit.loadout.chassis];
+    },
     feel,
     get enemyActive() {
       return enemyOn;
@@ -188,6 +237,7 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
       // No await from here on, so no frame can see half of it.
       physics = next;
       sim = new Sim(next, config);
+      tally = config.mission ? new MissionTallyCounter(sim.state) : null;
       view.resetMechs();
       audio.reset();
       holdAim();
@@ -199,10 +249,12 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
 
   window.addEventListener('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === 'KeyM') audio.toggleMute();
+    // A menu or the pause screen has the keyboard.
+    if (menu || loop.paused) return;
     if (SIM_KEYS.has(e.code)) engage();
     if (e.code === 'KeyR') restart().catch((error: unknown) => console.error(error));
     else if (e.code === 'KeyV') view.toggleCamera();
-    else if (e.code === 'KeyM') audio.toggleMute();
   });
 
   const hud: HudFeed = {
@@ -221,10 +273,45 @@ export const startGame = async (canvas: HTMLCanvasElement): Promise<Game> => {
     },
   };
 
+  if (menu) setPaused(true);
+
   return {
     get state() {
       return sim.state;
     },
+    get loadout() {
+      return playerUnit.loadout;
+    },
+    get difficulty() {
+      return config.difficulty;
+    },
+    async setup(loadout, difficulty) {
+      playerUnit.loadout = loadout;
+      config.difficulty = difficulty;
+      await restart();
+    },
+    launch() {
+      window.kwPhoto = null;
+      menu = false;
+      view.setCameraMode('cockpit');
+      engage();
+      setPaused(false);
+    },
+    takeMouse: () => mouse.requestLock(),
+    setMenu(open) {
+      menu = open;
+      if (open) input.release();
+    },
+    setSuspended(on) {
+      suspended = on;
+      // Nothing is drawn meanwhile, so the next frame has nothing to measure from.
+      loop.setHidden(on || document.hidden);
+    },
+    setTitleCamera(on) {
+      window.kwPhoto = on ? { ...TITLE_PHOTO } : null;
+    },
+    toggleMute: () => audio.toggleMute(),
+    tally: () => tally?.tally() ?? null,
     tuning,
     restart,
     hud,
