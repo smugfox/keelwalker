@@ -380,3 +380,6 @@
     & .c-icebreaker .t-shoulder { left: 72%; top: 3%; }
   }
 }
+
+/* The results screen replaces the HUD's end-of-mission line. */
+body:has(.kwm .shade.results) .notice { visibility: hidden; }
