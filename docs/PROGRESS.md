@@ -10,6 +10,15 @@ Newest first. Keep each entry short.
 - **Decisions, and why:**
 - **Next step:**
 
+## 2026-12-26, phase 4 design
+
+- **Phase:** 4, mech lab. Step 1, design, done. Waiting for the human's notes. Nothing built.
+- **Done:** "Mech lab and menus" section in `docs/ART.md`. Mockups in `docs/art/lab/` (`lab.html`, `lab-alt.html`, `title.html`, `pause.html`, `results.html`), screenshots in `docs/art/lab/shots/`. Fire times in the mockups come from the real sim.
+- **Setup:** Node is now 26.15.1 on this Mac, from Homebrew. Checks pass on it.
+- **Open questions for the human:** mech-first (`lab.html`, recommended) or fit sheet (`lab-alt.html`); keep the derived "damage a second" figure; should an all-empty loadout block launch; difficulty on the title screen now; four paints (olive, sand, primer, soot); over payload allowed but blocks launch; results 2 s after the end with Retry as default; restart, lab and quit confirm with a second Enter.
+- **Needed to build it:** a `PaintId` type; a fast sustained-fire function in the sim (the full `Sim` takes about 27 ms a loadout, too slow for hover, so precompute the 45 weapon sets); a results tally from sim events; Menlo in the HUD font stack.
+- **Next step:** the human's notes, then builder, gameplay and grunt as in `prompts/04-mech-lab.md`.
+
 ## 2026-12-22, end of day: start here
 
 The state of things for whoever picks this up next, on any computer.
