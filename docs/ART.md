@@ -287,13 +287,13 @@ One loadout, in `localStorage`, written after every change that leaves it valid.
 Column, top to bottom, padding 64 top and 48 sides (32, 28):
 
 1. "Keelwalker", 34 px bold, letter-spacing 0.22em. One 15 px `dim` line under it (placeholder: "Mech combat sim. Prototype.").
-2. Menu, 48 below. Items 48 high (38), 20 px: Launch: Pumphouse · Mech lab · Difficulty (value at the right with arrows: Easy, Normal, Hard) · Controls · Sound (On, Off).
+2. Menu, 48 below. Items 48 high (38), 20 px: Launch: Pumphouse · Mech lab · Difficulty (value at the right with arrows: Easy, Normal, Hard) · Controls · Sound (volume: ◀, ten cells, a percent, ▶; Off when muted).
 3. "Your mech", a section label with "Change it in the lab" at the right, then a three-column list: chassis and mass; each mount, its weapon and group; plating bonus; fire time.
 4. Footer pinned to the bottom: ↑ ↓ move · Enter select · ← → change.
 
 Controls opens a sheet over the dimmed picture: solid `bg`, 1 px `rule` border, from 64 px right of the column to 64 px from the right edge, at most 1040 wide. Two columns of key and action, rows 32 high with a `rule` under each. The same sheet is always open in pause.
 
-Keys: ↑ ↓ move (wraps), Enter or Space select, ← → change a value on Difficulty and Sound (Enter also steps it), Esc closes Controls. Focus starts on Launch. No hover-only content.
+Keys: ↑ ↓ move (wraps), Enter or Space select, ← → change a value on Difficulty and Sound, and a click on ◀ or ▶ steps it that way. Enter steps Difficulty; on Sound, Enter or a click mutes, Esc closes Controls. Focus starts on Launch. No hover-only content.
 
 ### Pause
 

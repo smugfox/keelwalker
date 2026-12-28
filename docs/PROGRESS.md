@@ -33,7 +33,8 @@ Newest first. Keep each entry short.
   - `npm run check` 500 of 500, `npm run smoke` 14 of 14.
 - **Volume (Robin: "way too loud by default"):** the Sound item on the title and pause screens is now a volume control: ← → in 10% steps, shown as ten cells and a percent; Enter, M or a click on the item mutes. Clicking ◀ or ▶ steps that way, on Sound and Difficulty: before, any click on a value stepped it up (Robin found it). Saved in `localStorage` (`keelwalker.volume`). The default is 40% of the old level (`VOLUME` in `src/data/sound.ts`). ART.md still describes Sound as On/Off.
 - **Pointer lock after a real Esc:** Robin checked: the mouse comes back fine.
-- **Next step:** Robin reads the placeholder copy.
+- **Copy:** Robin read it and is fine with it as it stands. It stays marked placeholder in `copy.ts` and ART.md, since it may change later.
+- **Next step:** Phase 4 is done: every check Robin listed is closed. Next phase is Robin's pick.
 
 ## 2026-12-28, paused for a restart
 
