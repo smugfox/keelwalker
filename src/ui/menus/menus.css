@@ -51,6 +51,7 @@
     overflow: hidden;
   }
   .hdr, .ftr { display: flex; align-items: center; gap: 24px; padding: 0 var(--pad); }
+  .hdr > * { white-space: nowrap; }
   .hdr { border-bottom: 1px solid var(--rule); }
   .ftr { border-top: 1px solid var(--rule); color: var(--dim); font-size: 13px; gap: 28px; }
   .ftr b { color: var(--line); font-weight: 400; }
@@ -272,6 +273,8 @@
     .trace { margin-top: 4px; }
     .inst.heat .foot { margin-top: 18px; }
     .foot { margin-top: 4px; }
+    .msg { margin-top: 4px; font-size: 13px; line-height: 18px; }
+    .msg::before { height: 18px; line-height: 16px; }
     .mechbox svg .wide { display: none; }
     .mechbox svg .tight { display: inline; }
     .c-trawler .t-rightArm { right: 77%; top: 36.5%; }

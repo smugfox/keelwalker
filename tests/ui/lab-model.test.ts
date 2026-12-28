@@ -107,9 +107,11 @@ describe('problems in plain words', () => {
     if (!p) throw new Error('expected a problem');
     expect(explain(p)).toEqual({
       tone: 'bad',
-      save: 'Not saved: Over payload by 1 t',
+      save: 'Not saved',
+      saveMore: ': Over payload by 1 t',
       launch: "Can't launch: over payload by 1 t.",
-      message: "Over payload by 1 t. Swap or empty a mount, or pick a chassis that carries more. You can't launch like this.",
+      message: 'Over payload by 1 t. Swap or empty a mount, or pick a chassis that carries more.',
+      messageMore: "You can't launch like this.",
     });
   });
 

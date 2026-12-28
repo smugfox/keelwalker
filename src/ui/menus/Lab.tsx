@@ -344,7 +344,10 @@ export const Lab = ({ loadout, onChange, onBack, onLaunch, keys }: Props) => {
     <div className="frame" onBlur={onBlurAll}>
       <div className="hdr">
         <b className="s20">Mech lab</b>
-        <span className={cx('s13', why ? why.tone : 'dim')}>{why ? why.save : 'Saved'}</span>
+        <span className={cx('s13', why ? why.tone : 'dim')}>
+          {why ? why.save : 'Saved'}
+          {why && <span className="x">{why.saveMore}</span>}
+        </span>
         <span className="grow" />
         {why && <span className={cx(why.tone, 'plain')} id="launch-why">{why.launch}</span>}
         <button type="button" className="btn" ref={ref('back')} onFocus={onFocusZone('back')} onClick={onBack} tabIndex={-1}>
@@ -650,7 +653,10 @@ export const Lab = ({ loadout, onChange, onBack, onLaunch, keys }: Props) => {
             {spare > 0 && <span style={{ width: pct(spare) }}>Spare</span>}
           </div>
           {barWhy ? (
-            <div className={cx('msg plain', barWhy.tone)}>{barWhy.message}</div>
+            <div className={cx('msg plain', barWhy.tone)}>
+              {barWhy.message}
+              {barWhy.messageMore && <span className="x"> {barWhy.messageMore}</span>}
+            </div>
           ) : (
             <div className="foot">
               Plating: hull {plateWas(now.plating.hull, shown.plating.hull)} · arms {plateWas(now.plating.arms, shown.plating.arms)} · legs{' '}

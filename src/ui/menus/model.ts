@@ -121,6 +121,10 @@ export interface Explained {
   readonly launch: string;
   /** Under the payload bar. */
   readonly message: string;
+  /** Said after `message` where there is room; the header already says it. */
+  readonly messageMore?: string;
+  /** Said after "Not saved" in the header where there is room. */
+  readonly saveMore: string;
 }
 
 export const explain = (p: LoadoutProblem): Explained => {
@@ -128,14 +132,17 @@ export const explain = (p: LoadoutProblem): Explained => {
     case 'overPayload':
       return {
         tone: 'bad',
-        save: `Not saved: Over payload by ${p.tons} t`,
+        save: 'Not saved',
+        saveMore: `: Over payload by ${p.tons} t`,
         launch: `Can't launch: over payload by ${p.tons} t.`,
-        message: `Over payload by ${p.tons} t. Swap or empty a mount, or pick a chassis that carries more. You can't launch like this.`,
+        message: `Over payload by ${p.tons} t. Swap or empty a mount, or pick a chassis that carries more.`,
+        messageMore: "You can't launch like this.",
       };
     case 'noWeapons':
       return {
         tone: 'warn',
-        save: 'Not saved: No weapons fitted',
+        save: 'Not saved',
+        saveMore: ': No weapons fitted',
         launch: "Can't launch: no weapons fitted.",
         message: 'No weapons fitted. Fit at least one to launch.',
       };
@@ -145,9 +152,11 @@ export const explain = (p: LoadoutProblem): Explained => {
       const where = MOUNT_LOWER[p.mount];
       return {
         tone: 'bad',
-        save: `Not saved: ${name} can't go on the ${where}`,
+        save: 'Not saved',
+        saveMore: `: ${name} can't go on the ${where}`,
         launch: `Can't launch: ${name.toLowerCase()} can't go on the ${where}.`,
-        message: `${name} can't go on the ${where}. Empty the mount or fit another weapon. You can't launch like this.`,
+        message: `${name} can't go on the ${where}. Empty the mount or fit another weapon.`,
+        messageMore: "You can't launch like this.",
       };
     }
   }

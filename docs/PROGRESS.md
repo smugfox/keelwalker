@@ -23,9 +23,9 @@ Newest first. Keep each entry short.
     - Rule numbers typed into the UI (the warning line on the heat trace, the 2.5% plating, `/ 60`) now come from `src/data/`.
   - After the fixes: `npm run check` 490 of 490, `npm run smoke` 13 of 13.
 - **Back from the lab after an ended mission:** Robin decided it goes to the results. If you pause in the 2 s before results and open the lab, `Shell.tsx` now reads the results then, and Back shows them. Otherwise a lab opened from pause still goes back to the title. A smoke test covers this; `smoke/menus.spec.ts` passes 3 of 3 (full smoke not rerun while Robin plays).
+- **Over payload at 1280×720 (Robin saw it):** the message wrapped to three lines into the footer, and the header wrapped too. Below 1600×900 the lab now drops the repeated "You can't launch like this." and shows just "Not saved" in the header (the `.x` rule), with the message at 13 px. At larger sizes the approved copy is unchanged. Both sizes looked at.
 - **Next step:** Robin plays it and checks:
   - pointer lock after a real Esc
-  - the over-payload layout at 1280×720
   - the placeholder copy
 
 ## 2026-12-28, paused for a restart
