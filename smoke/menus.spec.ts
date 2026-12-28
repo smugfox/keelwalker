@@ -115,6 +115,22 @@ test('a restart within the results delay keeps the new mission running, and M up
   await page.screenshot({ path: 'test-results/title.png' });
   await page.keyboard.press('ArrowRight');
   await expect(sound).toContainText('40%');
+  // Enter mutes, and a click on the arrows steps the way they point.
+  await page.keyboard.press('Enter');
+  await expect(sound).toContainText('Off');
+  await page.keyboard.press('Enter');
+  await expect(sound).toContainText('40%');
+  await sound.locator('[data-step="-1"]').click();
+  await expect(sound).toContainText('30%');
+  await sound.locator('[data-step="1"]').click();
+  await expect(sound).toContainText('40%');
+  const difficulty = page.getByRole('menuitem', { name: /Difficulty/ });
+  await difficulty.locator('[data-step="-1"]').click();
+  await expect(difficulty).toContainText('Easy');
+  await difficulty.locator('[data-step="1"]').click();
+  await expect(difficulty).toContainText('Normal');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('menuitem', { name: /Launch/ })).toBeFocused();
 

@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { CONTROLS } from './copy';
 
 /** A key the screen on show may take. Return true when it was used. */
@@ -13,16 +13,31 @@ export interface MenuItem {
   readonly ask?: string;
   readonly disabled?: boolean;
   readonly onSelect: () => void;
-  /** ← and →, for a value. */
+  /** ← and →, for a value. Enter and a click step it up, unless `selects`. */
   readonly onChange?: (direction: -1 | 1) => void;
+  /** Enter and a click on the item call `onSelect` even though it has a value. The arrows still step it. */
+  readonly selects?: boolean;
 }
+
+/** The clickable ◀ and ▶ of a value: a click on one steps the value that way. */
+export const StepArrow = ({ direction }: { direction: -1 | 1 }) => (
+  <span className="step" aria-hidden="true" data-step={direction}>
+    {direction < 0 ? '\u25C0' : '\u25B6'}
+  </span>
+);
+
+const stepOf = (target: EventTarget | null): -1 | 1 | null => {
+  const at = target instanceof Element ? target.closest('[data-step]') : null;
+  const step = at?.getAttribute('data-step');
+  return step === '-1' ? -1 : step === '1' ? 1 : null;
+};
 
 /** The Sound item's value: Off when muted, else ten cells and a percent, with ← → arrows. */
 export const SoundValue = ({ muted, volume }: { muted: boolean; volume: number }) => {
   const filled = Math.round(volume * 10);
   return (
     <>
-      <span aria-hidden="true">&#9664;</span>{' '}
+      <StepArrow direction={-1} />{' '}
       {muted ? (
         <b>Off</b>
       ) : (
@@ -35,7 +50,7 @@ export const SoundValue = ({ muted, volume }: { muted: boolean; volume: number }
           <b>{Math.round(volume * 100)}%</b>
         </>
       )}{' '}
-      <span aria-hidden="true">&#9654;</span>
+      <StepArrow direction={1} />
     </>
   );
 };
@@ -96,7 +111,7 @@ export const useMenu = (items: readonly MenuItem[], start = 0) => {
       case 'Space': {
         const item = items[at];
         // On a value, Enter steps it.
-        if (item?.onChange && !item.ask) item.onChange(1);
+        if (item?.onChange && !item.ask && !item.selects) item.onChange(1);
         else select(at);
         return true;
       }
@@ -121,9 +136,11 @@ export const useMenu = (items: readonly MenuItem[], start = 0) => {
         const ref = (el: HTMLDivElement | null): void => {
           refs.current[i] = el;
         };
-        const click = (): void => {
+        const click = (e: ReactMouseEvent): void => {
           setFocus(i);
-          if (item.onChange && !item.ask) item.onChange(1);
+          const step = item.onChange && !item.ask ? stepOf(e.target) : null;
+          if (step && item.onChange) item.onChange(step);
+          else if (item.onChange && !item.ask && !item.selects) item.onChange(1);
           else select(i);
         };
         if (asking === item.id) {

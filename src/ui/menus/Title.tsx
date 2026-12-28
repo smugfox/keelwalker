@@ -3,7 +3,7 @@ import { CHASSIS } from '../../data/chassis';
 import { WEAPONS } from '../../data/weapons';
 import type { Difficulty, Loadout } from '../../types';
 import { DIFFICULTIES, DIFFICULTY_NAME, MISSION_NAME, MOUNT_NAME, MOUNTS } from './copy';
-import { ControlsSheet, Footer, type KeyHandler, type MenuItem, SoundValue, useMenu } from './Menu';
+import { ControlsSheet, Footer, type KeyHandler, type MenuItem, SoundValue, StepArrow, useMenu } from './Menu';
 import { bonus, fireFigure, readout } from './model';
 
 interface Props {
@@ -74,14 +74,14 @@ export const Title = ({ loadout, difficulty, muted, volume, onLaunch, onLab, onD
       label: 'Difficulty',
       val: (
         <>
-          <span aria-hidden="true">&#9664;</span> <b>{DIFFICULTY_NAME[difficulty]}</b> <span aria-hidden="true">&#9654;</span>
+          <StepArrow direction={-1} /> <b>{DIFFICULTY_NAME[difficulty]}</b> <StepArrow direction={1} />
         </>
       ),
       onSelect: () => step(1),
       onChange: step,
     },
     { id: 'controls', label: 'Controls', val: controls ? 'Open' : null, onSelect: () => setControls((o) => !o) },
-    { id: 'sound', label: 'Sound', val: <SoundValue muted={muted} volume={volume} />, onSelect: onSound, onChange: onVolume },
+    { id: 'sound', label: 'Sound', val: <SoundValue muted={muted} volume={volume} />, onSelect: onSound, onChange: onVolume, selects: true },
   ];
   const { menu, onKey } = useMenu(items);
   keys.current = (e) => {

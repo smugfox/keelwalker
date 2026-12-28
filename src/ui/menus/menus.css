@@ -300,6 +300,8 @@
   .item::before { position: absolute; left: 10px; }
   .item .val { margin-left: auto; font-size: 15px; color: var(--dim); }
   .item .val b { color: var(--line); }
+  .item .step { cursor: pointer; padding: 0 4px; }
+  .item .step:hover { color: var(--line); }
   .vol { display: inline-flex; gap: 2px; vertical-align: -1px; }
   .vol i { width: 6px; height: 13px; border: 1px solid var(--dim); }
   .vol i.on { background: var(--line); border-color: var(--line); }

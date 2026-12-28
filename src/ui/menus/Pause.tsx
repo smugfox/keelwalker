@@ -37,6 +37,7 @@ export const Pause = ({ mission, seconds, muted, volume, onResume, onRestart, on
       ),
       onSelect: onSound,
       onChange: onVolume,
+      selects: true,
     },
     { id: 'quit', label: 'Quit to title', val: 'Ends the mission', ask: 'Quit? Enter again to confirm.', onSelect: onQuit },
   ];
