@@ -122,3 +122,31 @@ test('a restart within the results delay keeps the new mission running, and M up
   expect(await page.evaluate(() => window.keelwalker?.paused)).toBe(false);
   await expect(page.getByRole('menuitem', { name: /Retry/ })).toHaveCount(0);
 });
+
+test('the lab opened from pause after the mission ended goes back to its results', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto('/');
+  await page.waitForFunction(() => window.keelwalker?.paused === true);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.keelwalker?.paused === false);
+  await expect(page.getByRole('heading', { name: 'Keelwalker' })).toHaveCount(0);
+  await page.waitForTimeout(500);
+  // Stand in for the end of the mission, then pause before its results are due.
+  await page.evaluate(() => {
+    const mission = window.keelwalker?.state.mission as { phase: string } | undefined;
+    if (mission) mission.phase = 'lost';
+  });
+  await page.waitForTimeout(300);
+  await page.keyboard.press('KeyP');
+  await expect(page.getByRole('status')).toContainText('Paused');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Mech lab', { exact: true })).toBeVisible();
+  await page.waitForTimeout(2500);
+  await expect(page.getByText('Mech lab', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menuitem', { name: /Retry/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Keelwalker' })).toHaveCount(0);
+});

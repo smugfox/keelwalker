@@ -22,11 +22,10 @@ Newest first. Keep each entry short.
     - The lab opened with one ~160 ms task to precompute sustained fire. It now runs 4 sets per task (`SUSTAINED_FIRE.precomputePerTask`).
     - Rule numbers typed into the UI (the warning line on the heat trace, the 2.5% plating, `/ 60`) now come from `src/data/`.
   - After the fixes: `npm run check` 490 of 490, `npm run smoke` 13 of 13.
-- **Why Back goes to the title (hand-check item):** If you pause in the 2 s before results and open the lab, the lab cancels the results timer, so nothing has ended yet. Back from a lab opened from pause always goes to the title, because Pause's Mech lab item ends the mission. Robin to decide: should it go back to results when the mission had already ended?
+- **Back from the lab after an ended mission:** Robin decided it goes to the results. If you pause in the 2 s before results and open the lab, `Shell.tsx` now reads the results then, and Back shows them. Otherwise a lab opened from pause still goes back to the title. A smoke test covers this; `smoke/menus.spec.ts` passes 3 of 3 (full smoke not rerun while Robin plays).
 - **Next step:** Robin plays it and checks:
   - pointer lock after a real Esc
   - the over-payload layout at 1280×720
-  - the Back question above
   - the placeholder copy
 
 ## 2026-12-28, paused for a restart

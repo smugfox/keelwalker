@@ -71,7 +71,30 @@ export const Shell = ({ game, start }: { game: GameControl; start: Screen }) => 
     game.setup(saved, difficulty).catch((e: unknown) => console.error(e));
   };
 
+  /** The results of the mission that just ended, or null if it hasn't ended. */
+  const readEnd = (): Ended | null => {
+    const phase = game.state.mission.phase;
+    if (phase !== 'won' && phase !== 'lost') return null;
+    const tally = game.tally();
+    if (!tally) return null;
+    const me = game.state.mechs[0];
+    return {
+      tally,
+      destroyedInWave: me && !me.alive ? Math.max(1, game.state.mission.wave) : null,
+      parts: me ? structuredClone(me.parts) : null,
+      fireTime: sustainedFire(game.loadout).secondsToShutdown,
+    };
+  };
+
   const toLab = (from: 'title' | 'results' | 'pause'): void => {
+    // Opened from pause after the mission ended, before its results came up: Back goes to those results.
+    if (from === 'pause') {
+      const end = readEnd();
+      if (end) {
+        setEnded(end);
+        from = 'results';
+      }
+    }
     setLabFrom(from);
     setScreen('lab');
     game.setMenu(true);
@@ -134,16 +157,9 @@ export const Shell = ({ game, start }: { game: GameControl; start: Screen }) => 
         timer = 0;
         const now = game.state.mission.phase;
         if (game.state !== endedState || (now !== 'won' && now !== 'lost')) return;
-        const tally = game.tally();
-        if (!tally) return;
-        const me = game.state.mechs[0];
-        const fire = sustainedFire(game.loadout);
-        setEnded({
-          tally,
-          destroyedInWave: me && !me.alive ? Math.max(1, game.state.mission.wave) : null,
-          parts: me ? structuredClone(me.parts) : null,
-          fireTime: fire.secondsToShutdown,
-        });
+        const end = readEnd();
+        if (!end) return;
+        setEnded(end);
         setScreen('results');
         game.setMenu(true);
         game.setPaused(true);
