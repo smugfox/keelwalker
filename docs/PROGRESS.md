@@ -24,6 +24,13 @@ Newest first. Keep each entry short.
   - After the fixes: `npm run check` 490 of 490, `npm run smoke` 13 of 13.
 - **Back from the lab after an ended mission:** Robin decided it goes to the results. If you pause in the 2 s before results and open the lab, `Shell.tsx` now reads the results then, and Back shows them. Otherwise a lab opened from pause still goes back to the title. A smoke test covers this; `smoke/menus.spec.ts` passes 3 of 3 (full smoke not rerun while Robin plays).
 - **Over payload at 1280×720 (Robin saw it):** the message wrapped to three lines into the footer, and the header wrapped too. Below 1600×900 the lab now drops the repeated "You can't launch like this." and shows just "Not saved" in the header (the `.x` rule), with the message at 13 px. At larger sizes the approved copy is unchanged. Both sizes looked at.
+- **Frame rate on Apple Silicon (Robin: "running kind of rough" on an M4 with a 60 Hz Studio Display and a 120 Hz Odyssey G70D, both 5K):**
+  - Measured in real windows (Playwright's emulated viewport and pixel ratio made the GPU look far slower than it is; don't trust those runs). The sim (0.5 ms) and draw calls (65) are fine; the cost is pixels.
+  - Before: 60 Hz screen 59 fps. 120 Hz screen 57 fps, with 19% of frames held for 3 refreshes: judder.
+  - `MIN_FRAME_MS` (`src/data/render.ts`): on screens over ~105 Hz the game draws every other refresh, an even 60. After: 120 Hz screen 93% of frames at 2 refreshes, 0.2% at 3.
+  - `ResolutionGovernor` (`src/render/resolution.ts`, tuned in `RESOLUTION`): starts at 3.7 M pixels, steps down 15% after a second under 56 fps, tries a step up after 10 s calm, keeps it only if the next second is calm, and doubles the wait after a failed try. Each change costs one ~80 ms frame. The F3 overlay shows the resolution. On this M4 it climbs to the full 2x in about 30 s.
+  - Not done: 120 fps on 120 Hz screens. Robin to decide if wanted. It needs about 1.3x resolution on this M4.
+  - `npm run check` 500 of 500, `npm run smoke` 14 of 14.
 - **Next step:** Robin plays it and checks:
   - pointer lock after a real Esc
   - the placeholder copy

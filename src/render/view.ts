@@ -197,13 +197,19 @@ export class View {
     for (let i = 0; i < events.length; i++) this.jolt(events.at(i), state);
   }
 
+  /** `pixelRatio` is what to draw at, already capped: see `ResolutionGovernor`. */
   resize(width: number, height: number, pixelRatio: number): void {
-    this.renderer.setPixelRatio(Math.min(pixelRatio, 2));
+    this.renderer.setPixelRatio(pixelRatio);
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / Math.max(1, height);
     this.camera.updateProjectionMatrix();
     this.width = width;
     this.height = height;
+  }
+
+  /** Draw sharper or softer without changing the canvas's size on the page. */
+  setPixelRatio(pixelRatio: number): void {
+    this.renderer.setPixelRatio(pixelRatio);
   }
 
   project(world: Readonly<Vec3>, out: ScreenPoint): void {

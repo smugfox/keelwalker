@@ -8,6 +8,7 @@ const describe = (s: Readonly<Stats>): string =>
     `draw calls ${s.drawCalls}`,
     `triangles  ${s.triangles.toLocaleString('en-US')}`,
     `memory     ${s.memoryMb === null ? 'not reported' : `${s.memoryMb.toFixed(0)} MB`}`,
+    `resolution ${s.pixelRatio.toFixed(2)}x (${s.drawWidth}×${s.drawHeight})`,
   ].join('\n');
 
 /** Writes through a ref a few times a second. React renders it once. */

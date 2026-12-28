@@ -1,11 +1,13 @@
 import { GameAudio } from './audio/audio';
 import { FEEL, type FeelSpec } from './data/feel';
+import { MIN_FRAME_MS } from './data/render';
 import { pumphouse } from './data/mission';
 import { greyBox } from './data/testScene';
 import { KeyboardInput, SIM_KEYS } from './input/keyboard';
 import { MouseInput } from './input/mouse';
 import { FixedLoop } from './loop';
 import { createPhysics } from './physics/rapier';
+import { ResolutionGovernor } from './render/resolution';
 import { type AimMarks, View } from './render/view';
 import { createCommands } from './sim/commands';
 import { Sim } from './sim/sim';
@@ -163,7 +165,17 @@ export const startGame = async (canvas: HTMLCanvasElement, options: GameOptions 
     },
   );
 
-  const resize = (): void => view.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio);
+  const resolution = new ResolutionGovernor();
+  const showResolution = (): void => {
+    meter.stats.pixelRatio = resolution.ratio;
+    // As three sizes the canvas.
+    meter.stats.drawWidth = Math.floor(window.innerWidth * resolution.ratio);
+    meter.stats.drawHeight = Math.floor(window.innerHeight * resolution.ratio);
+  };
+  const resize = (): void => {
+    view.resize(window.innerWidth, window.innerHeight, resolution.setViewport(window.innerWidth, window.innerHeight, window.devicePixelRatio));
+    showResolution();
+  };
   window.addEventListener('resize', resize);
   resize();
 
@@ -173,17 +185,30 @@ export const startGame = async (canvas: HTMLCanvasElement, options: GameOptions 
     mouse.release();
     audio.setActive(!document.hidden && !loop.paused);
     meter.restart();
+    resolution.restart();
   };
   document.addEventListener('visibilitychange', syncHidden);
   syncHidden();
 
+  let lastFrame = -1;
   // Asks for the next frame last, so an error stops the game instead of repeating 60 times a second.
   const tick = (now: number): void => {
     if (suspended) {
+      lastFrame = -1;
+      requestAnimationFrame(tick);
+      return;
+    }
+    // On a fast screen, wait for the next refresh: an even 60 beats an uneven 80.
+    if (lastFrame >= 0 && now - lastFrame < MIN_FRAME_MS) {
       requestAnimationFrame(tick);
       return;
     }
     loop.frame(now);
+    if (lastFrame >= 0 && resolution.frame(now - lastFrame)) {
+      view.setPixelRatio(resolution.ratio);
+      showResolution();
+    }
+    lastFrame = now;
     const { calls, triangles } = view.renderer.info.render;
     meter.addFrame(now, calls, triangles);
     requestAnimationFrame(tick);

@@ -9,6 +9,10 @@ export interface Stats {
   triangles: number;
   /** null where the browser doesn't report it. */
   memoryMb: number | null;
+  /** Pixels drawn per CSS pixel in the 3D view, and the size drawn. Set by the resolution governor. */
+  pixelRatio: number;
+  drawWidth: number;
+  drawHeight: number;
 }
 
 const WINDOW_MS = 500;
@@ -18,7 +22,7 @@ interface MemoryPerformance {
 }
 
 export class StatsMeter {
-  readonly stats: Stats = { fps: 0, simMs: 0, simMaxMs: 0, drawCalls: 0, triangles: 0, memoryMb: null };
+  readonly stats: Stats = { fps: 0, simMs: 0, simMaxMs: 0, drawCalls: 0, triangles: 0, memoryMb: null, pixelRatio: 1, drawWidth: 0, drawHeight: 0 };
   private windowStart = -1;
   private frames = 0;
   private steps = 0;
