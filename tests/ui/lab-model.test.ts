@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER_LOADOUT } from '../../src/data/mission';
+import { VOLUME } from '../../src/data/sound';
 import type { Loadout } from '../../src/types';
 import {
+  loadVolume,
   bonus, clock, explain, fireDelta, fireFigure, firepowerDelta, fitOptions, inspect, loadLoadout, one, platingDelta, readout,
   SAVE_KEY, saveLoadout, seconds, tracePoints,
 } from '../../src/ui/menus/model';
@@ -147,5 +149,15 @@ describe('saving', () => {
     expect(saveLoadout(s, with_({ shoulder: { weapon: 'depthMortar', group: 2 } }))).toBe(false);
     expect(saveLoadout(s, with_({ leftArm: null, rightArm: null, shoulder: null }))).toBe(false);
     expect(loadLoadout(s)).toEqual(skiff);
+  });
+});
+
+describe('saved volume', () => {
+  const store = (value: string | null): Storage => ({ getItem: () => value }) as unknown as Storage;
+  it('reads a saved volume and falls back to the default', () => {
+    expect(loadVolume(store('0.7'))).toBe(0.7);
+    expect(loadVolume(store('0'))).toBe(0);
+    for (const bad of [null, '', 'loud', '1.5', '-0.1', 'NaN']) expect(loadVolume(store(bad))).toBe(VOLUME.default);
+    expect(loadVolume(null)).toBe(VOLUME.default);
   });
 });

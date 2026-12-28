@@ -17,6 +17,29 @@ export interface MenuItem {
   readonly onChange?: (direction: -1 | 1) => void;
 }
 
+/** The Sound item's value: Off when muted, else ten cells and a percent, with ← → arrows. */
+export const SoundValue = ({ muted, volume }: { muted: boolean; volume: number }) => {
+  const filled = Math.round(volume * 10);
+  return (
+    <>
+      <span aria-hidden="true">&#9664;</span>{' '}
+      {muted ? (
+        <b>Off</b>
+      ) : (
+        <>
+          <span className="vol" aria-hidden="true">
+            {Array.from({ length: 10 }, (_, i) => (
+              <i key={i} className={i < filled ? 'on' : undefined} />
+            ))}
+          </span>{' '}
+          <b>{Math.round(volume * 100)}%</b>
+        </>
+      )}{' '}
+      <span aria-hidden="true">&#9654;</span>
+    </>
+  );
+};
+
 const cx = (...names: (string | false | null | undefined)[]): string => names.filter(Boolean).join(' ');
 
 /**

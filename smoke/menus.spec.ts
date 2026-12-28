@@ -100,11 +100,23 @@ test('a restart within the results delay keeps the new mission running, and M up
   await page.reload();
   await page.waitForFunction(() => window.keelwalker?.paused === true);
   const sound = page.getByRole('menuitem', { name: /Sound/ });
-  await expect(sound).toContainText('On');
+  await expect(sound).toContainText('40%');
   await page.keyboard.press('KeyM');
   await expect(sound).toContainText('Off');
   await page.keyboard.press('KeyM');
-  await expect(sound).toContainText('On');
+  await expect(sound).toContainText('40%');
+  // ← → on the Sound item change the volume, and it is kept.
+  // Sound is the last item: ↑ from Launch wraps to it.
+  await page.keyboard.press('ArrowUp');
+  await expect(sound).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(sound).toContainText('30%');
+  expect(await page.evaluate(() => [window.keelwalker?.hud.volume, localStorage.getItem('keelwalker.volume')])).toEqual([0.3, '0.3']);
+  await page.screenshot({ path: 'test-results/title.png' });
+  await page.keyboard.press('ArrowRight');
+  await expect(sound).toContainText('40%');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: /Launch/ })).toBeFocused();
 
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.keelwalker?.paused === false);

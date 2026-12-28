@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { type GameControl, startGame } from './game';
 import { Shell } from './ui/menus/Shell';
-import { browserStorage, loadLoadout } from './ui/menus/model';
+import { browserStorage, loadLoadout, loadVolume } from './ui/menus/model';
 import './ui/style.css';
 
 declare global {
@@ -20,7 +20,10 @@ const query = new URLSearchParams(location.search);
 const direct = ['autopilot', 'scene', 'seed', 'look'].some((key) => query.has(key));
 
 const root = createRoot(ui);
-startGame(canvas, direct ? {} : { loadout: loadLoadout(browserStorage()), difficulty: 'normal', menu: true }).then(
+startGame(canvas, {
+  volume: loadVolume(browserStorage()),
+  ...(direct ? {} : { loadout: loadLoadout(browserStorage()), difficulty: 'normal', menu: true }),
+}).then(
   (game) => {
     root.render(<Shell game={game} start={direct ? 'game' : 'title'} />);
     window.keelwalker = game;

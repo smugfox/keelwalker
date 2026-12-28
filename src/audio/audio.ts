@@ -1,5 +1,5 @@
 import {
-  COLLISION, FOOTFALL, GUN_SOUNDS, LOOPS, LOOP_LEVELS, type Layer, type LoopSpec, MIX, RHYTHM, type Recording, SAMPLES, SOUNDS, type SampleId, type SoundSpec,
+  COLLISION, FOOTFALL, GUN_SOUNDS, LOOPS, LOOP_LEVELS, type Layer, type LoopSpec, MIX, RHYTHM, VOLUME, type Recording, SAMPLES, SOUNDS, type SampleId, type SoundSpec,
 } from '../data/sound';
 import { STEP_SECONDS } from '../data/sim';
 import { WEAPONS } from '../data/weapons';
@@ -63,6 +63,8 @@ const lockOf = (mech: ReadonlyDeep<MechState>): number => {
  */
 export class GameAudio {
   muted = false;
+  /** 0 to 1, a share of `MIX.master`. */
+  volume: number = VOLUME.default;
   private graph: Graph | null = null;
   private wanted = true;
   private readonly pool = new VoicePool(MIX.voices);
@@ -88,8 +90,21 @@ export class GameAudio {
 
   toggleMute(): void {
     this.muted = !this.muted;
+    this.applyLevel();
+  }
+
+  setVolume(volume: number): void {
+    this.volume = Math.min(1, Math.max(0, volume));
+    this.applyLevel();
+  }
+
+  private level(): number {
+    return this.muted ? 0 : MIX.master * this.volume;
+  }
+
+  private applyLevel(): void {
     const g = this.graph;
-    if (g) g.master.gain.setTargetAtTime(this.muted ? 0 : MIX.master, g.ctx.currentTime, 0.02);
+    if (g) g.master.gain.setTargetAtTime(this.level(), g.ctx.currentTime, 0.02);
   }
 
   /** False while paused or in a background tab. */
@@ -271,7 +286,7 @@ export class GameAudio {
     limiter.release.value = MIX.limiter.release;
     limiter.connect(ctx.destination);
     const master = ctx.createGain();
-    master.gain.value = this.muted ? 0 : MIX.master;
+    master.gain.value = this.level();
     master.connect(limiter);
 
     const voices = Array.from({ length: MIX.voices }, (): Voice => {

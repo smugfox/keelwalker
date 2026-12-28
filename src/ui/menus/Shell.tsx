@@ -1,12 +1,13 @@
 import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { STEP_HZ } from '../../data/sim';
+import { VOLUME } from '../../data/sound';
 import type { GameControl } from '../../game';
 import { sustainedFire } from '../../sim/sustained';
 import type { Difficulty, Loadout } from '../../types';
 import { App } from '../App';
 import { Lab } from './Lab';
 import type { KeyHandler } from './Menu';
-import { browserStorage, saveLoadout } from './model';
+import { browserStorage, saveLoadout, saveVolume } from './model';
 import { Pause } from './Pause';
 import { type EndParts, Results } from './Results';
 import { Title } from './Title';
@@ -207,6 +208,12 @@ export const Shell = ({ game, start }: { game: GameControl; start: Screen }) => 
     game.toggleMute();
     redraw();
   };
+  const changeVolume = (direction: -1 | 1): void => {
+    const next = Math.round((game.hud.volume + direction * VOLUME.step) * 10) / 10;
+    game.setVolume(Math.min(1, Math.max(0, next)));
+    saveVolume(browserStorage(), game.hud.volume);
+    redraw();
+  };
   const mission = game.mission
     ? {
         wave: game.state.mission.wave,
@@ -225,6 +232,8 @@ export const Shell = ({ game, start }: { game: GameControl; start: Screen }) => 
             loadout={saved}
             difficulty={difficulty}
             muted={game.hud.muted}
+            volume={game.hud.volume}
+            onVolume={changeVolume}
             onLaunch={() => launch(saved)}
             onLab={() => toLab('title')}
             onDifficulty={setDifficulty}
@@ -255,6 +264,8 @@ export const Shell = ({ game, start }: { game: GameControl; start: Screen }) => 
             mission={mission}
             seconds={game.state.tick / STEP_HZ}
             muted={game.hud.muted}
+            volume={game.hud.volume}
+            onVolume={changeVolume}
             onResume={resume}
             onRestart={() => {
               game.takeMouse();

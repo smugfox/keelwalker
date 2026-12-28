@@ -300,6 +300,9 @@
   .item::before { position: absolute; left: 10px; }
   .item .val { margin-left: auto; font-size: 15px; color: var(--dim); }
   .item .val b { color: var(--line); }
+  .vol { display: inline-flex; gap: 2px; vertical-align: -1px; }
+  .vol i { width: 6px; height: 13px; border: 1px solid var(--dim); }
+  .vol i.on { background: var(--line); border-color: var(--line); }
   .item:is(.is-hover, :hover) { background: var(--hover); border-left-color: var(--dim); }
   .item.is-focus { outline-offset: -2px; background: var(--fill); border-left-color: var(--line); font-weight: 700; }
   .item.is-focus::before { content: '\25B6'; font-weight: 400; }

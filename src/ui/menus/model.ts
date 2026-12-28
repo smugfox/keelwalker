@@ -5,6 +5,7 @@
 import { CHASSIS } from '../../data/chassis';
 import { PLAYER_LOADOUT } from '../../data/mission';
 import { HEAT, SUSTAINED_FIRE } from '../../data/rules';
+import { VOLUME } from '../../data/sound';
 import { WEAPONS } from '../../data/weapons';
 import { checkLoadout, mountKind, parseLoadout } from '../../sim/loadout';
 import { sustainedFire } from '../../sim/sustained';
@@ -251,6 +252,27 @@ export const saveLoadout = (storage: Pick<Storage, 'setItem'> | null, loadout: L
     return true;
   } catch {
     return false;
+  }
+};
+
+export const VOLUME_KEY = 'keelwalker.volume';
+
+/** The saved volume, 0 to 1, or the default if none is saved or it is not a number in range. */
+export const loadVolume = (storage: Storage | null): number => {
+  try {
+    const raw = storage?.getItem(VOLUME_KEY);
+    const v = raw?.trim() ? Number(raw) : Number.NaN;
+    return Number.isFinite(v) && v >= 0 && v <= 1 ? v : VOLUME.default;
+  } catch {
+    return VOLUME.default;
+  }
+};
+
+export const saveVolume = (storage: Storage | null, volume: number): void => {
+  try {
+    storage?.setItem(VOLUME_KEY, String(volume));
+  } catch {
+    // Private mode or full: the volume just isn't kept.
   }
 };
 

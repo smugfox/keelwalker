@@ -31,6 +31,7 @@ Newest first. Keep each entry short.
   - `ResolutionGovernor` (`src/render/resolution.ts`, tuned in `RESOLUTION`): starts at 3.7 M pixels, steps down 15% after a second under 56 fps, tries a step up after 10 s calm, keeps it only if the next second is calm, and doubles the wait after a failed try. Each change costs one ~80 ms frame. The F3 overlay shows the resolution. On this M4 it climbs to the full 2x in about 30 s.
   - Robin decided: 60 fps on every screen, full sharpness over 120 fps. 120 would need about 1.3x resolution on this M4.
   - `npm run check` 500 of 500, `npm run smoke` 14 of 14.
+- **Volume (Robin: "way too loud by default"):** the Sound item on the title and pause screens is now a volume control: ← → in 10% steps, shown as ten cells and a percent; Enter and M still mute. Saved in `localStorage` (`keelwalker.volume`). The default is 40% of the old level (`VOLUME` in `src/data/sound.ts`). ART.md still describes Sound as On/Off.
 - **Next step:** Robin plays it and checks:
   - pointer lock after a real Esc
   - the placeholder copy

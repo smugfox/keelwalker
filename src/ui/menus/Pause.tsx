@@ -1,5 +1,5 @@
 import { MISSION_NAME } from './copy';
-import { ControlsSheet, Footer, type KeyHandler, type MenuItem, useMenu } from './Menu';
+import { ControlsSheet, Footer, type KeyHandler, type MenuItem, SoundValue, useMenu } from './Menu';
 import { clock } from './model';
 
 interface Props {
@@ -11,6 +11,9 @@ interface Props {
   onRestart(): void;
   onLab(): void;
   onSound(): void;
+  volume: number;
+  /** ← quieter, → louder. */
+  onVolume(direction: -1 | 1): void;
   onQuit(): void;
   keys: { current: KeyHandler | null };
 }
@@ -19,7 +22,7 @@ interface Props {
  * Pause: the frozen frame, dimmed, with the menu at the left and the keys at the right. Restart, lab
  * and quit ask first, in place. Clicks on the picture go through to the game, which resumes it.
  */
-export const Pause = ({ mission, seconds, muted, onResume, onRestart, onLab, onSound, onQuit, keys }: Props) => {
+export const Pause = ({ mission, seconds, muted, volume, onResume, onRestart, onLab, onSound, onVolume, onQuit, keys }: Props) => {
   const items: MenuItem[] = [
     { id: 'resume', label: 'Resume', val: <span className="key">Esc</span>, onSelect: onResume },
     { id: 'restart', label: mission ? 'Restart mission' : 'Restart', ask: 'Restart? Enter again to confirm.', onSelect: onRestart },
@@ -29,11 +32,11 @@ export const Pause = ({ mission, seconds, muted, onResume, onRestart, onLab, onS
       label: 'Sound',
       val: (
         <>
-          <b>{muted ? 'Off' : 'On'}</b> <span className="key">M</span>
+          <SoundValue muted={muted} volume={volume} /> <span className="key">M</span>
         </>
       ),
       onSelect: onSound,
-      onChange: onSound,
+      onChange: onVolume,
     },
     { id: 'quit', label: 'Quit to title', val: 'Ends the mission', ask: 'Quit? Enter again to confirm.', onSelect: onQuit },
   ];

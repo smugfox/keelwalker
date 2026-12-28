@@ -30,6 +30,8 @@ export interface HudFeed {
   /** The pointer is locked to the game. */
   readonly locked: boolean;
   readonly muted: boolean;
+  /** 0 to 1. */
+  readonly volume: number;
   readonly camera: 'chase' | 'cockpit';
   /** Magnification, 1 when not zoomed. */
   readonly zoom: number;
@@ -74,6 +76,8 @@ export interface GameControl extends Game {
   /** The title's fixed photo camera on the player's mech, or the normal one. */
   setTitleCamera(on: boolean): void;
   toggleMute(): void;
+  /** 0 to 1. Unmutes, so a change is heard. */
+  setVolume(volume: number): void;
   /** The results of the mission so far, or null on the test range. */
   tally(): MissionTally | null;
 }
@@ -84,6 +88,8 @@ export interface GameOptions {
   difficulty?: Difficulty;
   /** Start paused, behind a menu. */
   menu?: boolean;
+  /** 0 to 1. */
+  volume?: number;
 }
 
 /** The title's photo camera, from docs/ART.md, "Title". */
@@ -115,6 +121,7 @@ export const startGame = async (canvas: HTMLCanvasElement, options: GameOptions 
   const view = new View(canvas, config, feel);
   const input = new KeyboardInput(window);
   const audio = new GameAudio(window, config.scene.pools);
+  if (options.volume !== undefined) audio.setVolume(options.volume);
   const mouse = new MouseInput(document, canvas, window, {
     onEngage: () => {
       engage();
@@ -290,6 +297,9 @@ export const startGame = async (canvas: HTMLCanvasElement, options: GameOptions 
     get muted() {
       return audio.muted;
     },
+    get volume() {
+      return audio.volume;
+    },
     get camera() {
       return view.cameraMode;
     },
@@ -336,6 +346,10 @@ export const startGame = async (canvas: HTMLCanvasElement, options: GameOptions 
       window.kwPhoto = on ? { ...TITLE_PHOTO } : null;
     },
     toggleMute: () => audio.toggleMute(),
+    setVolume(volume) {
+      if (audio.muted) audio.toggleMute();
+      audio.setVolume(volume);
+    },
     tally: () => tally?.tally() ?? null,
     tuning,
     restart,

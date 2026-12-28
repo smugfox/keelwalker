@@ -199,7 +199,7 @@ const game: Game = {
   freeMouse: () => undefined,
   restart: () => Promise.resolve(restart()),
   tuning: { chassis: config.chassis.trawler, feel: { ...FEEL }, enemyActive: true },
-  hud: { marks: view.marks, locked: true, muted: false, camera: 'chase', zoom: 1 },
+  hud: { marks: view.marks, locked: true, muted: false, volume: 1, camera: 'chase', zoom: 1 },
   mission: PUMPHOUSE,
   pools: PUMPHOUSE_SCENE.pools,
   onFrame(listener) {

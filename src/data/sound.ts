@@ -9,7 +9,11 @@ import type { GunId } from '../types';
 
 export const MAX_PITCH = 600;
 
+/** The player's volume, a share of `MIX.master`. The first default (1) was far too loud. */
+export const VOLUME = { default: 0.4, step: 0.1 } as const;
+
 export const MIX = {
+  /** Full volume. The player's volume scales it. */
   master: 0.55,
   voices: 22,
   /** A compressor before the speakers, so a pile of blasts doesn't clip. */

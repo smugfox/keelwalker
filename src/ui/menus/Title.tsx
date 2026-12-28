@@ -3,7 +3,7 @@ import { CHASSIS } from '../../data/chassis';
 import { WEAPONS } from '../../data/weapons';
 import type { Difficulty, Loadout } from '../../types';
 import { DIFFICULTIES, DIFFICULTY_NAME, MISSION_NAME, MOUNT_NAME, MOUNTS } from './copy';
-import { ControlsSheet, Footer, type KeyHandler, type MenuItem, useMenu } from './Menu';
+import { ControlsSheet, Footer, type KeyHandler, type MenuItem, SoundValue, useMenu } from './Menu';
 import { bonus, fireFigure, readout } from './model';
 
 interface Props {
@@ -14,6 +14,9 @@ interface Props {
   onLab(): void;
   onDifficulty(d: Difficulty): void;
   onSound(): void;
+  volume: number;
+  /** ← quieter, → louder. */
+  onVolume(direction: -1 | 1): void;
   keys: { current: KeyHandler | null };
 }
 
@@ -52,7 +55,7 @@ const YourMech = ({ loadout }: { loadout: Loadout }) => {
 };
 
 /** The title: a column over the Pumphouse, paused at its first step, seen by the photo camera. */
-export const Title = ({ loadout, difficulty, muted, onLaunch, onLab, onDifficulty, onSound, keys }: Props) => {
+export const Title = ({ loadout, difficulty, muted, volume, onLaunch, onLab, onDifficulty, onSound, onVolume, keys }: Props) => {
   const [controls, setControls] = useState(false);
   const step = (d: -1 | 1): void => {
     const i = DIFFICULTIES.indexOf(difficulty);
@@ -78,7 +81,7 @@ export const Title = ({ loadout, difficulty, muted, onLaunch, onLab, onDifficult
       onChange: step,
     },
     { id: 'controls', label: 'Controls', val: controls ? 'Open' : null, onSelect: () => setControls((o) => !o) },
-    { id: 'sound', label: 'Sound', val: <b>{muted ? 'Off' : 'On'}</b>, onSelect: onSound, onChange: onSound },
+    { id: 'sound', label: 'Sound', val: <SoundValue muted={muted} volume={volume} />, onSelect: onSound, onChange: onVolume },
   ];
   const { menu, onKey } = useMenu(items);
   keys.current = (e) => {
