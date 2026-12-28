@@ -197,9 +197,11 @@ test('keeps held keys through F4 and a restart, and a quick double P resumes', a
   await page.evaluate(() => {
     for (let i = 0; i < 2; i++) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP', key: 'p', bubbles: true }));
   });
-  await page.waitForFunction(() => !window.keelwalker?.hud.locked);
+  // Resume takes the mouse back, so the lock drops and returns too fast to catch in between.
+  await page.waitForFunction(() => window.keelwalker?.hud.locked);
   await page.waitForTimeout(100);
   expect(await page.evaluate(() => window.keelwalker?.paused)).toBe(false);
+  expect(await page.evaluate(() => window.keelwalker?.hud.locked)).toBe(true);
 });
 
 test('the enemy waits until someone takes the controls', async ({ page }) => {

@@ -10,6 +10,26 @@ Newest first. Keep each entry short.
 - **Decisions, and why:**
 - **Next step:**
 
+## 2026-12-28, paused for a restart: start here
+
+- **Phase:** 4, mech lab. Everything is merged to main. Not pushed.
+- **Done:**
+  - `npm run check` passes: 490 tests in 11.5 s. The 4 timing failures on 12-26 were machine load.
+  - Smoke fixes, unverified in one full run:
+    - `playwright.config.ts` now uses `channel: 'chromium'`. The headless shell refused pointer lock, and that failed 3 tests on the pre-phase-4 commit too.
+    - The phase 3 harness now runs alone, after the rest (a Playwright project with `dependencies`). In a full run it timed out (over 2 min) while sharing the CPU. Alone it passes in 1.4 min: 162 calls, 325k triangles, no leaks over ten restarts. No limit or budget was changed.
+    - `smoke/smoke.spec.ts`: the double P test now expects the mouse taken back after Resume, as approved in the design. It used to wait for the mouse to come free, and that window is now too short to catch.
+  - In the last full run, 8 of 9 passed, and the phase 3 harness failed on time. The new ordering is untested: the run was stopped for the restart.
+- **Next step:**
+  1. Run `npm run smoke` once with the new config. All 12 should pass. Look at `test-results/lab.png`, `smoke.png` and the phase 3 shots.
+  2. Reviewer pass (read-only) on phase 4: `git diff b7e404c..main`. Fix what it finds.
+  3. Robin plays it and checks:
+     - pointer lock after a real Esc
+     - the over-payload layout at 1280×720, which runs into the footer
+     - Back from the lab after the mission ends while paused, which goes to the title
+     - the placeholder copy
+  4. Finish this entry and commit.
+
 ## 2026-12-26, phase 4 menus built
 
 - **Phase:** 4, mech lab. Step 2, builder: title, lab, pause and results screens, on branch `worktree-agent-ab40f0577cda50940`. Not merged.
