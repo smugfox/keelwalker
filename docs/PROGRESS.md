@@ -29,7 +29,7 @@ Newest first. Keep each entry short.
   - Before: 60 Hz screen 59 fps. 120 Hz screen 57 fps, with 19% of frames held for 3 refreshes: judder.
   - `MIN_FRAME_MS` (`src/data/render.ts`): on screens over ~105 Hz the game draws every other refresh, an even 60. After: 120 Hz screen 93% of frames at 2 refreshes, 0.2% at 3.
   - `ResolutionGovernor` (`src/render/resolution.ts`, tuned in `RESOLUTION`): starts at 3.7 M pixels, steps down 15% after a second under 56 fps, tries a step up after 10 s calm, keeps it only if the next second is calm, and doubles the wait after a failed try. Each change costs one ~80 ms frame. The F3 overlay shows the resolution. On this M4 it climbs to the full 2x in about 30 s.
-  - Not done: 120 fps on 120 Hz screens. Robin to decide if wanted. It needs about 1.3x resolution on this M4.
+  - Robin decided: 60 fps on every screen, full sharpness over 120 fps. 120 would need about 1.3x resolution on this M4.
   - `npm run check` 500 of 500, `npm run smoke` 14 of 14.
 - **Next step:** Robin plays it and checks:
   - pointer lock after a real Esc
