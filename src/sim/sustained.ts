@@ -156,7 +156,14 @@ export const weaponSets = (): WeaponId[][] => {
   return sets;
 };
 
-/** Works out every set a valid loadout can have, so later calls are look-ups. For the lab to call when it opens. */
-export const precomputeSustainedFire = (): void => {
-  for (const weapons of weaponSets()) sustainedFire(testLoadout(weapons));
+/**
+ * Works out the sets a valid loadout can have, so later calls are look-ups. For the lab to call when it opens.
+ * With `from` and `count`, does only that slice, so the work can be spread over several tasks. Returns where the
+ * next slice starts, or -1 when every set is done.
+ */
+export const precomputeSustainedFire = (from = 0, count = Infinity): number => {
+  const sets = weaponSets();
+  const end = Math.min(sets.length, from + count);
+  for (const weapons of sets.slice(from, end)) sustainedFire(testLoadout(weapons));
+  return end < sets.length ? end : -1;
 };

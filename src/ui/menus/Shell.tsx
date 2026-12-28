@@ -1,4 +1,5 @@
 import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
+import { STEP_HZ } from '../../data/sim';
 import type { GameControl } from '../../game';
 import { sustainedFire } from '../../sim/sustained';
 import type { Difficulty, Loadout } from '../../types';
@@ -119,10 +120,20 @@ export const Shell = ({ game, start }: { game: GameControl; start: Screen }) => 
   useEffect(() => {
     if (screen !== 'game' || !game.mission) return undefined;
     let timer = 0;
+    let endedState: GameControl['state'] | null = null;
     const off = game.onFrame(() => {
+      // A restart within the delay starts a new mission on the same screen: drop the old end.
+      if (timer && game.state !== endedState) {
+        clearTimeout(timer);
+        timer = 0;
+      }
       const phase = game.state.mission.phase;
       if (timer || (phase !== 'won' && phase !== 'lost')) return;
+      endedState = game.state;
       timer = window.setTimeout(() => {
+        timer = 0;
+        const now = game.state.mission.phase;
+        if (game.state !== endedState || (now !== 'won' && now !== 'lost')) return;
         const tally = game.tally();
         if (!tally) return;
         const me = game.state.mechs[0];
@@ -150,6 +161,8 @@ export const Shell = ({ game, start }: { game: GameControl; start: Screen }) => 
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       // The tuning panel's fields keep their own keys.
       if (e.target instanceof HTMLInputElement) return;
+      // The game toggles sound on M from any screen; redraw so Title and Pause show it.
+      if (e.code === 'KeyM' && !e.repeat) redraw();
       let used = false;
       if (screen === 'game') {
         if (!game.paused) {
@@ -224,7 +237,7 @@ export const Shell = ({ game, start }: { game: GameControl; start: Screen }) => 
         {screen === 'game' && paused && (
           <Pause
             mission={mission}
-            seconds={game.state.tick / 60}
+            seconds={game.state.tick / STEP_HZ}
             muted={game.hud.muted}
             onResume={resume}
             onRestart={() => {

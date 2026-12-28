@@ -92,3 +92,33 @@ test('title, lab and launch by keyboard, with the loadout saved', async ({ page 
   await expect(page.getByRole('heading', { name: 'Keelwalker' })).toBeVisible();
   await expect(page.getByText('Needle array')).toBeVisible();
 });
+
+test('a restart within the results delay keeps the new mission running, and M updates the sound item', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto('/');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.waitForFunction(() => window.keelwalker?.paused === true);
+  const sound = page.getByRole('menuitem', { name: /Sound/ });
+  await expect(sound).toContainText('On');
+  await page.keyboard.press('KeyM');
+  await expect(sound).toContainText('Off');
+  await page.keyboard.press('KeyM');
+  await expect(sound).toContainText('On');
+
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.keelwalker?.paused === false);
+  await expect(page.getByRole('heading', { name: 'Keelwalker' })).toHaveCount(0);
+  await page.waitForTimeout(500);
+  // Stand in for the end of the mission, then restart before its results are due.
+  await page.evaluate(() => {
+    const mission = window.keelwalker?.state.mission as { phase: string } | undefined;
+    if (mission) mission.phase = 'won';
+  });
+  await page.waitForTimeout(300);
+  await page.keyboard.press('KeyR');
+  await page.waitForFunction(() => (window.keelwalker?.state.tick ?? 1e9) < 60);
+  await page.waitForTimeout(2500);
+  expect(await page.evaluate(() => window.keelwalker?.paused)).toBe(false);
+  await expect(page.getByRole('menuitem', { name: /Retry/ })).toHaveCount(0);
+});

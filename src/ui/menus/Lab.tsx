@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CHASSIS } from '../../data/chassis';
 import { PLAYER_LOADOUT } from '../../data/mission';
+import { DAMAGE, HEAT, SUSTAINED_FIRE } from '../../data/rules';
 import { WEAPONS } from '../../data/weapons';
 import { mountKind } from '../../sim/loadout';
 import { precomputeSustainedFire } from '../../sim/sustained';
@@ -23,6 +24,8 @@ type Zone = 'chassis' | 'paint' | 'mounts' | 'fit' | 'launch' | 'reset' | 'back'
 /** Tab order, from docs/ART.md, "Keyboard, lab". */
 const ZONES: readonly Zone[] = ['chassis', 'paint', 'mounts', 'fit', 'launch', 'reset', 'back'];
 const PREVIEW_MS = 150;
+/** Where the warning line sits on the heat trace, whose top is shutdown and bottom is cold (0 to 100). */
+const WARN_Y = ((HEAT.max - HEAT.warningAt) / HEAT.max) * 100;
 
 const keyOf = (c: Candidate | null): string =>
   !c ? '' : c.kind === 'fit' ? `fit ${c.mount} ${c.weapon}` : `${c.kind} ${c.id}`;
@@ -76,9 +79,14 @@ export const Lab = ({ loadout, onChange, onBack, onLaunch, keys }: Props) => {
   // On opening, focus is on the selected mount. The sustained fire runs for every set once the lab is up.
   useEffect(() => {
     refs.current['mount-leftArm']?.focus();
+    // A few sets a task, so a key press never waits behind all of them.
     let id = 0;
+    const step = (from: number): void => {
+      const next = precomputeSustainedFire(from, SUSTAINED_FIRE.precomputePerTask);
+      if (next >= 0) id = window.setTimeout(() => step(next), 0);
+    };
     const frame = requestAnimationFrame(() => {
-      id = window.setTimeout(precomputeSustainedFire, 0);
+      id = window.setTimeout(() => step(0), 0);
     });
     return () => {
       cancelAnimationFrame(frame);
@@ -600,7 +608,7 @@ export const Lab = ({ loadout, onChange, onBack, onLaunch, keys }: Props) => {
           <div className="lbl">
             <span>Payload and plating</span>
             <span>
-              <b>{used}</b> of <b>{shown.payload} t</b> used<span className="x"> · each spare ton adds 2.5% plating</span>
+              <b>{used}</b> of <b>{shown.payload} t</b> used<span className="x"> · each spare ton adds {DAMAGE.platingPerSpareTon * 100}% plating</span>
             </span>
           </div>
           <div className="read">
@@ -672,7 +680,7 @@ export const Lab = ({ loadout, onChange, onBack, onLaunch, keys }: Props) => {
           <div className="trace">
             <svg viewBox="0 0 60 100" preserveAspectRatio="none" aria-hidden="true">
               <line className="lim" x1="0" y1="0" x2="60" y2="0" />
-              <line className="wrn" x1="0" y1="30" x2="60" y2="30" />
+              <line className="wrn" x1="0" y1={WARN_Y} x2="60" y2={WARN_Y} />
               {then && now.fire && <polyline className="old" points={tracePoints(now.fire)} />}
               {shown.fire && <polyline className={then ? 'cand' : 'heat'} points={tracePoints(shown.fire)} />}
               {showStop && <line className="stop" x1={stop} y1="0" x2={stop} y2="100" />}

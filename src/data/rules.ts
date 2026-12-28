@@ -54,4 +54,6 @@ export const SUSTAINED_FIRE = {
   /** The heat trace in the lab covers this much of the test. */
   traceSeconds: 60,
   sampleSeconds: 0.25,
+  /** Sets the lab works out per task when it opens: about 15 ms of work, so keys stay quick. */
+  precomputePerTask: 4,
 } as const;

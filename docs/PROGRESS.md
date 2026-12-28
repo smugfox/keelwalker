@@ -10,7 +10,26 @@ Newest first. Keep each entry short.
 - **Decisions, and why:**
 - **Next step:**
 
-## 2026-12-28, paused for a restart: start here
+## 2026-12-28, after the restart: start here
+
+- **Phase:** 4, mech lab. On main, not pushed.
+- **Done:**
+  - `npm run smoke` passed 12 of 12 with the new config, before any fixes. Lab, HUD and results shots looked at.
+  - Reviewer pass on `b7e404c..main`. Fixed:
+    - Restarting within 2 s of a mission's end showed the old mission's results over the new one and paused it. `Shell.tsx` now drops the pending results when the sim changes, and checks again when the timer fires. New smoke test in `smoke/menus.spec.ts`. It fails without the fix.
+    - M toggled sound on the title and pause screens, but the Sound item didn't update. Shell now redraws on M. The same smoke test covers it.
+    - The double P smoke test could no longer fail. It now checks that the first press pauses and the second resumes.
+    - The lab opened with one ~160 ms task to precompute sustained fire. It now runs 4 sets per task (`SUSTAINED_FIRE.precomputePerTask`).
+    - Rule numbers typed into the UI (the warning line on the heat trace, the 2.5% plating, `/ 60`) now come from `src/data/`.
+  - After the fixes: `npm run check` 490 of 490, `npm run smoke` 13 of 13.
+- **Why Back goes to the title (hand-check item):** If you pause in the 2 s before results and open the lab, the lab cancels the results timer, so nothing has ended yet. Back from a lab opened from pause always goes to the title, because Pause's Mech lab item ends the mission. Robin to decide: should it go back to results when the mission had already ended?
+- **Next step:** Robin plays it and checks:
+  - pointer lock after a real Esc
+  - the over-payload layout at 1280×720
+  - the Back question above
+  - the placeholder copy
+
+## 2026-12-28, paused for a restart
 
 - **Phase:** 4, mech lab. Everything is merged to main. Not pushed.
 - **Done:**
